@@ -1,32 +1,62 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import MapView from './MapView'
 import Timeline from './Timeline'
 import EventSheet from './EventSheet'
-import type { Ev, EventsResponse } from './types'
+import PlanPanel, { type StartSel } from './PlanPanel'
+import AccountModal from './AccountModal'
+import OrganizerModal from './OrganizerModal'
+import SimpleMode from './SimpleMode'
+import Mascot from './Mascot'
+import { api, auth } from './api'
+import type { Ev, EventList, Plan, Viewer, Weather } from './types'
 import { nowHour, timeState, todayIso } from './time'
 
-const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
+type PickTarget = 'start' | 'organizer' | null
+
+function haversine(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const R = 6371, r = Math.PI / 180
+  const dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r
+  const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2
+  return 2 * R * Math.asin(Math.sqrt(x))
+}
 
 export default function App() {
   const [dayOffset, setDayOffset] = useState(0)
-  const [data, setData] = useState<EventsResponse | null>(null)
+  const [data, setData] = useState<EventList | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [now, setNow] = useState(nowHour())
   const [hour, setHourRaw] = useState(() => Math.max(6, Math.min(23.75, nowHour())))
   const [picked, setPicked] = useState<Ev[] | null>(null)
   const [onlyNow, setOnlyNow] = useState(true)
   const [onlyFree, setOnlyFree] = useState(false)
+  const [onlyAccessible, setOnlyAccessible] = useState(false)
+  const [weather, setWeather] = useState<Weather | null>(null)
+  const [simulateRain, setSimulateRain] = useState<number | null>(null)
+  const [planOpen, setPlanOpen] = useState(false)
+  const [plan, setPlan] = useState<Plan | null>(null)
+  const [start, setStart] = useState<StartSel>(null)
+  const [pick, setPick] = useState<PickTarget>(null)
+  const [orgOpen, setOrgOpen] = useState(false)
+  const [orgLoc, setOrgLoc] = useState<{ lat: number; lng: number } | null>(null)
+  const [accountOpen, setAccountOpen] = useState(false)
+  const [viewer, setViewer] = useState<Viewer | null>(null)
+  const [simple, setSimple] = useState(false)
+  const [focus, setFocus] = useState<{ lat: number; lng: number; t: number } | null>(null)
+  const [reload, setReload] = useState(0)
+  const planRef = useRef<Plan | null>(null)
+  useEffect(() => { planRef.current = plan }, [plan])
 
   const date = todayIso(dayOffset)
+  const isToday = dayOffset === 0
+
+  useEffect(() => { if (auth.token) api.me().then(setViewer).catch(() => auth.set(null)) }, [])
 
   useEffect(() => {
-    setData(null)
     setError(null)
-    fetch(`${API}/events?date=${date}`)
-      .then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json() })
-      .then(setData)
-      .catch(() => setError('Nie udało się pobrać wydarzeń. Czy backend działa?'))
-  }, [date])
+    api.events(date).then(setData).catch(() => setError('Nie udało się pobrać wydarzeń. Czy serwis danych działa?'))
+  }, [date, viewer, reload])
+
+  useEffect(() => { api.weather(date, simulateRain).then(setWeather).catch(() => setWeather(null)) }, [date, simulateRain])
 
   useEffect(() => {
     const t = window.setInterval(() => setNow(nowHour()), 60000)
@@ -34,26 +64,59 @@ export default function App() {
   }, [])
 
   // -1 = krok odtwarzania (+15 min)
-  const setHour = useCallback((h: number) => {
-    setHourRaw(prev => (h === -1 ? Math.min(prev + 0.25, 23.75) : h))
-  }, [])
+  const setHour = useCallback((h: number) => setHourRaw(prev => (h === -1 ? Math.min(prev + 0.25, 23.75) : h)), [])
+  const pickEvents = useCallback((evs: Ev[]) => setPicked(evs), [])
+  const focusOn = useCallback((lat: number, lng: number) => setFocus({ lat, lng, t: Date.now() }), [])
 
-  const pick = useCallback((evs: Ev[]) => setPicked(evs), [])
-
-  const all = data?.events ?? []
+  const all = data?.items ?? []
   const visible = useMemo(() => all.filter(e => {
-    if (onlyFree && e.is_free !== true) return false
+    if (onlyFree && e.price.kind !== 'free') return false
+    if (onlyAccessible && !(e.accessibility && (e.accessibility.step_free || e.accessibility.declared_accessible || e.accessibility.elevator))) return false
     if (!onlyNow) return true
-    const s = timeState(e, hour)
-    return s === 'now' || s === 'soon' || s === 'unknown'
-  }), [all, hour, onlyNow, onlyFree])
+    const s = timeState(e, hour, date)
+    return s === 'now' || s === 'soon'
+  }), [all, hour, onlyNow, onlyFree, onlyAccessible, date])
 
-  const noCoords = all.filter(e => e.lat == null).length
-  const fetchedAt = data?.generated_at?.slice(11, 16)
+  const noCoords = all.filter(e => !e.geo).length
+  const distanceOf = useCallback((e: Ev) => (start && e.geo ? haversine(start, e.geo) : null), [start])
+
+  function onMapClick(lat: number, lng: number) {
+    if (pick === 'start') { setStart({ lat, lng, label: 'Punkt na mapie' }); setPlanOpen(true) }
+    if (pick === 'organizer') { setOrgLoc({ lat, lng }); setOrgOpen(true) }
+    setPick(null)
+  }
+
+  function toggleRain() {
+    setSimulateRain(v => (v != null ? null : Math.max(8, Math.min(21, Math.floor(hour)))))
+  }
+
+  // sterowanie widokiem przez maskotkę (narzędzia klienckie ElevenLabs)
+  const mascotTools = useMemo(() => ({
+    setTime: (h: number) => setHour(Math.max(6, Math.min(23.75, h))),
+    showPlace: (lat: number, lng: number) => focusOn(lat, lng),
+    showPlan: (p: Plan) => { setPlan(p); setPlanOpen(true) },
+    showEvents: (ids: string[]) => {
+      const evs = all.filter(e => ids.includes(e.id))
+      if (evs.length) { setPicked(evs); if (evs[0].geo) focusOn(evs[0].geo.lat, evs[0].geo.lng) }
+    },
+    setSimpleMode: (on: boolean) => setSimple(on),
+    simulateRain: (h: number | null) => setSimulateRain(h),
+    getPlan: () => planRef.current,
+  }), [all, focusOn, setHour])
+
+  if (simple) {
+    return (
+      <>
+        <SimpleMode events={all} hour={isToday ? now : 6} onExit={() => setSimple(false)} onTalk={() => document.getElementById('mascot-btn')?.click()} />
+        <Mascot tools={mascotTools} date={date} />
+      </>
+    )
+  }
 
   return (
     <div className="app">
-      <MapView events={visible} hour={hour} onPick={pick} />
+      <MapView events={visible} hour={hour} day={date} plan={planOpen ? plan : null} onPick={pickEvents}
+        pickMode={pick !== null} onMapClick={onMapClick} focus={focus} startPoint={planOpen ? start : null} />
 
       <header className="top">
         <div className="brand" aria-label="Mewa">
@@ -62,26 +125,47 @@ export default function App() {
           <span className="brand__city">Gdańsk</span>
         </div>
         <div className="chips" role="group" aria-label="Dzień i filtry">
-          <button className={dayOffset === 0 ? 'chip chip--on' : 'chip'} onClick={() => { setDayOffset(0); setHourRaw(Math.max(6, nowHour())) }}>Dziś</button>
-          <button className={dayOffset === 1 ? 'chip chip--on' : 'chip'} onClick={() => { setDayOffset(1); setHourRaw(10) }}>Jutro</button>
-          <button className={onlyNow ? 'chip chip--on' : 'chip'} onClick={() => setOnlyNow(v => !v)}>O tej godzinie</button>
-          <button className={onlyFree ? 'chip chip--on' : 'chip'} onClick={() => setOnlyFree(v => !v)}>Bezpłatne</button>
+          <button className={isToday ? 'chip chip--on' : 'chip'} onClick={() => { setDayOffset(0); setHourRaw(Math.max(6, nowHour())); setPlan(null) }}>Dziś</button>
+          <button className={dayOffset === 1 ? 'chip chip--on' : 'chip'} onClick={() => { setDayOffset(1); setHourRaw(12); setPlan(null) }}>Jutro</button>
+          <button className={onlyNow ? 'chip chip--on' : 'chip'} aria-pressed={onlyNow} onClick={() => setOnlyNow(v => !v)}>O tej godzinie</button>
+          <button className={onlyFree ? 'chip chip--on' : 'chip'} aria-pressed={onlyFree} onClick={() => setOnlyFree(v => !v)}>Bezpłatne</button>
+          <button className={onlyAccessible ? 'chip chip--on' : 'chip'} aria-pressed={onlyAccessible} onClick={() => setOnlyAccessible(v => !v)}>♿ Dostępne</button>
+        </div>
+        <div className="top__right">
+          <button className="chip" onClick={() => setSimple(true)} title="Tryb prosty: duży tekst, bez mapy">Aa</button>
+          <button className="chip" onClick={() => setAccountOpen(true)}>{viewer?.student_verified ? '🎓✓' : viewer?.student ? '🎓' : 'Konto'}</button>
         </div>
         <div className="status" aria-live="polite">
           {error ? <span className="status__err">{error}</span>
             : !data ? 'Ładuję wydarzenia…'
-            : <>{visible.filter(e => e.lat != null).length} na mapie · dane z {fetchedAt}{noCoords ? ` · ${noCoords} bez lokalizacji` : ''}</>}
+            : <>{visible.filter(e => e.geo).length} na mapie z {all.length} · źródła: Jestem z Gdańska, NCK, UG{noCoords ? ` · ${noCoords} bez lokalizacji` : ''}</>}
         </div>
       </header>
 
+      {pick && <div className="pickbar" role="status">👆 Kliknij na mapie {pick === 'start' ? 'punkt, z którego ruszasz' : 'miejsce wydarzenia'} <button className="chip" onClick={() => setPick(null)}>Anuluj</button></div>}
 
-      <button className="mascot" aria-label="Zapytaj Mewę" title="Zapytaj Mewę (wkrótce: rozmowa głosowa)">
-        <span aria-hidden>🕊</span>
-      </button>
+      {!planOpen && (
+        <div className="fab-row">
+          <button className="cta cta--fab" onClick={() => setPlanOpen(true)}>✨ Ułóż mi dzień</button>
+          <button className="chip chip--fab" onClick={() => setOrgOpen(true)} title="Dla organizatorów">＋ Dodaj wydarzenie</button>
+        </div>
+      )}
 
-      <Timeline events={all} hour={hour} setHour={setHour} isToday={dayOffset === 0} now={now} />
+      <Mascot tools={mascotTools} date={date} />
 
-      {picked && <EventSheet events={picked} onClose={() => setPicked(null)} />}
+      <Timeline events={all} day={date} hour={hour} setHour={setHour} isToday={isToday} now={now}
+        weather={weather} plan={planOpen ? plan : null} onSimulateRain={toggleRain} />
+
+      {planOpen && (
+        <PlanPanel day={date} isToday={isToday} start={start} setStart={setStart} onPickOnMap={() => setPick('start')}
+          plan={plan} setPlan={setPlan} simulateRain={simulateRain} onFocus={focusOn}
+          onClose={() => { setPlanOpen(false) }} />
+      )}
+
+      {picked && !planOpen && <EventSheet events={picked} onClose={() => setPicked(null)} distanceOf={distanceOf} />}
+      {accountOpen && <AccountModal viewer={viewer} setViewer={setViewer} onClose={() => setAccountOpen(false)} />}
+      {orgOpen && <OrganizerModal day={date} location={orgLoc} onPickOnMap={() => { setOrgOpen(false); setPick('organizer') }}
+        onClose={() => setOrgOpen(false)} onAdded={() => setReload(r => r + 1)} />}
     </div>
   )
 }

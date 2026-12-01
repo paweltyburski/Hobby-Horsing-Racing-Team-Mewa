@@ -16,6 +16,7 @@
     "@capacitor/android": "^9.0.0",
     "@capacitor/core": "^9.0.0",
     "@capacitor/ios": "^9.0.0",
+    "@elevenlabs/react": "^1.24.0",
     "maplibre-gl": "^6.20.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
