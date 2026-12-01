@@ -183,3 +183,11 @@ def test_topic_maps_category_and_price(stored):
     zabawa = events["Zabawa świąteczna dla dzieci w wieku 7-12 lat"]
     assert zabawa.price.kind == "free"
     assert zabawa.audience_raw == "Wydarzenia dla dzieci"
+
+
+def test_branch_only_from_place_sentence():
+    from data_service.adapters.wbp import _place_sentences
+    text = ("Cykl spotkań prowadzimy też w Bibliotece Chełm. "
+            "Przedstawienie odbędzie się w Bibliotece Lawendowej 9 grudnia.")
+    assert _place_sentences(text) == "Przedstawienie odbędzie się w Bibliotece Lawendowej 9 grudnia."
+    assert _place_sentences("Cykl spotkań prowadzimy też w Bibliotece Chełm.") == ""

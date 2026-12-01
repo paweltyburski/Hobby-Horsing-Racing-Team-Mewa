@@ -310,6 +310,14 @@ def branch_from_text(text: str, branches: dict[str, Branch]) -> str | None:
     return next(iter(hits.values())) if len(hits) == 1 else None
 
 
+_PLACE_SENTENCE = re.compile(r"odbed\w* sie|odbyw\w* sie|w siedzibie|zaprasza\w* do|miejsce\W")
+
+
+def _place_sentences(text: str) -> str:
+    """Zdania opisu, które mówią, GDZIE jest wydarzenie."""
+    return " ".join(s for s in re.split(r"(?<=[.!?])\s+", text or "") if _PLACE_SENTENCE.search(fold(s)))
+
+
 def _slug(url: str) -> str:
     return unquote(urlparse(url).path).strip("/").split("/")[-1]
 
@@ -325,8 +333,10 @@ def build_event(entry: Entry, d: Detail, branches: dict[str, Branch],
         return None
     branch = branches.get(_norm_url(d.branch_url)) if d.branch_url else None
     if branch is None and not d.branch_name:
-        # brak pola „Filia": filia wymieniona z nazwy w tytule lub opisie („w Bibliotece Lawendowej")
-        key = branch_from_text(f"{title} {d.text}", branches)
+        # brak pola „Filia": filia wymieniona z nazwy w tytule albo w zdaniu opisu, które wprost
+        # mówi o miejscu („odbędzie się w Bibliotece Lawendowej"). Reszty opisu nie używamy:
+        # często wspomina inne filie (cykle, partnerzy) i to byłoby zgadywanie.
+        key = branch_from_text(title, branches) or branch_from_text(_place_sentences(d.text), branches)
         branch = branches.get(key) if key else None
     start_time, end_time = parse_time(d.time_raw)
     return RawEvent(
