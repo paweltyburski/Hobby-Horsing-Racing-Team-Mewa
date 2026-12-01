@@ -205,4 +205,4 @@ Specyfikacja OpenAPI generuje się automatycznie (`/openapi.json`). Inne serwisy
 - **Surowe odpowiedzi zapisane** (`raw_pages`) → można przeparsować bez ponownego pobierania i udowodnić pochodzenie danych.
 - **Błąd jednego adaptera nie zatrzymuje pozostałych.** Zapisuje się w `source_runs` i widać go w `/sources`.
 - **Snapshot bazy na demo** (`data/snapshot.sqlite`) jako awaryjne źródło danych.
-- **Stack:** Python 3.12, FastAPI, httpx, selectolax, pydantic v2, SQLite, APScheduler. Playwright tylko w razie konieczności (na razie żadne źródło go nie wymaga).
+- **Stack:** Python 3.11+, FastAPI, httpx, selectolax, pydantic v2, SQLite, APScheduler. Playwright tylko w razie konieczności (na razie żadne źródło go nie wymaga).

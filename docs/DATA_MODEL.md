@@ -114,6 +114,8 @@ To nie jest wymyślanie danych. Wartości wynikają z prawdziwych danych według
 {
   "id": "nck:12345",                  // {source}:{id w źródle}
   "title": "Koncert kolęd",
+  "start_date": "2026-12-05",          // zawsze obecne
+  "end_date": null,                    // null = źródło nie podaje końca
   "start": "2026-12-05T18:00:00+01:00", // null, jeśli źródło nie podaje godziny
   "end": "2026-12-05T20:00:00+01:00",   // null, jeśli brak
   "all_day": false,                    // true = znamy tylko datę, nie godzinę
