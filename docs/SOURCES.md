@@ -209,6 +209,7 @@ User-Agent użyty w testach: `Mozilla/5.0 (compatible; GdanskNaDzisHackathonBot/
 - **Pola:** tytuł ✔, data ✔, godzina ✔, filia (miejsce) ✔ (adres filii na stronie `/filia/...`), opis ✔, obraz ✔, link ✔. Cena ~ (w opisie, zwykle bezpłatne). Kategoria/grupa docelowa ~ (strony `/grupa-docelowa-page/...`). Brak dostępności.
 - **Wolumen:** 15 kart „nadchodzących” na liście. Kalendarz JS ma kilka–kilkanaście wpisów dziennie.
 - **Rekomendacja:** `var data` → wybór dni [dziś, +7] → strony szczegółów. Średnia trudność.
+- **Zaimplementowane (adapter `wbp`, weryfikacja 2026-12-01):** każde wydarzenie jest w `var data` tylko raz, pod dniem **rozpoczęcia** (także wystawy trwające tygodniami), więc dodatkowo pobieramy wpisy z „wystaw” w tytule do 60 dni wstecz i filtrujemy po dacie zakończenia. `/filie/` ma inline `const items = [{title, permalink, address, lat, lng, accessible}]` – katalog 32 filii z adresami i współrzędnymi jednym zapytaniem (Biblioteka Oliwska bez współrzędnych; flaga `accessible` = „Dla inwalidów”, bez szczegółów – nie używamy). Na stronie wydarzenia `.post-taxonomy-for` łączy grupę docelową („Wydarzenia dla seniorów”) i temat („Wydarzenia literackie”). Część wydarzeń nie ma pola „Filia” – wtedy filia tylko, gdy tytuł/opis wymienia dokładnie jedną z nazwy. Cena: tylko zdanie z opisu („Wstęp wolny.”). Wyszukiwarka `/s/?_sfm_…` nie zwraca wyników. Strony czasem odpowiadają 500 (ponowienia pomagają).
 
 ## 11. Jestem z Gdańska – Wydarzenia (Karta Mieszkańca)
 
