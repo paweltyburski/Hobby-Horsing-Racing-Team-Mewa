@@ -8,6 +8,8 @@ import Mascot from './Mascot'
 import Gull from './Gull'
 import Icon from './Icon'
 import DiscoverList from './DiscoverList'
+import SearchPanel from './SearchPanel'
+import { buildIndex, recent, runSearch, type Hit, type Place } from './search'
 import WindyBar from './WindyBar'
 import BottomSheet, { type Snap } from './BottomSheet'
 import MenuDrawer, { type MenuItem } from './MenuDrawer'
@@ -82,6 +84,10 @@ export default function App() {
   const planRef = useRef<Plan | null>(null)
   const isDesktop = useMedia('(min-width: 1024px)')
   const [query, setQuery] = useState('')
+  const [searchFocus, setSearchFocus] = useState(false)
+  const [recentQ, setRecentQ] = useState<string[]>(() => recent.get())
+  const [tomorrowData, setTomorrowData] = useState<EventList | null>(null)
+  const [places, setPlaces] = useState<Place[]>([])
   const [hoverId, setHoverId] = useState<string | null>(null)
   const [sideOpen, setSideOpen] = useState(true)
   const [snap, setSnap] = useState<Snap>('peek')
@@ -98,6 +104,19 @@ export default function App() {
     api.events(date).then(setData).catch(() => { setError('Brak połączenia z serwerem Mewy.'); if (!data) setServerOpen(true) })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [date, viewer, reload])
+
+  // do wyszukiwania: zawsze dziś i jutro, niezależnie od dnia na pasku
+  useEffect(() => {
+    api.events(todayIso(1)).then(setTomorrowData).catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewer, reload])
+  useEffect(() => {
+    Promise.all([
+      api.districts().then(ds => ds.map(d => ({ name: d.name, lat: d.lat, lng: d.lng, kind: 'district' as const }))).catch(() => [] as Place[]),
+      fetch(`${API}/landmarks`).then(r => r.json()).then((g: { features: { properties: { name: string }; geometry: { coordinates: [number, number] } }[] }) =>
+        g.features.map(f => ({ name: f.properties.name, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], kind: 'landmark' as const }))).catch(() => [] as Place[]),
+    ]).then(([a, b]) => setPlaces([...a, ...b]))
+  }, [reload])
 
   useEffect(() => {
     Promise.all([0, 1].map(d => api.weather(todayIso(d), d === dayOffset ? simulateRain : null).catch(() => null))).then(setWeathers)
@@ -116,28 +135,52 @@ export default function App() {
   }, [])
 
   const all = useMemo(() => data?.items ?? [], [data])
-  const matchesQuery = useCallback((e: Ev) => {
-    const q = query.trim().toLowerCase()
-    return !q || [e.title, e.venue_name, e.address, e.organizer, e.district, e.description_short, e.category_raw].some(x => x?.toLowerCase().includes(q))
-  }, [query])
+  // wyszukiwanie na żywo: indeks z dziś i jutra, przeliczany tylko przy nowych danych
+  const pool = useMemo(() => {
+    const today = dayOffset === 0 ? data?.items ?? [] : []
+    const tmr = dayOffset === 1 ? data?.items ?? [] : tomorrowData?.items ?? []
+    const m = new Map<string, Ev>()
+    for (const e of [...today, ...tmr]) m.set(e.id, e)
+    return m
+  }, [data, tomorrowData, dayOffset])
+  const index = useMemo(() => buildIndex([...pool.values()]), [pool])
+  const searching = query.trim().length > 0
+  const search = useMemo(() => (searching ? runSearch(query, index, pool, places, { nowH: now, me: start }) : null), [searching, query, index, pool, places, now, start])
+  const hits = useMemo(() => search?.hits ?? [], [search])
+  const hitsOnMap = useMemo(() => hits.filter(h => h.day === dayOffset).map(h => h.ev), [hits, dayOffset])
+  const needsLocation = !!search?.parsed.near && !start
+  useEffect(() => { if (needsLocation) locateMe() }, [needsLocation]) // eslint-disable-line react-hooks/exhaustive-deps
+  const openHit = (h: Hit) => {
+    recent.add(query); setRecentQ(recent.get()); setSearchFocus(false)
+    if (h.day !== dayOffset) setDayOffset(h.day)
+    openEvents([h.ev])
+  }
+  const pickQuery = (q: string) => { setQuery(q); setSearchFocus(true) }
+  const clearSearch = () => { setQuery(''); setSearchFocus(false); (document.activeElement as HTMLElement | null)?.blur() }
+  const hitDistance = (h: Hit) => (start && h.ev.geo ? haversine(start, h.ev.geo) : null)
+  const searchKeys = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape') clearSearch()
+    if (e.key === 'Enter') { (e.target as HTMLInputElement).blur(); if (query.trim()) { recent.add(query); setRecentQ(recent.get()) } }
+  }
+  const searchPanel = <SearchPanel query={query} parsed={search?.parsed ?? null} hits={hits} relaxed={search?.relaxed ?? null} recent={recentQ} onOpen={openHit}
+    onQuery={pickQuery} distanceOf={hitDistance} needsLocation={needsLocation} />
+
   const visible = useMemo(() => all.filter(e => {
     if (onlyFree && e.price.kind !== 'free') return false
     if (onlyIndoor && e.indoor.value !== true) return false
-    if (!matchesQuery(e)) return false
     if (onlyAccessible && !(e.accessibility && (e.accessibility.step_free || e.accessibility.declared_accessible || e.accessibility.elevator))) return false
     if (!onlyNow) return true
     const s = timeState(e, hour, date)
     return s === 'now' || s === 'soon'
-  }), [all, hour, onlyNow, onlyFree, onlyAccessible, onlyIndoor, matchesQuery, date])
+  }), [all, hour, onlyNow, onlyFree, onlyAccessible, onlyIndoor, date])
 
   // prosty widok: wszystko, co jeszcze przed nami dziś (albo cały jutrzejszy dzień)
   const upcoming = useMemo(() => all.filter(e => {
     if (onlyFree && e.price.kind !== 'free') return false
-    if (!matchesQuery(e)) return false
     if (!isToday) return true
     const s = timeState(e, now, date)
     return s !== 'off' || (e.start != null && hourOf(e.start) >= now - 0.25)
-  }), [all, onlyFree, matchesQuery, isToday, now, date])
+  }), [all, onlyFree, isToday, now, date])
   const dayLine = `${isToday ? 'Dziś' : 'Jutro'}, ${weekday(date)}${isToday ? ` · od ${fmtHour(now)}` : ''}`
 
   const distanceOf = useCallback((e: Ev) => (start && e.geo ? haversine(start, e.geo) : null), [start])
@@ -160,7 +203,7 @@ export default function App() {
     if (evs[0]?.geo) focusOn(evs[0].geo.lat, evs[0].geo.lng)
   }, [focusOn])
   const openPlan = () => { setPicked(null); setPlanOpen(true); setSnap('full'); setSideOpen(true) }
-  const backToBrowse = () => { setPlanOpen(false); setPicked(null); setSnap('peek') }
+  const backToBrowse = () => { setPlanOpen(false); setPicked(null); setSnap(query.trim() ? 'half' : 'peek') }
   const addToPlan = (ev: Ev) => {
     setInclude(xs => (xs.some(x => x.id === ev.id) ? xs : [...xs, ev]))
     if (ev.start_date === todayIso(1) && (ev.end_date ?? ev.start_date) === ev.start_date) setDayOffset(1)
@@ -241,11 +284,11 @@ export default function App() {
   // ======================================== DESKTOP ========================================
   if (isDesktop) {
     const sideW = sideOpen ? SIDE_W : 0
-    const view = planOpen ? 'plan' : picked ? 'event' : 'list'
+    const view = planOpen ? 'plan' : picked ? 'event' : (searching || searchFocus) && !simpleView ? 'search' : 'list'
     return (
       <div className={`app desk${big ? ' app--big app--simple' : ''}${sideOpen ? '' : ' desk--collapsed'}`}
         style={{ ['--rail' as string]: `${RAIL_W}px`, ['--side' as string]: `${sideW}px` }}>
-        <MapView events={simpleView ? upcoming : visible} hour={simpleView ? now : hour} day={date} plan={planOpen ? plan : null}
+        <MapView events={simpleView ? upcoming : searching ? hitsOnMap : visible} hour={simpleView ? now : hour} day={date} plan={planOpen ? plan : null}
           onPick={openEvents} pickMode={pick !== null} onMapClick={onMapClick} focus={focus} startPoint={planOpen ? start : null}
           padding={{ left: RAIL_W + sideW, top: simpleView ? 20 : 70, bottom: simpleView ? 20 : BAR_H + 40, right: 64 }} controls highlight={hoverId} />
 
@@ -263,10 +306,13 @@ export default function App() {
           <aside className="side" aria-label={view === 'plan' ? 'Plan dnia' : view === 'event' ? 'Wydarzenie' : 'Odkrywaj'}>
             <div className="side__search">
               <Icon name="search" size={20} />
-              <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Szukaj w Gdańsku: koncert, joga, wystawa…" aria-label="Szukaj wydarzeń" />
-              {query && <button className="iconbtn iconbtn--flat" onClick={() => setQuery('')} aria-label="Wyczyść"><Icon name="close" size={18} /></button>}
+              <input value={query} onChange={e => { setQuery(e.target.value); setPicked(null); setPlanOpen(false) }} placeholder="Szukaj w Gdańsku: koncert jutro, za darmo dla dzieci…" aria-label="Szukaj wydarzeń"
+                onFocus={() => setSearchFocus(true)} onBlur={() => window.setTimeout(() => setSearchFocus(false), 150)} onKeyDown={searchKeys} />
+              {query && <button className="iconbtn iconbtn--flat" onClick={clearSearch} aria-label="Wyczyść"><Icon name="close" size={18} /></button>}
               <button className="iconbtn iconbtn--flat" onClick={talk} aria-label="Zapytaj Mewę głosem"><Icon name="mic" size={20} /></button>
             </div>
+
+            {view === 'search' && <div className="side__scroll">{searchPanel}</div>}
 
             {view === 'list' && (
               <div className="side__scroll">
@@ -294,7 +340,7 @@ export default function App() {
 
             {view === 'event' && picked && (
               <div className="side__scroll">
-                <button className="side__back" onClick={backToBrowse}><Icon name="back" size={18} /> Wróć do wyników</button>
+                <button className="side__back" onClick={backToBrowse}><Icon name="back" size={18} /> {searching ? `Wróć do wyników: „${query}”` : 'Wróć do listy'}</button>
                 {picked.map(ev => <EventCard key={ev.id} ev={ev} distanceKm={distanceOf(ev)} onAddToPlan={() => addToPlan(ev)} onFocus={() => ev.geo && focusOn(ev.geo.lat, ev.geo.lng)} />)}
               </div>
             )}
@@ -364,7 +410,7 @@ export default function App() {
   }
 
   // ======================================== TELEFON ========================================
-  const mode = planOpen ? 'plan' : picked ? 'event' : 'browse'
+  const mode = planOpen ? 'plan' : picked ? 'event' : searching || searchFocus ? 'search' : 'browse'
   const sheetPad = snap === 'peek' ? PEEK_H : Math.round(window.innerHeight * 0.5) - BAR_H
   const single = mode === 'event' && picked?.length === 1 ? picked[0] : null
   const sheetHeader = single?.image_url ? (
@@ -374,6 +420,11 @@ export default function App() {
       <div className="gs-head__txt"><h2>{single ? single.title : `${picked.length} wydarzenia w tym miejscu`}</h2>
         {!single && <small>{picked[0].venue_name ?? picked[0].address ?? ''}</small>}</div>
       <button className="iconbtn" onClick={backToBrowse} aria-label="Zamknij"><Icon name="close" size={20} /></button>
+    </div>
+  ) : mode === 'search' ? (
+    <div className="gs-head">
+      <div className="gs-head__txt"><h2>{searching ? 'Wyniki' : 'Czego szukasz?'}</h2><small>{searching ? 'od najlepiej dopasowanych' : 'wydarzenia, miejsca, pory dnia'}</small></div>
+      <button className="iconbtn" onClick={clearSearch} aria-label="Zamknij wyszukiwanie"><Icon name="close" size={20} /></button>
     </div>
   ) : mode === 'plan' ? (
     <div className="gs-head">
@@ -396,16 +447,17 @@ export default function App() {
 
   return (
     <div className={`app mob mob--${snap}`}>
-      <MapView events={visible} hour={hour} day={date} plan={planOpen ? plan : null} onPick={openEvents}
+      <MapView events={searching ? hitsOnMap : visible} hour={hour} day={date} plan={planOpen ? plan : null} onPick={openEvents}
         pickMode={pick !== null} onMapClick={onMapClick} focus={focus} startPoint={planOpen ? start : null}
         padding={{ top: 120, bottom: BAR_H + sheetPad + 10, left: 0, right: 0 }} highlight={hoverId} />
 
       <header className="gtop">
         <div className="gsearch">
           <Gull size={30} />
-          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Szukaj w Gdańsku" aria-label="Szukaj wydarzeń"
-            onFocus={() => setSnap('half')} />
-          {query && <button className="iconbtn iconbtn--flat" onClick={() => setQuery('')} aria-label="Wyczyść"><Icon name="close" size={18} /></button>}
+          <input value={query} onChange={e => { setQuery(e.target.value); setPicked(null); setPlanOpen(false) }} placeholder="Szukaj w Gdańsku" aria-label="Szukaj wydarzeń"
+            enterKeyHint="search" onFocus={() => { setSearchFocus(true); setPicked(null); setPlanOpen(false); setSnap('full') }}
+            onKeyDown={e => { searchKeys(e); if (e.key === 'Enter') setSnap('half') }} />
+          {(query || searchFocus) && <button className="iconbtn iconbtn--flat" onClick={clearSearch} aria-label="Wyczyść"><Icon name="close" size={18} /></button>}
           <button className="iconbtn iconbtn--flat" onClick={talk} aria-label="Zapytaj Mewę głosem"><Icon name="mic" size={22} /></button>
           <button className="gsearch__me" onClick={() => setAccountOpen(true)} aria-label="Konto">{viewer?.student ? '🎓' : <Icon name="user" size={20} />}</button>
         </div>
@@ -425,7 +477,8 @@ export default function App() {
       <div className="mobtoast" style={{ bottom: fabBottom }}>{rainToast}</div>
 
       <BottomSheet className={single?.image_url ? 'gsheet--cover' : ''} snap={snap} setSnap={setSnap} bottom={BAR_H} peek={PEEK_H} topReserve={110} header={sheetHeader}
-        label={mode === 'event' ? 'Wydarzenie' : mode === 'plan' ? 'Plan dnia' : 'Odkrywaj'}>
+        label={mode === 'event' ? 'Wydarzenie' : mode === 'plan' ? 'Plan dnia' : mode === 'search' ? 'Wyniki wyszukiwania' : 'Odkrywaj'}>
+        {mode === 'search' && searchPanel}
         {mode === 'browse' && (
           <>
             {error && <p className="err">{error} <button className="linkbtn" onClick={() => setServerOpen(true)}>Ustaw serwer</button></p>}

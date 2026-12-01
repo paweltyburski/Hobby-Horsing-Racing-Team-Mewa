@@ -3,9 +3,9 @@ import { hhmm, timeState } from './time'
 import { placeText, priceText } from './EventSheet'
 
 /** Godziny na liście. Koniec przed początkiem (np. wystawa od 18:00 do 15:00 innego dnia) zamieniamy na datę końca. */
-function hoursText(ev: Ev): string {
+export function hoursText(ev: Ev): string {
   const s = hhmm(ev.start), e = hhmm(ev.end)
-  if (!s) return 'godzina: brak danych'
+  if (!s) return ev.all_day ? 'cały dzień' : 'godzina: brak danych'
   if (e && e > s) return `${s}–${e}`
   if (ev.end_date && ev.end_date !== ev.start_date)
     return `${s} · do ${new Date(ev.end_date + 'T12:00:00').toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' })}`
