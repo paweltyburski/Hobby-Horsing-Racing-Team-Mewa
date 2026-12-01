@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { Ev, Plan } from './types'
-import { timeState, type TimeState } from './time'
+import { hhmm, timeState, type TimeState } from './time'
 import { API } from './api'
 import workerAsset from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 
@@ -20,23 +20,32 @@ function ensureWorker(): Promise<void> {
 const CENTER: [number, number] = [18.625, 54.372]
 const BOUNDS: [[number, number], [number, number]] = [[18.38, 54.24], [18.99, 54.48]]
 
-// Paleta w duchu map z Instagrama i Snapchata: ciemny morski ląd, granatowa woda
-const PAINT: Record<string, Record<string, string | number>> = {
-  background: { 'background-color': '#1c3d40' },
-  water: { 'fill-color': '#1a2d63' },
-  waterway: { 'line-color': '#25407e' },
-  landuse_residential: { 'fill-color': '#21474a', 'fill-opacity': 0.6 },
-  landcover_wood: { 'fill-color': '#1f5245', 'fill-opacity': 0.7 },
-  landuse_park: { 'fill-color': '#1f5245', 'fill-opacity': 0.8 },
-  building: { 'fill-color': '#26514f', 'fill-opacity': 0.55 },
-  highway_minor: { 'line-color': '#2f5a5f' },
-  highway_major_inner: { 'line-color': '#3c6a70' },
-  highway_major_casing: { 'line-color': '#2a4f53' },
-  highway_major_subtle: { 'line-color': '#3c6a70' },
-  highway_motorway_inner: { 'line-color': '#4a7a80' },
-  highway_motorway_casing: { 'line-color': '#2a4f53' },
-  highway_motorway_subtle: { 'line-color': '#4a7a80' },
-  highway_path: { 'line-color': '#2a5055' },
+// Paleta Headspace: ciepły krem, łagodna woda i zieleń, białe drogi; punkty miejsc ukryte
+const PAL = { bg: '#f4ede7', land: '#f1e9e2', water: '#cfe5f6', park: '#e4ead3', building: '#ebe3db', road: '#ffffff', casing: '#e2ded9', rail: '#d0d0d0', label: '#63605d', halo: '#f9f4f2' }
+
+function recolor(m: maplibregl.Map) {
+  const set = (id: string, prop: string, v: unknown) => { try { (m.setPaintProperty as (l: string, p: string, v: unknown) => void).call(m, id, prop, v) } catch { /* */ } }
+  const hide = (id: string) => { try { m.setLayoutProperty(id, 'visibility', 'none') } catch { /* */ } }
+  for (const l of m.getStyle().layers) {
+    const id = l.id
+    if (l.type === 'background') set(id, 'background-color', PAL.bg)
+    else if (l.type === 'fill') {
+      if (/water/.test(id)) set(id, 'fill-color', PAL.water)
+      else if (/park|wood|grass|forest|landcover|green|cemetery/.test(id)) set(id, 'fill-color', PAL.park)
+      else if (/building/.test(id)) set(id, 'fill-color', PAL.building)
+      else set(id, 'fill-color', PAL.land)
+    } else if (l.type === 'fill-extrusion') set(id, 'fill-extrusion-color', PAL.building)
+    else if (l.type === 'line') {
+      if (/water|river/.test(id)) set(id, 'line-color', PAL.water)
+      else if (/boundary|admin/.test(id)) hide(id)
+      else if (/rail|transit/.test(id)) set(id, 'line-color', PAL.rail)
+      else if (/casing/.test(id)) set(id, 'line-color', PAL.casing)
+      else set(id, 'line-color', PAL.road)
+    } else if (l.type === 'symbol') {
+      if (/poi|housenumber|aeroway|airport|transport|station|shield/.test(id)) hide(id)
+      else { set(id, 'text-color', PAL.label); set(id, 'text-halo-color', PAL.halo) }
+    }
+  }
 }
 
 type Group = { key: string; lat: number; lng: number; events: Ev[] }
@@ -69,6 +78,7 @@ function markerEl(g: Group, hour: number, day: string, onPick: (evs: Ev[]) => vo
   const img = sorted.find(e => e.image_url)?.image_url
   el.innerHTML = `
     <span class="pin__thumb">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer"/>` : '<span class="pin__noimg">🎫</span>'}</span>
+    <span class="pin__time">${esc(hhmm(sorted[0].start) ?? 'cały dzień')}</span>
     ${planNo ? `<span class="pin__no">${planNo}</span>` : g.events.length > 1 ? `<span class="pin__count">${g.events.length}</span>` : ''}
     ${best === 'soon' ? '<span class="pin__soon">wkrótce</span>' : ''}
   `
@@ -104,7 +114,7 @@ export default function MapView({ events, hour, day, plan, onPick, pickMode, onM
     if (cancelled || !box.current || map.current) return
     const m = new maplibregl.Map({
       container: box.current,
-      style: 'https://tiles.openfreemap.org/styles/dark',
+      style: 'https://tiles.openfreemap.org/styles/positron',
       center: CENTER,
       zoom: 11.6,
       minZoom: 10.5,
@@ -115,22 +125,17 @@ export default function MapView({ events, hour, day, plan, onPick, pickMode, onM
     m.once('load', () => document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'))
     m.on('click', e => { if (pickRef.current) clickRef.current(e.lngLat.lat, e.lngLat.lng) })
     m.on('load', async () => {
-      for (const [layer, props] of Object.entries(PAINT)) {
-        if (!m.getLayer(layer)) continue
-        for (const [k, v] of Object.entries(props)) {
-          try { (m.setPaintProperty as (l: string, p: string, v: unknown) => void).call(m, layer, k, v) } catch { /* inny typ warstwy */ }
-        }
-      }
+      recolor(m)
       m.addSource('route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
       m.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#ffd23f', 'line-width': 4, 'line-dasharray': [1.5, 1.5], 'line-opacity': 0.9 } })
+        paint: { 'line-color': '#f47d31', 'line-width': 4, 'line-dasharray': [1.5, 1.5], 'line-opacity': 0.95 } })
       try {
         const lm = await fetch(`${API}/landmarks`).then(r => r.json())
         m.addSource('landmarks', { type: 'geojson', data: lm })
         m.addLayer({
           id: 'landmarks', type: 'symbol', source: 'landmarks', minzoom: 11.5,
           layout: { 'text-field': ['concat', ['get', 'icon'], ' ', ['get', 'name']], 'text-size': 12, 'text-font': ['Noto Sans Regular'] },
-          paint: { 'text-color': '#c9d6d6', 'text-halo-color': '#10282a', 'text-halo-width': 1.4 },
+          paint: { 'text-color': '#44423f', 'text-halo-color': '#f9f4f2', 'text-halo-width': 1.6 },
         })
       } catch { /* bez punktów orientacyjnych mapa i tak działa */ }
     })
@@ -183,7 +188,7 @@ export default function MapView({ events, hour, day, plan, onPick, pickMode, onM
     if (startPoint) {
       const el = document.createElement('div')
       el.className = 'startpin'
-      el.textContent = '🏠'
+      el.textContent = '⌂'
       el.setAttribute('aria-label', 'Punkt startu')
       startMarker.current = new maplibregl.Marker({ element: el }).setLngLat([startPoint.lng, startPoint.lat]).addTo(m)
     }

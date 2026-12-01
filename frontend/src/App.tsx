@@ -8,6 +8,7 @@ import OrganizerModal from './OrganizerModal'
 import SimpleMode from './SimpleMode'
 import ServerSettings from './ServerSettings'
 import Mascot from './Mascot'
+import Gull from './Gull'
 import { api, auth, API } from './api'
 import type { Ev, EventList, Plan, Viewer, Weather } from './types'
 import { nowHour, timeState, todayIso } from './time'
@@ -31,6 +32,9 @@ export default function App() {
   const [onlyNow, setOnlyNow] = useState(true)
   const [onlyFree, setOnlyFree] = useState(false)
   const [onlyAccessible, setOnlyAccessible] = useState(false)
+  const [onlyIndoor, setOnlyIndoor] = useState(false)
+  const [big, setBig] = useState(() => localStorage.getItem('mewa.big') === '1')
+  useEffect(() => { localStorage.setItem('mewa.big', big ? '1' : '0') }, [big])
   const [weather, setWeather] = useState<Weather | null>(null)
   const [simulateRain, setSimulateRain] = useState<number | null>(null)
   const [planOpen, setPlanOpen] = useState(false)
@@ -75,11 +79,12 @@ export default function App() {
   const all = data?.items ?? []
   const visible = useMemo(() => all.filter(e => {
     if (onlyFree && e.price.kind !== 'free') return false
+    if (onlyIndoor && e.indoor.value !== true) return false
     if (onlyAccessible && !(e.accessibility && (e.accessibility.step_free || e.accessibility.declared_accessible || e.accessibility.elevator))) return false
     if (!onlyNow) return true
     const s = timeState(e, hour, date)
     return s === 'now' || s === 'soon'
-  }), [all, hour, onlyNow, onlyFree, onlyAccessible, date])
+  }), [all, hour, onlyNow, onlyFree, onlyAccessible, onlyIndoor, date])
 
   const noCoords = all.filter(e => !e.geo).length
   const distanceOf = useCallback((e: Ev) => (start && e.geo ? haversine(start, e.geo) : null), [start])
@@ -117,27 +122,37 @@ export default function App() {
     )
   }
 
+  const h = new Date().getHours()
+  const hello = h < 12 ? 'Dzień dobry' : h < 18 ? 'Miłego popołudnia' : 'Dobry wieczór'
+  const mascot = <Mascot tools={mascotTools} date={date} />
+
   return (
-    <div className={planOpen ? "app app--panel" : "app"}>
+    <div className={`app${planOpen ? ' app--panel' : ''}${big ? ' app--big' : ''}`}>
       <MapView events={visible} hour={hour} day={date} plan={planOpen ? plan : null} onPick={pickEvents}
         pickMode={pick !== null} onMapClick={onMapClick} focus={focus} startPoint={planOpen ? start : null} />
 
       <header className="top">
-        <div className="brand" aria-label="Mewa">
-          <span className="brand__logo" aria-hidden>🕊</span>
-          <span className="brand__name">Mewa</span>
-          <span className="brand__city">Gdańsk</span>
+        <div className="greet">
+          <Gull size={44} />
+          <div className="greet__txt">
+            <small>{hello} · Mewa, Gdańsk</small>
+            <h1>Co dziś robimy?</h1>
+          </div>
+          <button className="switch" role="switch" aria-checked={big} onClick={() => setBig(v => !v)}>
+            <span className="tr" aria-hidden />Duży tekst
+          </button>
+          <button className="iconbtn" onClick={() => setAccountOpen(true)} aria-label="Konto i ustawienia">
+            {viewer?.student_verified ? '🎓' : viewer?.student ? '🎓' : '👤'}
+          </button>
         </div>
         <div className="chips" role="group" aria-label="Dzień i filtry">
-          <button className={isToday ? 'chip chip--on' : 'chip'} onClick={() => { setDayOffset(0); setHourRaw(Math.max(6, nowHour())); setPlan(null) }}>Dziś</button>
-          <button className={dayOffset === 1 ? 'chip chip--on' : 'chip'} onClick={() => { setDayOffset(1); setHourRaw(12); setPlan(null) }}>Jutro</button>
-          <button className={onlyNow ? 'chip chip--on' : 'chip'} aria-pressed={onlyNow} onClick={() => setOnlyNow(v => !v)}>O tej godzinie</button>
-          <button className={onlyFree ? 'chip chip--on' : 'chip'} aria-pressed={onlyFree} onClick={() => setOnlyFree(v => !v)}>Bezpłatne</button>
-          <button className={onlyAccessible ? 'chip chip--on' : 'chip'} aria-pressed={onlyAccessible} onClick={() => setOnlyAccessible(v => !v)}>♿ Dostępne</button>
-        </div>
-        <div className="top__right">
-          <button className="chip" onClick={() => setSimple(true)} title="Tryb prosty: duży tekst, bez mapy">Aa</button>
-          <button className="chip" onClick={() => setAccountOpen(true)}>{viewer?.student_verified ? '🎓✓' : viewer?.student ? '🎓' : 'Konto'}</button>
+          <button className="chip" aria-pressed={isToday} onClick={() => { setDayOffset(0); setHourRaw(Math.max(6, nowHour())); setPlan(null) }}>Dziś</button>
+          <button className="chip" aria-pressed={dayOffset === 1} onClick={() => { setDayOffset(1); setHourRaw(12); setPlan(null) }}>Jutro</button>
+          <button className="chip" aria-pressed={onlyNow} onClick={() => setOnlyNow(v => !v)}>O tej godzinie</button>
+          <button className="chip" aria-pressed={onlyFree} onClick={() => setOnlyFree(v => !v)}>Bezpłatne</button>
+          <button className="chip" aria-pressed={onlyIndoor} onClick={() => setOnlyIndoor(v => !v)}>Pod dachem</button>
+          <button className="chip" aria-pressed={onlyAccessible} onClick={() => setOnlyAccessible(v => !v)}>♿ Dostępne</button>
+          <button className="chip" onClick={() => setSimple(true)}>☰ Lista</button>
         </div>
         <div className="status" aria-live="polite">
           {error ? <><span className="status__err">{error}</span> <button className="linkbtn" onClick={() => setServerOpen(true)}>Ustaw serwer</button></>
@@ -146,19 +161,18 @@ export default function App() {
         </div>
       </header>
 
-      {pick && <div className="pickbar" role="status">👆 Kliknij na mapie {pick === 'start' ? 'punkt, z którego ruszasz' : 'miejsce wydarzenia'} <button className="chip" onClick={() => setPick(null)}>Anuluj</button></div>}
-
-      {!planOpen && (
-        <div className="fab-row">
-          <button className="cta cta--fab" onClick={() => setPlanOpen(true)}>✨ Ułóż mi dzień</button>
-          <button className="chip chip--fab" onClick={() => setOrgOpen(true)} title="Dla organizatorów">＋ Dodaj wydarzenie</button>
-        </div>
-      )}
-
-      <Mascot tools={mascotTools} date={date} />
+      {pick && <div className="pickbar" role="status">Dotknij mapy: {pick === 'start' ? 'punkt, z którego ruszasz' : 'miejsce wydarzenia'} <button className="chip" onClick={() => setPick(null)}>Anuluj</button></div>}
 
       <Timeline events={all} day={date} hour={hour} setHour={setHour} isToday={isToday} now={now}
-        weather={weather} plan={planOpen ? plan : null} onSimulateRain={toggleRain} />
+        weather={weather} plan={planOpen ? plan : null} onSimulateRain={toggleRain}
+        indoorOn={onlyIndoor} onIndoor={setOnlyIndoor} mascot={mascot}>
+        {!planOpen && (
+          <div className="dock__cta">
+            <button className="pill blue wide" onClick={() => setPlanOpen(true)}>Ułóż mi dzień</button>
+            <button className="linkbtn" onClick={() => setOrgOpen(true)}>＋ Dodaj wydarzenie (dla organizatorów)</button>
+          </div>
+        )}
+      </Timeline>
 
       {planOpen && (
         <PlanPanel day={date} isToday={isToday} start={start} setStart={s => { setStart(s); setPick(null) }} onPickOnMap={() => { setPick('start'); setPlanOpen(false) }}

@@ -3,6 +3,7 @@ import { ConversationProvider, useConversation } from '@elevenlabs/react'
 import { api, API } from './api'
 import type { District, Ev, Plan } from './types'
 import { hhmm, hourOf, nowHour, todayIso } from './time'
+import Gull from './Gull'
 
 const AGENT_ID = (import.meta.env.VITE_ELEVENLABS_AGENT_ID as string | undefined) ?? ''
 
@@ -184,7 +185,8 @@ function MascotInner({ tools, date }: { tools: MascotTools; date: string }) {
     <>
       <button id="mascot-btn" className={`mascot${connected ? ' mascot--live' : ''}${conv.isSpeaking ? ' mascot--speaking' : ''}`}
         aria-label="Zapytaj Mewę" aria-expanded={open} onClick={() => setOpen(o => !o)}>
-        <span aria-hidden>🕊</span>
+        {!open && !connected && <span className="mascot__bub">Zapytaj mnie</span>}
+        <Gull size={64} ring={connected ? '#00a4ff' : '#ffce00'} />
       </button>
       {open && (
         <section className="mascotpanel" aria-label="Rozmowa z Mewą">

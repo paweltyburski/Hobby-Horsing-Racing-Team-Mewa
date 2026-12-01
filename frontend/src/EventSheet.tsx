@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { Accessibility, Ev } from './types'
 import { hhmm, weekday } from './time'
 
@@ -36,10 +37,19 @@ function AccessBlock({ a }: { a: Accessibility | null }) {
   return (
     <>
       {yes.length ? yes.join(', ') : NO_DATA}
-      {a.raw && <q className="quote">{a.raw}</q>}
+      {a.raw && <q>{a.raw}</q>}
       {a.source_url && <> <a href={a.source_url} target="_blank" rel="noreferrer">źródło ↗</a></>}
       {a.origin === 'venue' && <span className="hint"> (z deklaracji dostępności miejsca)</span>}
     </>
+  )
+}
+
+function Row({ icon, color, label, children }: { icon: string; color: string; label: string; children: ReactNode }) {
+  return (
+    <li className="rowc">
+      <span className="dot" style={{ background: color }} aria-hidden>{icon}</span>
+      <div><small>{label}</small><p>{children}</p></div>
+    </li>
   )
 }
 
@@ -55,15 +65,15 @@ export function EventCard({ ev, distanceKm, onFocus }: { ev: Ev; distanceKm?: nu
           {ev.visibility !== 'public' && <span className="badge badge--vis">{ev.visibility === 'students' ? 'tylko dla studentów' : 'tylko dla zweryfikowanych studentów'}</span>}
         </div>
         <h2>{ev.title}</h2>
-        <dl>
-          <dt>Kiedy</dt><dd>{when(ev)}</dd>
-          <dt>Gdzie</dt><dd>{[ev.venue_name, ev.address].filter(Boolean).join(', ') || NO_DATA}{ev.district && <span className="hint"> · {ev.district}</span>}</dd>
-          <dt>Wstęp</dt><dd>{priceText(ev)}{ev.price.raw && <span className="hint"> („{ev.price.raw}”)</span>}</dd>
-          <dt>Jak daleko</dt><dd>{distanceKm != null ? `${distanceKm.toFixed(1)} km od startu` : <span className="hint">ustaw start w „Ułóż mi dzień”</span>}</dd>
-          <dt>Pod dachem</dt><dd>{indoor ?? NO_DATA}</dd>
-          <dt>Dostępność</dt><dd><AccessBlock a={ev.accessibility} /></dd>
-          {ev.organizer && <><dt>Organizator</dt><dd>{ev.organizer}</dd></>}
-        </dl>
+        <ul className="rows">
+          <Row icon="🕒" color="#0061ef" label="Kiedy">{when(ev)}</Row>
+          <Row icon="📍" color="#f47d31" label="Gdzie">{[ev.venue_name, ev.address].filter(Boolean).join(', ') || NO_DATA}{ev.district && <span className="hint"> · {ev.district}</span>}</Row>
+          <Row icon="🎟" color="#3b197f" label="Wstęp">{priceText(ev)}{ev.price.raw && !(ev.price.kind === 'free' && /^\s*(wstęp\s*)?bezpłatn\w*\s*$/i.test(ev.price.raw)) && <q>{ev.price.raw}</q>}</Row>
+          <Row icon="🚋" color="#00a4ff" label="Jak daleko">{distanceKm != null ? `${distanceKm.toFixed(1)} km od startu` : <span className="hint">ustaw start w „Ułóż mi dzień”</span>}</Row>
+          <Row icon="☂" color="#8144a8" label="Pod dachem">{indoor ?? NO_DATA}</Row>
+          <Row icon="♿" color="#2d2c2b" label="Dostępność"><AccessBlock a={ev.accessibility} /></Row>
+          {ev.organizer && <Row icon="👥" color="#63605d" label="Organizator">{ev.organizer}</Row>}
+        </ul>
         {ev.description_short && <p className="card__desc">{ev.description_short}</p>}
         <div className="card__links">
           {ev.sources.map(s => (
