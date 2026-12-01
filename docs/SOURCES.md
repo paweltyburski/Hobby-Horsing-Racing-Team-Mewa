@@ -19,7 +19,7 @@ User-Agent użyty w testach: `Mozilla/5.0 (compatible; GdanskNaDzisHackathonBot/
 | 3 | Trójmiasto.pl – Kultura/Imprezy | https://www.trojmiasto.pl/imprezy/dzien,RRRR-MM-DD.html | JSON-LD `Event` w HTML (SSR) | łatwa technicznie | **ryzyko** (komercyjny portal, robots `ai-train=no`, © wszelkie prawa) | Opcjonalnie: tylko fakty + link, niska częstotliwość; nie jako fundament |
 | 4 | Gdański Archipelag Kultury | https://gak.gda.pl/kalendarz-wydarzen/ | Scrape HTML (SSR, WordPress); REST `wp/v2/posts` bez dat | średnia | tak (brak zakazu; robots `Disallow:` puste) | TAK, scrape listy + strony szczegółów |
 | 5 | UG – Najbliższe wydarzenia | https://ug.edu.pl/news/pl/events | **Drupal JSON:API** `node--wydarzenie` (strukturalne daty/miejsce) | **łatwa** | tak (brak regulaminu treści; robots OK) | **TAK, priorytet** |
-| 6 | Politechnika Gdańska – Wydarzenia | https://pg.edu.pl/wydarzenia | Scrape HTML (SSR, Drupal 11) + JSON-LD `Event` na stronie szczegółów | łatwa | tak (brak regulaminu treści; robots OK) | TAK (mały wolumen, około 4 wydarzeń) |
+| 6 | Politechnika Gdańska – Wydarzenia | https://pg.edu.pl/wydarzenia | Scrape HTML (SSR, Drupal 11) + JSON-LD `Event` na stronie szczegółów | łatwa | tak (brak regulaminu treści; robots OK) | TAK (mały wolumen, ~4–7 wydarzeń) – adapter `pg` |
 | 7 | Otwarty IKM (+ Kalendarium IKM) | https://otwarty.ikm.gda.pl/ (REST `wp/v2/theevent`) i https://ikm.gda.pl/kalendarium/ | WP REST (lista, bez dat) + HTML; kalendarium IKM to SSR HTML | średnia | tak (robots zezwala; brak zakazu) | TAK, przede wszystkim **Kalendarium IKM** (SSR, data+godzina+miejsce+bilety) |
 | 8 | Nadbałtyckie Centrum Kultury | https://nck.org.pl/pl/kalendarium (uwaga: domena **nck.org.pl**, nie nck.pl) | **Drupal JSON:API** `node--events_news` | łatwa/średnia | tak (brak zakazu; robots OK) | **TAK, priorytet** (godzina z `body`, nie z `field_date_start`) |
 | 9 | gr3miasto.pl | https://gr3miasto.pl/ (lista ładowana JS z `/funcs/trips_data`, ścieżka **zablokowana w robots**) | sitemap.xml + strony `/trips/...` (SSR, JSON-LD `TouristTrip`) | średnia | częściowo (regulamin PDF niezweryfikowany; `/funcs` Disallow) | TAK, ale tylko przez sitemap + strony szczegółów |
@@ -138,6 +138,7 @@ User-Agent użyty w testach: `Mozilla/5.0 (compatible; GdanskNaDzisHackathonBot/
 - **Pola:** tytuł ✔, data ✔, godzina ✔, opis ✔, obraz ✔, link ✔. Miejsce ~ (tylko w treści). Cena ~ (w treści). Brak: kategorii na liście (jest filtr), dostępności.
 - **Wolumen:** **4 nadchodzące** wydarzenia, bez paginacji.
 - **Rekomendacja:** scrape HTML listy + JSON-LD/treść szczegółów. Łatwa, ale mała wartość.
+- **Weryfikacja 2026-12-01 (adapter `pg`):** 7 nadchodzących (6 w oknie 14 dni). Lista sortowana rosnąco po starcie, **10 na stronę** (`&page=N`) – przy `field_start_date_value` sprzed miesiąca jest 2. strona. JSON-LD `startDate` ma godzinę 00:00 – też niewiarygodny; daty bierzemy z `<time datetime>` w nagłówku, godziny z `.page-header__event-time` („09.00 - 18.00” lub „16:00-19:00”). Miejsce: tylko gdy w treści jest linia „Miejsce:/Miejsce warsztatów:/Lokalizacja:” (4/6); w pozostałych miejsce tylko w prozie → brak danych. Cena: zdanie „Udział jest bezpłatny” (2/6). Filtr `event_types` nic nie zwraca (typy nieprzypisane), kategorie tylko Biznes/Startup – nie mapujemy.
 
 ## 7. Otwarty IKM (Instytut Kultury Miejskiej)
 
@@ -155,6 +156,7 @@ User-Agent użyty w testach: `Mozilla/5.0 (compatible; GdanskNaDzisHackathonBot/
 - **Regulamin:** `otwarty.ikm.gda.pl/regulamin/` to regulamin naboru (konkursu). W stopce tylko „© 2026 Instytut Kultury Miejskiej”. Brak zakazu pobierania.
 - **Pola (kalendarium IKM):** tytuł ✔, data ✔, godzina ✔, miejsce ✔, bilety/cena ✔ (tekst), link ✔. Kategoria/obraz/opis tylko na stronie szczegółów. Dostępność: brak per-wydarzenie.
 - **Rekomendacja:** **Kalendarium IKM**: scrape HTML (łatwa/średnia). Otwarty IKM: REST do listy + HTML po datę (średnia; mało nadchodzących pozycji).
+- **Status:** ✅ zaimplementowane (`adapters/ikm.py`), tylko Kalendarium IKM. Lista (wszystkie nadchodzące na jednej stronie, sekcje `.month-sect`) daje datę, godzinę, miejsce i bilety; strona wydarzenia (`.content-section`) daje opis oraz linie „Udogodnienia:" (dostępność, np. PJM), „Organizator:", „Kategoria wiekowa:". Brak obrazków (brak `og:image`) i kategorii. Zakresy („22-23.04") nie mają godziny; strona wydarzenia pokazuje wtedy „00:00", więc godzinę bierzemy tylko z listy. Pozycje „online" (np. nabory) pomijamy. Otwarty IKM pominięty: najnowszy wpis to „Dziękujemy za fantastyczny rok 2026!”, brak nadchodzących wydarzeń.
 
 ## 8. Nadbałtyckie Centrum Kultury (NCK)
 
@@ -189,6 +191,7 @@ User-Agent użyty w testach: `Mozilla/5.0 (compatible; GdanskNaDzisHackathonBot/
 - **Pola:** tytuł ✔, data ✔, cena ✔, kategoria ✔, wolne miejsca ✔, opis ✔, link ✔. Godzina/miejsce ~ (w opisie). Brak dostępności.
 - **Wolumen:** kilka–kilkanaście nadchodzących (*dokładnie niezweryfikowane*).
 - **Rekomendacja:** sitemap (filtr po `lastmod`) → strony `/trips/`. Średnia trudność. Najpierw przeczytać regulamin PDF.
+- **Wdrożone (adapter `gr3miasto`, 2026-12-01):** sitemap → `/trips/` z `lastmod` z ostatnich 60 dni (maks. 50 stron; `lastmod` ≈ data publikacji/edycji, zwykle 1–3 tyg. przed terminem). JSON-LD ma też `departureTime`/`arrivalTime` (sama data) i `provider`. Sekcja „Mapa” = osadzona mapa Google z pinezką miejsca zbiórki → współrzędne (środek mapy z pinezką). Godzina = „Zbiórka o godz.” z opisu; godziny końca brak. Live: 5 wydarzeń w oknie 14 dni (wycieczki ze zbiórką poza Gdańskiem odrzuca filtr dzielnic). Regulaminu PDF nadal nie zweryfikowano.
 
 ## 10. Wojewódzka i Miejska Biblioteka Publiczna w Gdańsku (WBP/WiMBP)
 
@@ -207,6 +210,7 @@ User-Agent użyty w testach: `Mozilla/5.0 (compatible; GdanskNaDzisHackathonBot/
 - **Pola:** tytuł ✔, data ✔, godzina ✔, filia (miejsce) ✔ (adres filii na stronie `/filia/...`), opis ✔, obraz ✔, link ✔. Cena ~ (w opisie, zwykle bezpłatne). Kategoria/grupa docelowa ~ (strony `/grupa-docelowa-page/...`). Brak dostępności.
 - **Wolumen:** 15 kart „nadchodzących” na liście. Kalendarz JS ma kilka–kilkanaście wpisów dziennie.
 - **Rekomendacja:** `var data` → wybór dni [dziś, +7] → strony szczegółów. Średnia trudność.
+- **Zaimplementowane (adapter `wbp`, weryfikacja 2026-12-01):** każde wydarzenie jest w `var data` tylko raz, pod dniem **rozpoczęcia** (także wystawy trwające tygodniami), więc dodatkowo pobieramy wpisy z „wystaw” w tytule do 60 dni wstecz i filtrujemy po dacie zakończenia. `/filie/` ma inline `const items = [{title, permalink, address, lat, lng, accessible}]` – katalog 32 filii z adresami i współrzędnymi jednym zapytaniem (Biblioteka Oliwska bez współrzędnych; flaga `accessible` = „Dla inwalidów”, bez szczegółów – nie używamy). Na stronie wydarzenia `.post-taxonomy-for` łączy grupę docelową („Wydarzenia dla seniorów”) i temat („Wydarzenia literackie”). Część wydarzeń nie ma pola „Filia” – wtedy filia tylko, gdy tytuł/opis wymienia dokładnie jedną z nazwy. Cena: tylko zdanie z opisu („Wstęp wolny.”). Wyszukiwarka `/s/?_sfm_…` nie zwraca wyników. Strony czasem odpowiadają 500 (ponowienia pomagają).
 
 ## 11. Jestem z Gdańska – Wydarzenia (Karta Mieszkańca)
 
@@ -242,6 +246,15 @@ User-Agent użyty w testach: `Mozilla/5.0 (compatible; GdanskNaDzisHackathonBot/
 - Strona szczegółów (`.event-details`): kategoria, `h1`, „Data:”, „Godzina:”, „Miejsce:”, „Organizator:”, og:image. JSON-LD to błędny `NewsArticle` (puste pola).
 - Wewnętrzne API `https://api2.multimediagdansk.pl/wydarzenias.json?page=1&per_page=999&dataOd=…&dataDo=…` zwraca `401 JWT Token not found`. Token Bearer pochodzi z cookie `GCMATABA`. Nie próbowano go pozyskać (wymagałoby obchodzenia autoryzacji), więc **nie używać bez zgody GCM**.
 - Prawa: jak w pkt 1 (dozwolony użytek).
+- **Adapter `gdanskpl` (2026-12-01):** tylko publiczny HTML (robots.txt nie blokuje `/wydarzenia/`).
+  `/wydarzenia` ma ~61 unikalnych kart (polecane + sekcje), ale **nie wszystkie** wydarzenia, więc
+  pobieramy też strony kategorii `/wydarzenia/{slug}` (koncerty, teatr-film, sport-rekreacja, wystawy,
+  warsztaty, spotkania, konferencje-wyklady, targi, okolicznosciowe, opera; slug dopasowuje początek
+  nazwy). Kalendarz „Zaplanuj swój czas” i `/hapi/wydarzenia` też wymagają JWT – nieużywane.
+  Karty nie mają roku; rekord powstaje ze strony szczegółów: „Data:” (z rokiem; także zakresy i listy
+  dni „5 i 12 grudnia”), „Godzina:”, „Miejsce:”, „Wstęp:”, „Organizator:”, opis, og:image,
+  współrzędne pinezki (`const position = {lat, lng}`). Brak pola dostępności. Godzina „00:xx” to
+  wartość zastępcza CMS → None. Live: ~66 wydarzeń w oknie 14 dni, ~25 scalonych z gak/jestemzgdanska.
 
 ### B2. Otwarte dane Gdańsk (CKAN)
 - https://ckan.multimediagdansk.pl/ (adres `otwartedane.gdansk.pl` nie odpowiadał). 67 zbiorów, głównie **CC-BY**. `robots.txt`: `Disallow: /api/`, `Crawl-Delay: 10`.
