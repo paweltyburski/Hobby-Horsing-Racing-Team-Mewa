@@ -1,0 +1,126 @@
+{
+ "al. niepodległości 737, sopot": {
+  "outside": true
+ },
+ "al. zwycięstwa 43/43a": {
+  "display": "Aleja Zwycięstwa, Wrzeszcz Górny, Gdańsk, województwo pomorskie, 80-237, Polska",
+  "lat": 54.37469,
+  "lon": 18.6206733,
+  "osm": "way/348733409"
+ },
+ "aleja zwycięstwa 43": {
+  "display": "43, Trakt Konny, Brama Oliwska, Aniołki, Gdańsk, województwo pomorskie, 80-210, Polska",
+  "lat": 54.3663531,
+  "lon": 18.6330089,
+  "osm": "way/95700996"
+ },
+ "dworska 29 a": {
+  "display": "Projektornia, 29A, Dworska, Brzeźno, Gdańsk, województwo pomorskie, 80-506, Polska",
+  "lat": 54.4041227,
+  "lon": 18.6307857,
+  "osm": "way/1309966161"
+ },
+ "długa 46": {
+  "display": "Ratusz Głównego Miasta, 46/47, Długa, Główne Miasto, Śródmieście, Gdańsk, województwo pomorskie, 80-831, Polska",
+  "lat": 54.3488947,
+  "lon": 18.6526425,
+  "osm": "way/60064065"
+ },
+ "gronostajowa 4": {
+  "display": "4, Gronostajowa, Jasień, Gdańsk, województwo pomorskie, 80-174, Polska",
+  "lat": 54.3439852,
+  "lon": 18.5481337,
+  "osm": "way/105863230"
+ },
+ "i like chopin": null,
+ "jana kilińskiego 4": {
+  "display": "Galeria Metropolia, 4, Jana Kilińskiego, Kuźniczki, Wrzeszcz Dolny, Gdańsk, województwo pomorskie, 80-452, Polska",
+  "lat": 54.3828306,
+  "lon": 18.6052177,
+  "osm": "way/405799076"
+ },
+ "jana styp-rekowskiego 16": {
+  "display": "16, Jana Styp-Rekowskiego, Stary Chełm, Chełm, Gdańsk, województwo pomorskie, 80-808, Polska",
+  "lat": 54.3416065,
+  "lon": 18.6266892,
+  "osm": "way/104999701"
+ },
+ "jaskółcza 1": {
+  "display": "Centrum Sztuki Współczesnej \"Łaźnia\", 1, Jaskółcza, Kłodno, Dolne Miasto, Śródmieście, Gdańsk, województwo pomorskie, 80-767, Polska",
+  "lat": 54.3416651,
+  "lon": 18.6581194,
+  "osm": "way/104729713"
+ },
+ "kino kameralne cafe": {
+  "display": "Kino Kameralne Cafe, 4, Lektykarska, Główne Miasto, Śródmieście, Gdańsk, województwo pomorskie, 80-831, Polska",
+  "lat": 54.3493629,
+  "lon": 18.6512594,
+  "osm": "node/8833358064"
+ },
+ "piwna 27": {
+  "display": "27/29, Piwna, Zamczysko, Główne Miasto, Śródmieście, Gdańsk, województwo pomorskie, 80-831, Polska",
+  "lat": 54.3495872,
+  "lon": 18.6520817,
+  "osm": "way/96707777"
+ },
+ "pl. dwóch miast 1": {
+  "city": "Sopot",
+  "outside": true
+ },
+ "plac dominikański 1": {
+  "display": "Piwnica Romańska, 1, Plac Dominikański, Osiek, Stare Miasto, Śródmieście, Gdańsk, województwo pomorskie, 80-884, Polska",
+  "lat": 54.3524863,
+  "lon": 18.6517587,
+  "osm": "node/5127090489"
+ },
+ "rajska 6": {
+  "display": "Dom Technika, 6, Rajska, Osiek, Stare Miasto, Śródmieście, Gdańsk, województwo pomorskie, 80-850, Polska",
+  "lat": 54.3552915,
+  "lon": 18.6506877,
+  "osm": "way/93283980"
+ },
+ "scena teatralna w domu technika not": null,
+ "spacerowa 48": {
+  "display": "eSmoking World, 48, Spacerowa, Osowa, Gdańsk, województwo pomorskie, 80-299, Polska",
+  "lat": 54.4259307,
+  "lon": 18.491376,
+  "osm": "node/9425689918"
+ },
+ "spichrzowa 19": {
+  "display": "19, Spichrzowa, Wyspa Spichrzów, Śródmieście, Gdańsk, województwo pomorskie, 80-750, Polska",
+  "lat": 54.3470885,
+  "lon": 18.6586332,
+  "osm": "way/97337117"
+ },
+ "stary maneż": {
+  "display": "Stary Maneż, 23, Juliusza Słowackiego, Srebrzysko, Wrzeszcz Górny, Gdańsk, województwo pomorskie, 80-257, Polska",
+  "lat": 54.380678,
+  "lon": 18.5889158,
+  "osm": "node/3997800548"
+ },
+ "stryjewskiego 25": {
+  "display": "25, Wilhelma Stryjewskiego, Stogi, Gdańsk, województwo pomorskie, 80-625, Polska",
+  "lat": 54.3605705,
+  "lon": 18.7110044,
+  "osm": "way/97747382"
+ },
+ "targ rakowy 11": {
+  "display": "11, Targ Rakowy, Piaskownia, Biskupia Górka, Śródmieście, Gdańsk, województwo pomorskie, 80-806, Polska",
+  "lat": 54.3507255,
+  "lon": 18.6445606,
+  "osm": "way/666054377"
+ },
+ "targ węglowy 1": {
+  "display": "Targ Węglowy, Osiek, Stare Miasto, Śródmieście, Gdańsk, województwo pomorskie, 80-886, Polska",
+  "lat": 54.3511475,
+  "lon": 18.6480111,
+  "osm": "way/226840028"
+ },
+ "teatr wybrzeże w gdańsku": null,
+ "wrzeszczańska 29": {
+  "display": "29, Wrzeszczańska, Kolonia Żeńcy, Wrzeszcz Dolny, Gdańsk, województwo pomorskie, 80-409, Polska",
+  "lat": 54.388847,
+  "lon": 18.6272235,
+  "osm": "way/88474964"
+ }
+}
