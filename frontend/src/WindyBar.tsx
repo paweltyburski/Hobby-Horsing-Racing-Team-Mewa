@@ -119,14 +119,11 @@ export default function WindyBar({ mode, onMode, dayOffset, hour, now, onChange,
           aria-valuetext={mode === 'hours' ? `${dayOffset === 0 ? 'dziś' : 'jutro'} ${fmtHour(hour)}` : dayName(dayOffset)} />
         <div className="windy__bubble" style={{ left: mode === 'hours' ? `calc(42px + (100% - 84px) * ${frac})` : `clamp(46px, ${((dayOffset + 0.5) / WEEK_DAYS) * 100}%, calc(100% - 46px))` }}>{bubble}</div>
       </div>
-      <div className="windy__mode" role="radiogroup" aria-label="Skala osi czasu">
-        <button role="radio" aria-checked={mode === 'hours'} className={mode === 'hours' ? 'is-on' : ''} onClick={() => onMode('hours')} aria-label="Godziny: dziś i jutro" title="Godziny (dziś i jutro)">
-          <Icon name="clock" size={18} />
-        </button>
-        <button role="radio" aria-checked={mode === 'days'} className={mode === 'days' ? 'is-on' : ''} onClick={() => onMode('days')} aria-label="Dni: cały dzień, 7 dni" title="Dni (cały dzień, 7 dni)">
-          <Icon name="calendar" size={18} />
-        </button>
-      </div>
+      <button className="windy__mode" onClick={() => onMode(mode === 'hours' ? 'days' : 'hours')}
+        aria-label={mode === 'hours' ? 'Skala: godziny. Przełącz na dni (7 dni)' : 'Skala: dni. Przełącz na godziny (dziś i jutro)'}
+        title={mode === 'hours' ? 'Godziny (dziś i jutro). Kliknij: dni' : 'Dni (7 dni). Kliknij: godziny'}>
+        <Icon name={mode === 'hours' ? 'clock' : 'calendar'} size={22} />
+      </button>
     </div>
   )
 }

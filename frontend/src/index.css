@@ -563,7 +563,5 @@ q { quotes: none; display: block; margin-top: 4px; font: 400 14px/1.5 var(--f); 
 .windy--days .windy__days button { text-align: center; padding: 2px 0; font-size: 12px; }
 .windy--days .windy__rail i { border-radius: 2px; }
 .windy--days .windy__rail { gap: 3px; background: transparent; }
-.windy__mode { flex: none; display: flex; flex-direction: column; gap: 2px; background: rgba(255,255,255,.1); border-radius: 12px; padding: 2px; }
-.windy__mode button { width: 30px; height: 22px; border-radius: 9px; display: grid; place-items: center; color: rgba(255,255,255,.65); }
-.windy__mode button.is-on { background: #fff; color: var(--ink); }
-.windy__mode svg { width: 16px; height: 16px; }
+.windy__mode { flex: none; width: 40px; height: 40px; border-radius: 50%; background: #fff; color: var(--ink); display: grid; place-items: center; }
+.windy__mode svg { width: 22px; height: 22px; }
