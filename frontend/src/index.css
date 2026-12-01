@@ -555,3 +555,15 @@ q { quotes: none; display: block; margin-top: 4px; font: 400 14px/1.5 var(--f); 
 .srch__day { font-style: normal; font-weight: 700; color: #1f8a4c; }
 .srch__day--tmr { color: var(--blue); }
 .srch__relaxed { margin: 6px 0 2px; padding: 8px 12px; background: #fff6cc; border-radius: 12px; font: 500 13.5px/1.4 var(--f); }
+
+/* pasek czasu: słupki gęstości wydarzeń i przełącznik zegar / kalendarz */
+.windy__dens { position: absolute; left: 0; right: 0; bottom: 21px; height: 11px; display: flex; align-items: flex-end; gap: 1px; pointer-events: none; }
+.windy__dens i { flex: 1; background: rgba(255,255,255,.32); border-radius: 2px 2px 0 0; transition: height .25s; }
+.windy__dens i.on { background: rgba(244,125,49,.85); }
+.windy--days .windy__days button { text-align: center; padding: 2px 0; font-size: 12px; }
+.windy--days .windy__rail i { border-radius: 2px; }
+.windy--days .windy__rail { gap: 3px; background: transparent; }
+.windy__mode { flex: none; display: flex; flex-direction: column; gap: 2px; background: rgba(255,255,255,.1); border-radius: 12px; padding: 2px; }
+.windy__mode button { width: 30px; height: 22px; border-radius: 9px; display: grid; place-items: center; color: rgba(255,255,255,.65); }
+.windy__mode button.is-on { background: #fff; color: var(--ink); }
+.windy__mode svg { width: 16px; height: 16px; }
