@@ -156,6 +156,7 @@ User-Agent użyty w testach: `Mozilla/5.0 (compatible; GdanskNaDzisHackathonBot/
 - **Regulamin:** `otwarty.ikm.gda.pl/regulamin/` to regulamin naboru (konkursu). W stopce tylko „© 2026 Instytut Kultury Miejskiej”. Brak zakazu pobierania.
 - **Pola (kalendarium IKM):** tytuł ✔, data ✔, godzina ✔, miejsce ✔, bilety/cena ✔ (tekst), link ✔. Kategoria/obraz/opis tylko na stronie szczegółów. Dostępność: brak per-wydarzenie.
 - **Rekomendacja:** **Kalendarium IKM**: scrape HTML (łatwa/średnia). Otwarty IKM: REST do listy + HTML po datę (średnia; mało nadchodzących pozycji).
+- **Status:** ✅ zaimplementowane (`adapters/ikm.py`), tylko Kalendarium IKM. Lista (wszystkie nadchodzące na jednej stronie, sekcje `.month-sect`) daje datę, godzinę, miejsce i bilety; strona wydarzenia (`.content-section`) daje opis oraz linie „Udogodnienia:" (dostępność, np. PJM), „Organizator:", „Kategoria wiekowa:". Brak obrazków (brak `og:image`) i kategorii. Zakresy („22-23.04") nie mają godziny; strona wydarzenia pokazuje wtedy „00:00", więc godzinę bierzemy tylko z listy. Pozycje „online" (np. nabory) pomijamy. Otwarty IKM pominięty: najnowszy wpis to „Dziękujemy za fantastyczny rok 2026!”, brak nadchodzących wydarzeń.
 
 ## 8. Nadbałtyckie Centrum Kultury (NCK)
 
