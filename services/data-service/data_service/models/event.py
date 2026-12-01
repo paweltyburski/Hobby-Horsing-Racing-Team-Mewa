@@ -1,0 +1,113 @@
+"""Kontrakt API: znormalizowane wydarzenia i miejsca.
+
+Zmiany tylko przez DODAWANIE pól opcjonalnych. `None` zawsze znaczy „brak danych".
+"""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+Origin = Literal["source", "derived"]
+
+
+class Geo(BaseModel):
+    lat: float
+    lng: float
+    origin: Literal["source", "derived", "venue"] = Field(
+        description="source = ze źródła, derived = geokodowane z adresu, venue = z tabeli miejsc"
+    )
+
+
+class Price(BaseModel):
+    kind: Literal["free", "paid", "unknown"]
+    min: float | None = Field(None, description="PLN; None = brak danych")
+    max: float | None = None
+    raw: str | None = Field(None, description="Oryginalny tekst ze źródła")
+
+
+class Accessibility(BaseModel):
+    step_free: bool | None = None
+    elevator: bool | None = None
+    toilet_accessible: bool | None = None
+    induction_loop: bool | None = None
+    sign_language: bool | None = Field(None, description="Tłumaczenie na PJM")
+    audio_description: bool | None = None
+    declared_accessible: bool | None = Field(
+        None, description="Źródło ogólnie deklaruje dostępność dla osób z niepełnosprawnością"
+    )
+    origin: Literal["source", "venue"]
+    raw: str | None = None
+    source_url: str | None = None
+
+
+class Indoor(BaseModel):
+    value: bool | None = None
+    origin: Literal["source", "venue"] | None = None
+
+
+class SourceRef(BaseModel):
+    name: str
+    display_name: str
+    url: str
+    fetched_at: datetime
+
+
+class Event(BaseModel):
+    id: str = Field(description="{źródło}:{id w źródle}")
+    title: str
+
+    start_date: date
+    end_date: date | None = None
+    start: datetime | None = Field(None, description="None = źródło nie podaje godziny")
+    end: datetime | None = None
+    all_day: bool = Field(description="True = znamy tylko datę, bez godziny")
+
+    venue_id: str | None = None
+    venue_name: str | None = None
+    address: str | None = None
+    organizer: str | None = None
+    geo: Geo | None = None
+    district: str | None = None
+
+    price: Price
+    category: str
+    category_origin: Origin
+    category_raw: str | None = None
+    audience_raw: str | None = None
+    indoor: Indoor = Indoor()
+    accessibility: Accessibility | None = None
+    description_short: str | None = None
+
+    sources: list[SourceRef] = Field(min_length=1)
+
+    distance_km: float | None = Field(
+        None, description="Tylko w wynikach wyszukiwania z parametrem near"
+    )
+
+
+class VenueAccessibility(BaseModel):
+    step_free: bool | None = None
+    elevator: bool | None = None
+    toilet_accessible: bool | None = None
+    induction_loop: bool | None = None
+    sign_language: bool | None = None
+    audio_description: bool | None = None
+    declared_accessible: bool | None = None
+    source_url: str | None = None
+
+
+class Venue(BaseModel):
+    id: str
+    name: str
+    type: str | None = None
+    address: str | None = None
+    geo: Geo | None = None
+    district: str | None = None
+    indoor: bool | None = None
+    opening_hours: str | None = Field(None, description="Format OSM opening_hours")
+    accessibility: VenueAccessibility | None = None
+    sources: list[SourceRef] = Field(default_factory=list)
+    distance_km: float | None = None

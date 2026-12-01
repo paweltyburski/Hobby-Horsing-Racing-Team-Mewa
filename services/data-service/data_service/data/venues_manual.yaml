@@ -1,0 +1,59 @@
+# Ręczna tabela miejsc. Wydarzenia dopasowane do miejsca dziedziczą:
+# `indoor`, `accessibility` i `geo` (jeśli wydarzenie ich nie ma).
+#
+# ZASADY:
+# - Każda informacja musi mieć źródło (`sources`, `accessibility.source_url`).
+#   Dostępność bierzemy z deklaracji dostępności instytucji.
+# - Nie wiemy → null. Nigdy nie wpisujemy wartości „na oko".
+# - `match`: fragmenty tekstu (bez polskich znaków, małe litery). Wydarzenie jest dopasowane,
+#   jeśli jego `venue_name` lub `address` zawiera którykolwiek z nich.
+# - `opening_hours` w formacie OSM, np. "Mo-Fr 10:00-19:00; Sa 10:00-15:00".
+
+venues:
+  - id: ug-biblioteka
+    name: Biblioteka Uniwersytetu Gdańskiego
+    type: biblioteka
+    address: ul. Wita Stwosza 53, Gdańsk
+    match: ["biblioteka uniwersytetu gdanskiego", "wita stwosza 53"]
+    indoor: true
+    opening_hours: null
+    accessibility: null  # TODO: uzupełnić z deklaracji dostępności UG
+    sources:
+      - name: UG
+        url: https://ug.edu.pl/news/pl/event/11093/andrzej-taranek-pogranicza-wyobrazni-spotkanie-z-artysta-i-promocja-ksiazki
+
+  - id: ug-muzeum
+    name: Muzeum Uniwersytetu Gdańskiego
+    type: muzeum
+    address: ul. Bielańska 5, Gdańsk
+    match: ["muzeum ug", "muzeum uniwersytetu gdanskiego", "bielanska 5"]
+    indoor: true
+    opening_hours: null
+    accessibility: null  # TODO: uzupełnić z deklaracji dostępności UG
+    sources:
+      - name: UG
+        url: https://ug.edu.pl/news/pl/event/10894/mug-dzieje-kolejna-edycja-spotkan-z-nauka-w-muzeum-ug
+
+  - id: nck-ratusz-staromiejski
+    name: NCK – Ratusz Staromiejski
+    type: dom_kultury
+    address: ul. Korzenna 33/35, Gdańsk
+    match: ["ratusz staromiejski"]
+    indoor: true
+    opening_hours: null
+    accessibility: null  # TODO: uzupełnić z deklaracji dostępności NCK
+    sources:
+      - name: NCK
+        url: https://nck.org.pl/pl/kontakt
+
+  - id: nck-centrum-sw-jana
+    name: NCK – Centrum św. Jana
+    type: dom_kultury
+    address: ul. Świętojańska 50, Gdańsk
+    match: ["centrum sw. jana", "centrum sw jana", "centrum swietego jana"]
+    indoor: true
+    opening_hours: null
+    accessibility: null  # TODO: uzupełnić z deklaracji dostępności NCK
+    sources:
+      - name: NCK
+        url: https://nck.org.pl/pl/kontakt
