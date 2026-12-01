@@ -120,6 +120,8 @@ Nazwa zmiennej z numerem dzwoniącego zależy od integracji telefonicznej w Elev
 
 Nowe konto: `POST /api/users` z `{"name", "pin" (4 cyfry), "phone_number"?, "preferences"?}`.
 
+To te same konta co w aplikacji (e-mail i hasło, zob. [`ACCOUNTS.md`](ACCOUNTS.md)). Gdy rozmówca nie poda zainteresowań, budżetu albo ulgi, `plan_day` bierze je z profilu.
+
 ## Podgląd na żywo w aplikacji
 
 `GET /api/user/schedule?pin=4821&date=RRRR-MM-DD` zwraca terminarz (z `event_id`, godzinami, współrzędnymi i `source_url`). Frontend może odpytywać co 2–3 s, żeby zapis zrobiony przez telefon od razu pojawił się na mapie i osi czasu.

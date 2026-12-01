@@ -444,11 +444,14 @@ def plan_day(data: DataService, users: UserStore, body: PlanDayIn) -> dict:
     if body.modifier == "no_evening":
         t_to = min(t_to, time(18, 0))
 
-    interests = list(dict.fromkeys(i for x in body.interests for i in PLAN_INTERESTS.get(fold(x), [x])))
+    # czego rozmówca nie powiedział, bierzemy z profilu konta (zainteresowania, budżet, ulga)
+    asked = body.interests or prefs.interests
+    interests = list(dict.fromkeys(i for x in asked for i in PLAN_INTERESTS.get(fold(x), [x])))
+    budget = body.max_budget if body.max_budget is not None else (0 if prefs.free_only else prefs.day_budget_pln)
     p = PlanIn(
         start=start, district=district, date=day, from_time=t_from, to_time=t_to,
-        budget_pln=body.max_budget, interests=interests,
-        indoor_only=indoor_only, prefer_indoor=indoor_only,
+        budget_pln=budget, interests=interests, reduced_ticket=prefs.reduced_ticket,
+        indoor_only=indoor_only, prefer_indoor=indoor_only or prefs.indoor_preferred,
         accessible_first=body.accessible_only or prefs.step_free,
         no_transfers=body.no_transfers or prefs.no_transfers,
         routing="estimate",
