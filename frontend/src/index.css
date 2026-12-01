@@ -288,3 +288,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .fab-row { bottom: 128px; }
 .maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left { bottom: 118px !important; }
 @media (max-width: 640px) { .brand__name { display: none; } .brand { padding: 10px 12px; } }
+/* atrybucja mapy w prawym górnym rogu, żeby nie zasłaniała przycisków */
+.maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left { top: 104px !important; bottom: auto !important; }
+
+.simple .nodata { color: #9a4500; font-weight: 600; }
