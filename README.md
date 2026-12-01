@@ -75,7 +75,21 @@ npm install
 npm run dev
 ```
 
-Aplikacje mobilne (Capacitor, ten sam kod): `npm run ios` albo `npm run android` w `frontend/`. Aplikacja na telefonie potrzebuje backendu pod publicznym adresem w `VITE_API_URL`. Wersja webowa instaluje się jako PWA („Dodaj do ekranu początkowego”).
+### Telefony w sieci Wi-Fi (iOS i Android)
+
+Telefon i komputer z backendem muszą być w tej samej sieci Wi-Fi.
+
+```bash
+./scripts/start-lan.sh          # backend dla telefonów; wypisuje adres, np. http://192.168.1.20:8000
+./scripts/build-mobile.sh       # buduje aplikację z tym adresem i synchronizuje iOS i Android
+```
+
+1. **iPhone:** `cd frontend && npx cap open ios`, w Xcode: Signing & Capabilities → swój zespół (wystarczy darmowe Apple ID), wybierz podłączony telefon, Run. Przy pierwszym uruchomieniu zezwól na dostęp do sieci lokalnej; na telefonie: Ustawienia → Ogólne → VPN i urządzenia → zaufaj deweloperowi.
+2. **Android:** `cd frontend/android && ./gradlew assembleDebug`, plik `app/build/outputs/apk/debug/app-debug.apk` zainstaluj na telefonie (albo `npx cap open android` i Run w Android Studio).
+3. Gdy zmieni się sieć: w aplikacji Konto → „Serwer Mewy” i wpisz nowy adres (bez przebudowy). Okno pojawia się samo, gdy aplikacja nie może połączyć się z serwerem.
+4. macOS może zapytać o połączenia przychodzące dla Pythona: kliknij Zezwól.
+
+Wersja webowa instaluje się też jako PWA, ale mikrofon (rozmowa z Mewą) w przeglądarce telefonu wymaga HTTPS; w aplikacji działa.
 
 Wydarzenie organizatora na demo: przycisk „＋ Dodaj wydarzenie”, klucz `demo` (zmienna `ORGANIZER_KEY`).
 
