@@ -2,6 +2,17 @@ import type { Ev } from './types'
 import { hhmm, timeState } from './time'
 import { placeText, priceText } from './EventSheet'
 
+/** Godziny na liście. Koniec przed początkiem (np. wystawa od 18:00 do 15:00 innego dnia) zamieniamy na datę końca. */
+function hoursText(ev: Ev): string {
+  const s = hhmm(ev.start), e = hhmm(ev.end)
+  if (!s) return 'godzina: brak danych'
+  if (e && e > s) return `${s}–${e}`
+  if (ev.end_date && ev.end_date !== ev.start_date)
+    return `${s} · do ${new Date(ev.end_date + 'T12:00:00').toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' })}`
+  return s
+}
+
+
 /** Lista wyników w kolumnie (desktop), w stylu wyników Google Maps: tekst po lewej, miniatura po prawej. */
 export default function DiscoverList({ events, hour, day, distanceOf, onOpen, onHover }: {
   events: Ev[]; hour: number; day: string
@@ -31,7 +42,7 @@ export default function DiscoverList({ events, hour, day, distanceOf, onOpen, on
                 <span className="result__meta">
                   {st === 'now' && <em className="result__now">trwa teraz</em>}
                   {st === 'soon' && <em className="result__soon">wkrótce</em>}
-                  {hhmm(ev.start) ?? 'godzina: brak danych'}{hhmm(ev.end) ? `–${hhmm(ev.end)}` : ''}
+                  {hoursText(ev)}
                   {d != null && <> · {d.toFixed(1)} km</>}
                 </span>
                 <span className="result__meta">{placeText(ev) ?? 'miejsce: brak danych'}{ev.district && !(placeText(ev) ?? '').includes(ev.district) ? ` · ${ev.district}` : ''}</span>
