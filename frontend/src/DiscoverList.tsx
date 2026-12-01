@@ -1,6 +1,6 @@
 import type { Ev } from './types'
 import { hhmm, timeState } from './time'
-import { priceText } from './EventSheet'
+import { placeText, priceText } from './EventSheet'
 
 /** Lista wyników w kolumnie (desktop), w stylu wyników Google Maps: tekst po lewej, miniatura po prawej. */
 export default function DiscoverList({ events, hour, day, distanceOf, onOpen, onHover }: {
@@ -34,9 +34,9 @@ export default function DiscoverList({ events, hour, day, distanceOf, onOpen, on
                   {hhmm(ev.start) ?? 'godzina: brak danych'}{hhmm(ev.end) ? `–${hhmm(ev.end)}` : ''}
                   {d != null && <> · {d.toFixed(1)} km</>}
                 </span>
-                <span className="result__meta">{[ev.venue_name, ev.district].filter(Boolean).join(' · ') || ev.address || 'miejsce: brak danych'}</span>
+                <span className="result__meta">{placeText(ev) ?? 'miejsce: brak danych'}{ev.district && !(placeText(ev) ?? '').includes(ev.district) ? ` · ${ev.district}` : ''}</span>
                 <span className="result__tags">
-                  <span className="result__price">{priceText(ev)}</span>
+                  <span className="result__price">Wstęp: {priceText(ev)}</span>
                   {ev.indoor.value === true && <span className="badge">pod dachem</span>}
                   {ev.accessibility && (ev.accessibility.step_free || ev.accessibility.induction_loop || ev.accessibility.declared_accessible) && <span className="badge">♿ info o dostępności</span>}
                   {ev.added_by === 'organizator' && <span className="badge badge--org">od organizatora</span>}

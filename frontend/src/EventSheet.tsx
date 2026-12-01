@@ -4,6 +4,18 @@ import { hhmm, weekday } from './time'
 
 export const NO_DATA = <span className="nodata">brak danych</span>
 
+/** Miejsce bez powtórzeń: gdy adres zawiera już nazwę miejsca, pokazujemy sam adres. */
+export function placeText(ev: Ev): string | null {
+  const v = ev.venue_name?.trim(), a = ev.address?.trim()
+  if (v && a) {
+    const fv = v.toLowerCase(), fa = a.toLowerCase()
+    if (fa.includes(fv)) return a
+    if (fv.includes(fa)) return v
+    return `${v}, ${a}`
+  }
+  return v || a || null
+}
+
 function when(ev: Ev) {
   const s = hhmm(ev.start)
   const e = hhmm(ev.end)
@@ -67,7 +79,7 @@ export function EventCard({ ev, distanceKm, onFocus }: { ev: Ev; distanceKm?: nu
         <h2>{ev.title}</h2>
         <ul className="rows">
           <Row icon="🕒" color="#0061ef" label="Kiedy">{when(ev)}</Row>
-          <Row icon="📍" color="#f47d31" label="Gdzie">{[ev.venue_name, ev.address].filter(Boolean).join(', ') || NO_DATA}{ev.district && <span className="hint"> · {ev.district}</span>}</Row>
+          <Row icon="📍" color="#f47d31" label="Gdzie">{placeText(ev) ?? NO_DATA}{ev.district && <span className="hint"> · {ev.district}</span>}</Row>
           <Row icon="🎟" color="#3b197f" label="Wstęp">{priceText(ev)}{ev.price.raw && !(ev.price.kind === 'free' && /^\s*(wstęp\s*)?bezpłatn\w*\s*$/i.test(ev.price.raw)) && <q>{ev.price.raw}</q>}</Row>
           <Row icon="🚋" color="#00a4ff" label="Jak daleko">{distanceKm != null ? `${distanceKm.toFixed(1)} km od startu` : <span className="hint">ustaw start w „Ułóż mi dzień”</span>}</Row>
           <Row icon="☂" color="#8144a8" label="Pod dachem">{indoor ?? NO_DATA}</Row>

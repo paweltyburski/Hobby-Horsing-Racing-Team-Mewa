@@ -354,3 +354,32 @@ q { quotes: none; display: block; margin-top: 4px; font: 400 14px/1.5 var(--f); 
 .desk .maplibregl-ctrl-group button { width: 40px; height: 40px; }
 .desk .maplibregl-ctrl-bottom-right, .desk .maplibregl-ctrl-bottom-left { top: 160px !important; }
 .desk .rail, .desk .side, .desk .side__toggle, .desk .mapchips, .desk .dock { transition: left .2s ease, width .2s ease; }
+
+/* ---------- prosty widok (C3): duży tekst, lista zamiast mapy, jedna kolumna ---------- */
+.simplelist {
+  position: absolute; left: 0; right: 0; bottom: 0; top: calc(92px + var(--safe-t)); overflow-y: auto; z-index: 5;
+  padding: 8px 16px calc(120px + var(--safe-b)); background: var(--cream);
+}
+.simplelist > * { max-width: 640px; margin-left: auto; margin-right: auto; }
+.simplelist__day { font: 700 22px/1.3 var(--f); letter-spacing: -.4px; margin: 8px auto 14px; }
+.talkbtn { min-height: 72px !important; font-size: 21px !important; margin-bottom: 10px; }
+.pill--line { background: var(--white); color: var(--ink); border: 2px solid var(--ink); }
+.simple__chips { margin: 14px auto 10px; }
+.app--simple .result__title { font-size: 21px; -webkit-line-clamp: 3; }
+.app--simple .result__meta { font-size: 17px; color: var(--graphite); }
+.app--simple .result__price { font-size: 16px; }
+.app--simple .result__img { width: 104px; height: 104px; }
+.app--simple .results li { background: var(--white); border: 1px solid var(--linen); border-radius: var(--r-feat); margin-bottom: 10px; }
+.app--simple .results { border-top: 0; }
+.app--simple .result { padding: 16px; }
+.app--simple .nodata { color: var(--graphite); font-weight: 700; }
+.mascot-float { position: fixed; right: 20px; bottom: calc(20px + var(--safe-b)); z-index: 25; }
+.mascot-float .mascot { position: static; }
+.mascot-float .mascotpanel { bottom: calc(100% + 12px); right: 0; }
+.desk .mascot-float { right: 24px; bottom: 24px; }
+@media (min-width: 1024px) { .simplelist { display: none; } }
+/* prosty widok na telefonie: nagłówek w przepływie strony, cała strona przewija się jako jedna kolumna */
+.app--simple:not(.desk) { overflow-y: auto; display: flex; flex-direction: column; }
+.app--simple:not(.desk) .top { position: static; margin: calc(12px + var(--safe-t)) 12px 0; }
+.app--simple:not(.desk) .greet { max-width: 640px; width: 100%; margin: 0 auto; }
+.app--simple:not(.desk) .simplelist { position: static; overflow: visible; flex: 1; top: auto; }
