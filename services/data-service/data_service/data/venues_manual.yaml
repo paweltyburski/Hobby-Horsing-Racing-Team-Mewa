@@ -2432,6 +2432,21 @@ venues:
     url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
   - name: deklaracja dostępności
     url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+- id: westerplatte
+  name: Westerplatte (Muzeum II Wojny Światowej – oddział)
+  type: miejsce pamięci
+  address: ul. Sucharskiego 1, 80-601 Gdańsk
+  match:
+  - westerplatte
+  - sucharskiego 1
+  indoor: null
+  opening_hours: null
+  accessibility: null
+  sources:
+  - name: adres
+    url: https://muzeum1939.pl/
+  notes: Stoi PRZED wpisem muzeum, żeby wydarzenia „Muzeum II Wojny Światowej – Westerplatte” nie dziedziczyły
+    dostępności budynku głównego (pl. Bartoszewskiego). Teren głównie plenerowy, deklaracji dla niego nie mamy.
 - id: muzeum-ii-wojny-swiatowej
   name: Muzeum II Wojny Światowej w Gdańsku
   type: muzeum
