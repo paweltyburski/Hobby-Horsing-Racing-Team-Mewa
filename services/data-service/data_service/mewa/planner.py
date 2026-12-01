@@ -76,6 +76,7 @@ class PlanIn(BaseModel):
     prefer_indoor: bool = False
     simulate_rain: int | None = Field(None, ge=0, le=23, description="Demo: deszcz od tej godziny")
     exclude_ids: list[str] = Field(default_factory=list)
+    include_ids: list[str] = Field(default_factory=list, description="Wydarzenia, które użytkownik chce mieć w planie („Do planu”)")
 
 
 class PlanItem(BaseModel):
@@ -265,7 +266,7 @@ def build_plan(conn: sqlite3.Connection, p: PlanIn, viewer: Viewer, keep: list[s
     start_t = datetime.combine(day, p.from_time, tzinfo=TZ)
     if day == today_local():
         start_t = max(start_t, datetime.now(TZ) + timedelta(minutes=10))
-    chosen = _best_sequence(cands, p, rain_hours, start_t, s_lat, s_lng, ticket_price, keep or [])
+    chosen = _best_sequence(cands, p, rain_hours, start_t, s_lat, s_lng, ticket_price, list(keep or []) + p.include_ids)
 
     # składanie harmonogramu z prawdziwymi połączeniami
     items: list[PlanItem] = []
@@ -313,6 +314,12 @@ def build_plan(conn: sqlite3.Connection, p: PlanIn, viewer: Viewer, keep: list[s
         warnings.append(f"Część źródeł nie podaje godziny końca; do układania planu przyjęłam {ASSUMED_MIN} min.")
     if unknown:
         warnings.append("Nie wliczam cen, których źródło nie podaje: sprawdź je pod linkiem.")
+    chosen_ids = {c.ev.id for c in chosen}
+    for ev_id in p.include_ids:
+        if ev_id not in chosen_ids:
+            c = next((c for c in cands if c.ev.id == ev_id), None)
+            name = f"„{c.ev.title}”" if c else "Wybrane wydarzenie"
+            warnings.append(f"{name} nie mieści się w tym planie (godziny, budżet albo dzień). Zmień godziny albo dzień.")
 
     plan = Plan(
         id=secrets.token_hex(4), params=p, start_label=label, items=items,

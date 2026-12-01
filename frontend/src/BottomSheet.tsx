@@ -6,12 +6,13 @@ export type Snap = 'peek' | 'half' | 'full'
  * Karta wysuwana od dołu jak w Google Maps: uchylona, do połowy, na cały ekran.
  * Przeciąganie za uchwyt i nagłówek, dociąganie do najbliższego położenia (z uwzględnieniem szybkości).
  */
-export default function BottomSheet({ snap, setSnap, bottom, peek, topReserve, header, children, onHeight, label }: {
+export default function BottomSheet({ className = '', snap, setSnap, bottom, peek, topReserve, header, children, onHeight, label }: {
   snap: Snap; setSnap: (s: Snap) => void
   bottom: number; peek: number; topReserve: number
   header: ReactNode; children?: ReactNode
   onHeight?: (h: number) => void
   label: string
+  className?: string
 }) {
   const [vh, setVh] = useState(window.innerHeight)
   useEffect(() => {
@@ -59,7 +60,7 @@ export default function BottomSheet({ snap, setSnap, bottom, peek, topReserve, h
   }
 
   return (
-    <section className={`gsheet${drag != null ? ' is-drag' : ''} gsheet--${snap}`} style={{ height: h, bottom: `calc(${bottom}px + var(--safe-bar))` }} aria-label={label}>
+    <section className={`gsheet${drag != null ? ' is-drag' : ''} gsheet--${snap} ${className}`} style={{ height: h, bottom: `calc(${bottom}px + var(--safe-bar))` }} aria-label={label}>
       <div className="gsheet__drag" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         <span className="gsheet__grab" aria-hidden />
         {header}

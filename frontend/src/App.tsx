@@ -11,10 +11,10 @@ import DiscoverList from './DiscoverList'
 import WindyBar from './WindyBar'
 import BottomSheet, { type Snap } from './BottomSheet'
 import MenuDrawer, { type MenuItem } from './MenuDrawer'
-import { EventCard, placeText } from './EventSheet'
+import { EventCard, EventHero } from './EventSheet'
 import { api, auth, API } from './api'
 import type { Ev, EventList, Plan, Viewer, Weather } from './types'
-import { fmtHour, hhmm, hourOf, nowHour, timeState, todayIso, weekday } from './time'
+import { fmtHour, hourOf, nowHour, timeState, todayIso, weekday } from './time'
 
 type PickTarget = 'start' | 'organizer' | null
 
@@ -61,6 +61,7 @@ export default function App() {
   const [simulateRain, setSimulateRain] = useState<number | null>(null)
   const [planOpen, setPlanOpen] = useState(false)
   const [plan, setPlan] = useState<Plan | null>(null)
+  const [include, setInclude] = useState<Ev[]>([]) // „Do planu”: wydarzenia, które mają trafić do planu
   const [start, setStart] = useState<StartSel>(null)
   const [pick, setPick] = useState<PickTarget>(null)
   const [orgOpen, setOrgOpen] = useState(false)
@@ -160,6 +161,11 @@ export default function App() {
   }, [focusOn])
   const openPlan = () => { setPicked(null); setPlanOpen(true); setSnap('full'); setSideOpen(true) }
   const backToBrowse = () => { setPlanOpen(false); setPicked(null); setSnap('peek') }
+  const addToPlan = (ev: Ev) => {
+    setInclude(xs => (xs.some(x => x.id === ev.id) ? xs : [...xs, ev]))
+    if (ev.start_date === todayIso(1) && (ev.end_date ?? ev.start_date) === ev.start_date) setDayOffset(1)
+    openPlan()
+  }
 
   // po ułożeniu planu: karta do połowy, żeby trasa była widoczna na mapie
   useEffect(() => { if (plan && planOpen && !isDesktop) setSnap('half') }, [plan, planOpen, isDesktop])
@@ -228,7 +234,8 @@ export default function App() {
   const planPanel = (
     <PlanPanel day={date} isToday={isToday} start={start} setStart={s => { setStart(s); setPick(null) }}
       onPickOnMap={() => { setPick('start'); if (!isDesktop) setSnap('peek') }}
-      plan={plan} setPlan={setPlan} simulateRain={simulateRain} onFocus={focusOn} onClose={backToBrowse} />
+      plan={plan} setPlan={setPlan} simulateRain={simulateRain} onFocus={focusOn} onClose={backToBrowse}
+      include={include} onRemoveInclude={id => setInclude(xs => xs.filter(x => x.id !== id))} />
   )
 
   // ======================================== DESKTOP ========================================
@@ -288,7 +295,7 @@ export default function App() {
             {view === 'event' && picked && (
               <div className="side__scroll">
                 <button className="side__back" onClick={backToBrowse}><Icon name="back" size={18} /> Wróć do wyników</button>
-                {picked.map(ev => <EventCard key={ev.id} ev={ev} distanceKm={distanceOf(ev)} onFocus={() => ev.geo && focusOn(ev.geo.lat, ev.geo.lng)} />)}
+                {picked.map(ev => <EventCard key={ev.id} ev={ev} distanceKm={distanceOf(ev)} onAddToPlan={() => addToPlan(ev)} onFocus={() => ev.geo && focusOn(ev.geo.lat, ev.geo.lng)} />)}
               </div>
             )}
 
@@ -347,7 +354,7 @@ export default function App() {
           </div>
           {error && <p className="err">{error} <button className="linkbtn" onClick={() => setServerOpen(true)}>Ustaw serwer</button></p>}
           {picked
-            ? <>{picked.map(ev => <EventCard key={ev.id} ev={ev} distanceKm={distanceOf(ev)} />)}<button className="pill wide pill--line" onClick={() => setPicked(null)}>Wróć do listy</button></>
+            ? <>{picked.map(ev => <EventCard key={ev.id} ev={ev} distanceKm={distanceOf(ev)} onAddToPlan={() => { setSimpleView(false); addToPlan(ev) }} />)}<button className="pill wide pill--line" onClick={() => setPicked(null)}>Wróć do listy</button></>
             : <DiscoverList events={upcoming} hour={now} day={date} distanceOf={distanceOf} onOpen={ev => setPicked([ev])} onHover={() => {}} />}
         </main>
         <div className="mascot-float">{mascot}</div>
@@ -359,10 +366,13 @@ export default function App() {
   // ======================================== TELEFON ========================================
   const mode = planOpen ? 'plan' : picked ? 'event' : 'browse'
   const sheetPad = snap === 'peek' ? PEEK_H : Math.round(window.innerHeight * 0.5) - BAR_H
-  const sheetHeader = mode === 'event' && picked ? (
+  const single = mode === 'event' && picked?.length === 1 ? picked[0] : null
+  const sheetHeader = single?.image_url ? (
+    <EventHero ev={single} onClose={backToBrowse} />
+  ) : mode === 'event' && picked ? (
     <div className="gs-head">
-      <div className="gs-head__txt"><h2>{picked.length > 1 ? `${picked.length} wydarzenia w tym miejscu` : picked[0].title}</h2>
-        <small>{picked.length > 1 ? (picked[0].venue_name ?? picked[0].address ?? '') : [hhmm(picked[0].start) && `${hhmm(picked[0].start)}${hhmm(picked[0].end) ? `–${hhmm(picked[0].end)}` : ''}`, placeText(picked[0])].filter(Boolean).join(' · ')}</small></div>
+      <div className="gs-head__txt"><h2>{single ? single.title : `${picked.length} wydarzenia w tym miejscu`}</h2>
+        {!single && <small>{picked[0].venue_name ?? picked[0].address ?? ''}</small>}</div>
       <button className="iconbtn" onClick={backToBrowse} aria-label="Zamknij"><Icon name="close" size={20} /></button>
     </div>
   ) : mode === 'plan' ? (
@@ -414,7 +424,7 @@ export default function App() {
       </div>
       <div className="mobtoast" style={{ bottom: fabBottom }}>{rainToast}</div>
 
-      <BottomSheet snap={snap} setSnap={setSnap} bottom={BAR_H} peek={PEEK_H} topReserve={110} header={sheetHeader}
+      <BottomSheet className={single?.image_url ? 'gsheet--cover' : ''} snap={snap} setSnap={setSnap} bottom={BAR_H} peek={PEEK_H} topReserve={110} header={sheetHeader}
         label={mode === 'event' ? 'Wydarzenie' : mode === 'plan' ? 'Plan dnia' : 'Odkrywaj'}>
         {mode === 'browse' && (
           <>
@@ -422,8 +432,9 @@ export default function App() {
             <DiscoverList events={visible} hour={hour} day={date} distanceOf={distanceOf} onOpen={ev => openEvents([ev])} onHover={setHoverId} />
           </>
         )}
-        {mode === 'event' && picked && <div className={`evlist${picked.length === 1 ? ' evlist--one' : ''}`}>
-          {picked.map(ev => <EventCard key={ev.id} ev={ev} distanceKm={distanceOf(ev)} onFocus={() => ev.geo && focusOn(ev.geo.lat, ev.geo.lng)} />)}
+        {mode === 'event' && picked && <div className="evlist">
+          {picked.map(ev => <EventCard key={ev.id} ev={ev} distanceKm={distanceOf(ev)} onAddToPlan={() => addToPlan(ev)}
+            hero={!single} title={!single || !!single.image_url} />)}
         </div>}
         {mode === 'plan' && planPanel}
       </BottomSheet>

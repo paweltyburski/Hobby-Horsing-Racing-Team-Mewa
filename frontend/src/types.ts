@@ -76,6 +76,7 @@ export type PlanParams = {
   interests: string[]
   reduced_ticket: boolean
   simulate_rain?: number | null
+  include_ids?: string[]
 }
 export type Plan = {
   id: string
