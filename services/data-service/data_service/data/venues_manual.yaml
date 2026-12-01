@@ -648,6 +648,7 @@ venues:
   - scena teatralna not
   - dom technika
   - dom technika not
+  - domu technika
   - rajska 6
   indoor: true
   opening_hours: null
@@ -1004,6 +1005,1124 @@ venues:
     url: https://www.b90.pl/
   notes: Prywatny klub – brak deklaracji. Część serwisów biletowych (ebilet) podaje 'Doki 1' – oficjalna strona
     podaje 'Elektryków 4, 80-863 Gdańsk'.
+- id: wimbp-biblioteka-oliwska
+  name: WiMBP w Gdańsku – Biblioteka Oliwska
+  type: biblioteka
+  address: ul. Opata J. Rybińskiego 9, 80-320 Gdańsk-Oliwa
+  match:
+  - biblioteka oliwska
+  - opata j. rybinskiego 9
+  - opata rybinskiego 9
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: true
+    elevator: null
+    toilet_accessible: true
+    induction_loop: false
+    sign_language: true
+    parking_disabled: false
+    source_url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    evidence:
+      step_free:
+        quote: Wejście do budynku od strony podwórka posiada podjazd dla osób z niepełnosprawnościami, poruszających
+          się na wózkach inwalidzkich.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      toilet_accessible:
+        quote: Toaleta dla osób niepełnosprawnych jest przystosowana do potrzeb osób na wózkach.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      induction_loop:
+        quote: W budynku nie ma pętli indukcyjnych.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      sign_language:
+        quote: W budynku jest możliwość skorzystania z tłumacza języka migowego (PJM) online.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      parking_disabled:
+        quote: W okolicy budynku brak miejsc parkingowych z wyznaczonym miejscem do parkowania dla osób z niepełnosprawnościami.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    notes: 'Biblioteka na parterze (elevator null – winda zbędna). Podjazd tylko od podwórka – informacja o nim
+      na drzwiach od frontu. PJM: tłumacz online (wideo), nie na miejscu.'
+  sources:
+  - name: adres
+    url: https://wbpg.org.pl/filia/biblioteka-oliwska/
+  - name: deklaracja dostępności
+    url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+- id: wimbp-biblioteka-ratuszowa
+  name: WiMBP w Gdańsku – Biblioteka Ratuszowa (Ratusz Oruński)
+  type: biblioteka
+  address: ul. Gościnna 1, 80-032 Gdańsk-Orunia
+  match:
+  - biblioteka ratuszowa
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: null
+    elevator: true
+    toilet_accessible: null
+    induction_loop: false
+    sign_language: true
+    parking_disabled: true
+    source_url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    evidence:
+      elevator:
+        quote: Biblioteka znajduje się na I i II piętrze Ratusza Oruńskiego, który jest wyposażony w windę dostosowaną
+          do potrzeb osób niepełnosprawnych oraz w toaletę.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      induction_loop:
+        quote: W budynku nie ma pętli indukcyjnych.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      sign_language:
+        quote: W budynku jest możliwość skorzystania z tłumacza języka migowego (PJM) online.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      parking_disabled:
+        quote: Przed Biblioteką znajduje się ogólnodostępny parking z jednym, wydzielonym miejscem do parkowania dla
+          osób z niepełnosprawnościami.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    notes: 'step_free null: deklaracja nie opisuje wejścia do Ratusza. toilet_accessible null: ''wyposażony ... w
+      toaletę'' – nie mówi wprost, że toaleta jest dostosowana. Dopasowanie tylko po nazwie – w Ratuszu Oruńskim
+      działają też inne instytucje.'
+  sources:
+  - name: adres
+    url: https://wbpg.org.pl/filia/biblioteka-ratuszowa/
+  - name: deklaracja dostępności
+    url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+- id: wimbp-biblioteka-zabianka
+  name: WiMBP w Gdańsku – Biblioteka Żabianka
+  type: biblioteka
+  address: ul. Gospody 3b, 80-344 Gdańsk-Żabianka
+  match:
+  - biblioteka zabianka
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: false
+    elevator: false
+    toilet_accessible: false
+    induction_loop: false
+    sign_language: true
+    parking_disabled: false
+    source_url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    evidence:
+      step_free:
+        quote: Na wewnętrznej klatce schodowej bariera architektoniczna w postaci schodów prowadzących do pomieszczeń
+          biblioteki (20 stopni), brak windy
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      elevator:
+        quote: Na wewnętrznej klatce schodowej bariera architektoniczna w postaci schodów prowadzących do pomieszczeń
+          biblioteki (20 stopni), brak windy
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      toilet_accessible:
+        quote: Toalety niedostępne dla osób poruszających się na wózkach, zbyt wąskie otwory drzwiowe i brak udogodnień
+          w kabinach.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      induction_loop:
+        quote: W budynku nie ma pętli indukcyjnych.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      sign_language:
+        quote: W budynku jest możliwość skorzystania z tłumacza języka migowego (PJM) online.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      parking_disabled:
+        quote: Na pobliskim parkingu nie ma wydzielonych miejsc dla osób z niepełnosprawnościami.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    notes: Biblioteka na piętrze pawilonu, dojście tylko schodami (20 stopni). Dopasowanie tylko po nazwie (pawilon
+      handlowy pod tym samym adresem).
+  sources:
+  - name: adres
+    url: https://wbpg.org.pl/filia/biblioteka-zabianka/
+  - name: deklaracja dostępności
+    url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+- id: wimbp-biblioteka-kokoszki
+  name: WiMBP w Gdańsku – Biblioteka Kokoszki
+  type: biblioteka
+  address: ul. Azaliowa 18, 80-177 Gdańsk-Kokoszki
+  match:
+  - biblioteka kokoszki
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: true
+    elevator: null
+    toilet_accessible: true
+    induction_loop: false
+    sign_language: true
+    parking_disabled: false
+    source_url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    evidence:
+      step_free:
+        quote: Szerokie drzwi otwierają się na zewnątrz, a samo wejście, tak jak i ciąg komunikacyjny wewnątrz budynku,
+          są wolne od przeszkód. Biblioteka znajduje się na parterze budynku i nie posiada windy.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      toilet_accessible:
+        quote: Toalety są w pełni dostosowane dla osób z niepełnosprawnością.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      induction_loop:
+        quote: W budynku nie ma pętli indukcyjnych.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      sign_language:
+        quote: W budynku jest możliwość skorzystania z tłumacza języka migowego (PJM) online.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      parking_disabled:
+        quote: brak jednak parkingu z miejscami do parkowania wyznaczonymi dla osób z niepełnosprawnościami
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    notes: 'elevator null: biblioteka na parterze (''nie posiada windy'' – winda zbędna). Pod tym samym adresem działa
+      Pozytywna Szkoła Podstawowa (wydarzenia GOS) – dopasowanie tylko po nazwie biblioteki.'
+  sources:
+  - name: adres
+    url: https://wbpg.org.pl/filia/biblioteka-kokoszki/
+  - name: deklaracja dostępności
+    url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+- id: wimbp-biblioteka-na-fali
+  name: WiMBP w Gdańsku – Biblioteka na Fali
+  type: biblioteka
+  address: ul. Jagiellońska 8, 80-371 Gdańsk-Przymorze
+  match:
+  - biblioteka na fali
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: false
+    elevator: false
+    toilet_accessible: false
+    induction_loop: false
+    sign_language: null
+    declared_accessible: false
+    parking_disabled: true
+    source_url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    evidence:
+      step_free:
+        quote: Filia biblioteczna znajduje się w pawilonie handlowo-usługowym na I piętrze. Prowadzą do niej schody
+          zewnętrzne (jednokrotnie łamane).
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      elevator:
+        quote: Budynek nie posiada windy.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      toilet_accessible:
+        quote: Pomieszczenie socjalne i toalety nie są dostosowane dla osób z niepełnosprawnością.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      induction_loop:
+        quote: W budynku nie ma pętli indukcyjnych.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      declared_accessible:
+        quote: Biblioteka na Fali nie posiada udogodnień ułatwiających dostępność osobom z niepełnosprawnościami.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      parking_disabled:
+        quote: W pobliżu budynku znajduje się parking z miejscami dla osób z niepełnosprawnością.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    notes: 'sign_language null: opis tej filii (jako jeden z nielicznych) nie wspomina o tłumaczu PJM online – tylko
+      ''Jedna osoba z zespołu biblioteki odbyła kurs z podstaw języka migowego''.'
+  sources:
+  - name: adres
+    url: https://wbpg.org.pl/filia/biblioteka-na-fali/
+  - name: deklaracja dostępności
+    url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+- id: wimbp-biblioteka-chelm
+  name: WiMBP w Gdańsku – Biblioteka Chełm
+  type: biblioteka
+  address: ul. Dragana 26, 80-807 Gdańsk-Chełm
+  match:
+  - biblioteka chelm
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: true
+    elevator: null
+    toilet_accessible: false
+    induction_loop: false
+    sign_language: true
+    parking_disabled: false
+    source_url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    evidence:
+      step_free:
+        quote: Wejście do budynku Biblioteki Chełm posiada podjazd dla osób z niepełnosprawnościami, poruszających się
+          na wózkach inwalidzkich. Filia mieści się na parterze.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      toilet_accessible:
+        quote: Brak toalety przystosowanej dla osób z niepełnosprawnościami.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      induction_loop:
+        quote: W budynku nie ma pętli indukcyjnych.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      sign_language:
+        quote: W budynku jest możliwość skorzystania z tłumacza języka migowego (PJM) online.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      parking_disabled:
+        quote: W pobliżu brak parkingu z wyznaczonym miejscem dla osób z niepełnosprawnościami.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    notes: Filia na parterze (elevator null – winda zbędna).
+  sources:
+  - name: adres
+    url: https://wbpg.org.pl/filia/biblioteka-chelm/
+  - name: deklaracja dostępności
+    url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+- id: wimbp-biblioteka-suchanino
+  name: WiMBP w Gdańsku – Biblioteka Suchanino
+  type: biblioteka
+  address: ul. Paderewskiego 11, 80-169 Gdańsk-Suchanino
+  match:
+  - biblioteka suchanino
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: false
+    elevator: false
+    toilet_accessible: true
+    induction_loop: false
+    sign_language: true
+    parking_disabled: false
+    source_url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    evidence:
+      step_free:
+        quote: Dostanie się do biblioteki możliwe jest tylko po pokonaniu schodów (schody łamane).
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      elevator:
+        quote: Klatka schodowa nie posiada windy, co stanowi barierę dla osób słabo poruszających się bądź poruszających
+          się na wózkach inwalidzkich.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      toilet_accessible:
+        quote: Biblioteka wyposażona jest w szerokie drzwi oraz toaletę przystosowaną do potrzeb osób z niepełnosprawnościami
+          (brak odpowiedniego oznaczenia).
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      induction_loop:
+        quote: W budynku nie ma pętli indukcyjnych.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      sign_language:
+        quote: W budynku jest możliwość skorzystania z tłumacza języka migowego (PJM) online.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      parking_disabled:
+        quote: W pobliżu nie ma miejsc parkingowych dla osób z niepełnosprawnościami.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    notes: Biblioteka na piętrze pawilonu nad Pocztą Polską – dojście tylko schodami, więc dostosowana toaleta jest
+      dostępna dopiero po ich pokonaniu. Dopasowanie tylko po nazwie.
+  sources:
+  - name: adres
+    url: https://wbpg.org.pl/filia/biblioteka-suchanino/
+  - name: deklaracja dostępności
+    url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+- id: wimbp-filia-gdanska
+  name: WiMBP w Gdańsku – Filia Gdańska
+  type: biblioteka
+  address: ul. Mariacka 42, 80-833 Gdańsk
+  match:
+  - filia gdanska
+  - mariacka 42
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: false
+    elevator: false
+    toilet_accessible: false
+    induction_loop: false
+    sign_language: true
+    declared_accessible: false
+    parking_disabled: false
+    source_url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    evidence:
+      step_free:
+        quote: przedproże przed głównym wejściem (wejście po siedmiu stopniach)
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      elevator:
+        quote: brak windy na I piętro
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      toilet_accessible:
+        quote: brak toalet dla osób z niepełnosprawnościami
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      induction_loop:
+        quote: W budynku nie ma pętli indukcyjnych.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      sign_language:
+        quote: W budynku jest możliwość skorzystania z tłumacza języka migowego (PJM) online.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      declared_accessible:
+        quote: Budynek nie jest przystosowany dla osób z niepełnosprawnościami.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      parking_disabled:
+        quote: brak parkingu dla osoby z niepełnosprawnościami
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    notes: Kamienica przy ul. Mariackiej, filia na parterze i I piętrze.
+  sources:
+  - name: adres
+    url: https://wbpg.org.pl/filia/filia-gdanska/
+  - name: deklaracja dostępności
+    url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+- id: wimbp-biblioteka-niedzwiednik
+  name: WiMBP w Gdańsku – Biblioteka Niedźwiednik
+  type: biblioteka
+  address: ul. Podkarpacka 1, 80-292 Gdańsk-Niedźwiednik
+  match:
+  - biblioteka niedzwiednik
+  - podkarpacka 1
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: null
+    elevator: true
+    toilet_accessible: true
+    induction_loop: false
+    sign_language: true
+    parking_disabled: false
+    source_url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    evidence:
+      elevator:
+        quote: Budynek Biblioteki Niedźwiednik posiada windę osobową w budynku, platformę do wjazdu dla osób z niepełnosprawnościami,
+          poruszających się na wózkach inwalidzkich z poziomu korytarza na poziom Wypożyczalni
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      toilet_accessible:
+        quote: Toaleta jest przystosowana dla osób z niepełnosprawnościami.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      induction_loop:
+        quote: W budynku nie ma pętli indukcyjnych.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      sign_language:
+        quote: W budynku jest możliwość skorzystania z tłumacza języka migowego (PJM) online.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      parking_disabled:
+        quote: Nie ma wydzielonej koperty dla osób z niepełnosprawnościami.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    notes: 'step_free null: deklaracja opisuje windę i platformę wewnątrz oraz ''Korytarz i hol umożliwiają komunikację
+      i swobodne poruszanie się osób z niepełnosprawnościami'', ale nie opisuje samego wejścia do budynku. Parking
+      ogólnodostępny przed budynkiem (bez koperty).'
+  sources:
+  - name: adres
+    url: https://wbpg.org.pl/filia/biblioteka-niedzwiednik/
+  - name: deklaracja dostępności
+    url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+- id: wimbp-biblioteka-kolonia
+  name: WiMBP w Gdańsku – Biblioteka Kolonia
+  type: biblioteka
+  address: ul. Manifestu Połanieckiego 32-34, 80-406 Gdańsk-Wrzeszcz
+  match:
+  - biblioteka kolonia
+  - manifestu polanieckiego 32-34
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: false
+    elevator: false
+    toilet_accessible: false
+    induction_loop: false
+    sign_language: true
+    parking_disabled: false
+    source_url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    evidence:
+      step_free:
+        quote: Wejście główne do Biblioteki stanowią schody (kilkunastostopniowe), budynek nie posiada platformy do wjazdu
+          dla osób poruszających się na wózkach inwalidzkich.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      elevator:
+        quote: Budynek nie posiada windy.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      toilet_accessible:
+        quote: Toalety nie są przystosowane dla osób z niepełnosprawnościami.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      induction_loop:
+        quote: W budynku nie ma pętli indukcyjnych.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      sign_language:
+        quote: W budynku jest możliwość skorzystania z tłumacza języka migowego (PJM) online.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      parking_disabled:
+        quote: Brak parkingu.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+  sources:
+  - name: adres
+    url: https://wbpg.org.pl/filia/biblioteka-kolonia/
+  - name: deklaracja dostępności
+    url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+- id: wimbp-biblioteka-pod-kotem-i-mysza
+  name: WiMBP w Gdańsku – Biblioteka pod Kotem i Myszą
+  type: biblioteka
+  address: ul. Lelewela 21/22, 80-442 Gdańsk-Wrzeszcz
+  match:
+  - biblioteka pod kotem i mysza
+  - lelewela 21/22
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: null
+    elevator: null
+    toilet_accessible: true
+    induction_loop: false
+    sign_language: true
+    parking_disabled: false
+    source_url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    evidence:
+      toilet_accessible:
+        quote: Dostępna jest toaleta dostosowana dla osób z niepełnosprawnością, oznaczona widocznym piktogramem.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      induction_loop:
+        quote: W budynku nie ma pętli indukcyjnych.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      sign_language:
+        quote: W budynku jest możliwość skorzystania z tłumacza języka migowego (PJM) online.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      parking_disabled:
+        quote: Przed budynkiem nie ma miejsc parkingowych dla osób z niepełnosprawnością.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    notes: 'step_free null: filia na parterze, ''przy drzwiach jest bezpieczna, wolna od przeszkód przestrzeń manewrowa
+      dla osób poruszających się na wózku inwalidzkim'', ale brak informacji o progu/stopniach przy wejściu. Do jednej
+      z sal ''prowadzą 3 schodki, bez pochylni i bez podnośnika''.'
+  sources:
+  - name: adres
+    url: https://wbpg.org.pl/filia/biblioteka-pod-kotem-i-mysza/
+  - name: deklaracja dostępności
+    url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+- id: wimbp-biblioteka-babie-lato
+  name: WiMBP w Gdańsku – Biblioteka Babie Lato
+  type: biblioteka
+  address: ul. Opolska 3, 80-395 Gdańsk-Przymorze
+  match:
+  - biblioteka babie lato
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: false
+    elevator: false
+    toilet_accessible: false
+    induction_loop: false
+    sign_language: true
+    parking_disabled: true
+    source_url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    evidence:
+      step_free:
+        quote: W budynku nie jest dostępna pochylnia, czy podnośnik.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      elevator:
+        quote: Biblioteka Babie Lato znajduje się na piętrze. W bibliotece nie ma windy.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      toilet_accessible:
+        quote: Dla czytelników dostępne są toalety, jednak nie są one dostosowane dla osób z niepełnosprawnością.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      induction_loop:
+        quote: Sala spotkań, czytelnia nie posiada zainstalowanej pętli indukcyjnej
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      sign_language:
+        quote: W budynku jest możliwość skorzystania z tłumacza języka migowego (PJM) online.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      parking_disabled:
+        quote: Biblioteka nie posiada własnego parkingu, ale w ramach przestrzeni parkingowej obiektu znajduje się jedno
+          miejsce dla osób z niepełnosprawnością.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    notes: Biblioteka na piętrze bez windy, przed wejściem do budynku stopień. Dopasowanie tylko po nazwie (pawilon
+      handlowy).
+  sources:
+  - name: adres
+    url: https://wbpg.org.pl/filia/biblioteka-babie-lato/
+  - name: deklaracja dostępności
+    url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+- id: wimbp-biblioteka-dobry-moment
+  name: WiMBP w Gdańsku – Biblioteka Dobry Moment
+  type: biblioteka
+  address: ul. Łódzka 64/81, 80-180 Gdańsk
+  match:
+  - biblioteka dobry moment
+  indoor: true
+  opening_hours: null
+  accessibility: null
+  sources:
+  - name: adres
+    url: https://wbpg.org.pl/filia/biblioteka-dobry-moment/
+  notes: Nowa filia – brak jej opisu w deklaracji dostępności architektonicznej WiMBP (stan 2026-12-01); strona filii
+    nie podaje informacji o dostępności.
+- id: wimbp-biblioteka-lawendowa
+  name: WiMBP w Gdańsku – Biblioteka Lawendowa
+  type: biblioteka
+  address: ul. Lawendowe Wzgórze 5, 80-175 Gdańsk-Jasień (Szkoła Podstawowa nr 6, skrzydło A)
+  match:
+  - biblioteka lawendowa
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: true
+    elevator: null
+    toilet_accessible: true
+    induction_loop: false
+    sign_language: true
+    parking_disabled: true
+    source_url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    evidence:
+      step_free:
+        quote: Samo wejście do filii jest na poziomie gruntu
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      toilet_accessible:
+        quote: Toaleta dla osób z niepełnosprawnościami znajduje w holu, drzwi mają odpowiednią szerokość i wyposażona
+          jest we wszystkie konieczne udogodnienia.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      induction_loop:
+        quote: W budynku nie ma pętli indukcyjnych.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      sign_language:
+        quote: W budynku jest możliwość skorzystania z tłumacza języka migowego (PJM) online.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      parking_disabled:
+        quote: Przed wejściem do biblioteki znajduje się parking z wydzielonymi dwoma miejscami parkingowymi dla osób
+          z niepełnosprawnościami.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    notes: Filia na parterze szkoły (elevator null – winda zbędna); między regałami ciasno dla wózków. Dopasowanie
+      tylko po nazwie (pod adresem działa Szkoła Podstawowa nr 6).
+  sources:
+  - name: adres
+    url: https://wbpg.org.pl/filia/biblioteka-lawendowa/
+  - name: deklaracja dostępności
+    url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+- id: wimbp-biblioteka-morenowa
+  name: WiMBP w Gdańsku – Biblioteka Morenowa
+  type: biblioteka
+  address: ul. Wyrobka 5A, 80-288 Gdańsk-Piecki-Migowo
+  match:
+  - biblioteka morenowa
+  - wyrobka 5a
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: false
+    elevator: null
+    toilet_accessible: false
+    induction_loop: false
+    sign_language: true
+    parking_disabled: true
+    source_url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    evidence:
+      step_free:
+        quote: Dojście do niego z każdej strony jest możliwe tylko po schodach. Zejście najbliżej wejścia do biblioteki
+          ma pochylnię, ale jej do szerokości nie jest dostosowana do wózka inwalidzkiego.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      toilet_accessible:
+        quote: Toalety nie są w pełni dostosowane dla osób z niepełnosprawnością.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      induction_loop:
+        quote: W budynku nie ma pętli indukcyjnych.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      sign_language:
+        quote: W budynku jest możliwość skorzystania z tłumacza języka migowego (PJM) online.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      parking_disabled:
+        quote: Miejsca parkingowe są stosunkowo daleko od budynku, w którym mieści się biblioteka, są tam miejsca wyznaczone
+          dla osób z niepełnoprawnościami.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    notes: 'Jedno z pomieszczeń bibliotecznych na piętrze (tylko schody). Toalety ''nie w pełni'' dostosowane → false.
+      Cytat o parkingu zawiera literówkę źródła (''niepełnoprawnościami'').'
+  sources:
+  - name: adres
+    url: https://wbpg.org.pl/filia/biblioteka-morenowa/
+  - name: deklaracja dostępności
+    url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+- id: wimbp-biblioteka-brzezno
+  name: WiMBP w Gdańsku – Biblioteka Brzeźno
+  type: biblioteka
+  address: ul. Dworska 27, 80-506 Gdańsk-Brzeźno
+  match:
+  - biblioteka brzezno
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: false
+    elevator: false
+    toilet_accessible: false
+    induction_loop: false
+    sign_language: true
+    parking_disabled: false
+    source_url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    evidence:
+      step_free:
+        quote: Wejście do budynku nie jest przystosowane dla osób z niepełnosprawnościami poruszających się na wózkach
+          inwalidzkich
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      elevator:
+        quote: Budynek nie posiada windy, a biblioteka mieści się na I piętrze.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      toilet_accessible:
+        quote: nieprzystosowana toaleta
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      induction_loop:
+        quote: W budynku nie ma pętli indukcyjnych.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      sign_language:
+        quote: W budynku jest możliwość skorzystania z tłumacza języka migowego (PJM) online.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      parking_disabled:
+        quote: Przed budynkiem znajduje się parking dla petentów, brak jednak wydzielonych miejsc dla osób z niepełnosprawnościami.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    notes: Dopasowanie tylko po nazwie – pod adresem Dworska 27 działa też m.in. siedziba Rady Dzielnicy Brzeźno.
+  sources:
+  - name: adres
+    url: https://wbpg.org.pl/filia/biblioteka-brzezno/
+  - name: deklaracja dostępności
+    url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+- id: wimbp-biblioteka-na-stogach
+  name: WiMBP w Gdańsku – Biblioteka na Stogach
+  type: biblioteka
+  address: ul. W. Stryjewskiego 29, 80-620 Gdańsk-Stogi
+  match:
+  - biblioteka na stogach
+  - biblioteka stogi
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: null
+    elevator: true
+    toilet_accessible: false
+    induction_loop: false
+    sign_language: true
+    parking_disabled: false
+    source_url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    evidence:
+      elevator:
+        quote: Budynek jest dwupiętrowy z windą przystosowaną dla osób z niepełnosprawnościami.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      toilet_accessible:
+        quote: Same pomieszczenie biblioteki oraz toaleta nie są przystosowane dla osób z niepełnosprawnościami.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      induction_loop:
+        quote: W budynku nie ma pętli indukcyjnych.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      sign_language:
+        quote: W budynku jest możliwość skorzystania z tłumacza języka migowego (PJM) online.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      parking_disabled:
+        quote: Brak wyznaczonych miejsc parkingowych dla osób z niepełnosprawnościami.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    notes: 'step_free null: wejście nieopisane; deklaracja: ''Same pomieszczenie biblioteki ... nie są przystosowane''
+      i ''Poruszanie się między regałami jest bardzo utrudnione''.'
+  sources:
+  - name: adres
+    url: https://wbpg.org.pl/filia/biblioteka-na-stogach/
+  - name: deklaracja dostępności
+    url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+- id: wimbp-biblioteka-pilotow
+  name: WiMBP w Gdańsku – Biblioteka Pilotów
+  type: biblioteka
+  address: ul. Pilotów 3, 80-460 Gdańsk-Zaspa
+  match:
+  - biblioteka pilotow
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: null
+    elevator: true
+    toilet_accessible: false
+    induction_loop: false
+    sign_language: true
+    parking_disabled: null
+    source_url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    evidence:
+      elevator:
+        quote: Obok schodów znajduje się winda.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      toilet_accessible:
+        quote: Pomieszczenie socjalne i toalety nie są dostosowane dla osób z niepełnosprawnością.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      induction_loop:
+        quote: W budynku nie ma pętli indukcyjnych.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      sign_language:
+        quote: W budynku jest możliwość skorzystania z tłumacza języka migowego (PJM) online.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    notes: 'Filia na I piętrze pawilonu, schody zewnętrzne + winda obok schodów. step_free null (wejście przez windę,
+      brak opisu progu). Parking nieopisany. Dopasowanie tylko po nazwie (GAK Plama to ul. Pilotów 11).'
+  sources:
+  - name: adres
+    url: https://wbpg.org.pl/filia/biblioteka-pilotow/
+  - name: deklaracja dostępności
+    url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+- id: wimbp-biblioteka-przerobka
+  name: WiMBP w Gdańsku – Biblioteka Przeróbka
+  type: biblioteka
+  address: ul. Kryniczna 20, 80-708 Gdańsk-Przeróbka
+  match:
+  - biblioteka przerobka
+  - kryniczna 20
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: true
+    elevator: null
+    toilet_accessible: false
+    induction_loop: false
+    sign_language: true
+    parking_disabled: false
+    source_url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    evidence:
+      step_free:
+        quote: Po modernizacji dokonanej przed kilkoma laty, w czasie której zbudowano wygodny podjazd do Biblioteki,
+          nie występują już żadne bariery architektoniczne w dotarciu do filii dla osób z niepełnosprawnościami.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      toilet_accessible:
+        quote: brak toalety przystosowanej dla osób z niepełnosprawnościami oraz brak parkingu z wyznaczonymi miejscami
+          do parkowania dla osób z niepełnosprawnościami
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      induction_loop:
+        quote: W budynku nie ma pętli indukcyjnych.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      sign_language:
+        quote: W budynku jest możliwość skorzystania z tłumacza języka migowego (PJM) online.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      parking_disabled:
+        quote: brak toalety przystosowanej dla osób z niepełnosprawnościami oraz brak parkingu z wyznaczonymi miejscami
+          do parkowania dla osób z niepełnosprawnościami
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    notes: Budynek parterowy (elevator null – winda zbędna).
+  sources:
+  - name: adres
+    url: https://wbpg.org.pl/filia/biblioteka-przerobka/
+  - name: deklaracja dostępności
+    url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+- id: wimbp-biblioteka-pod-zolwiem
+  name: WiMBP w Gdańsku – Biblioteka pod Żółwiem
+  type: biblioteka
+  address: ul. Św. Ducha 111/113, 80-834 Gdańsk
+  match:
+  - biblioteka pod zolwiem
+  - ducha 111/113
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: false
+    elevator: null
+    toilet_accessible: false
+    induction_loop: false
+    sign_language: true
+    parking_disabled: true
+    source_url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    evidence:
+      step_free:
+        quote: Wejście główne do budynku poprzedza przedproże, do którego dostać się można tylko po schodach (brak platformy/pochylni
+          dla osób poruszających się na wózkach inwalidzkich).
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      toilet_accessible:
+        quote: Toaleta nie jest przystosowana dla osób z niepełnosprawnościami.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      induction_loop:
+        quote: W budynku nie ma pętli indukcyjnych.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      sign_language:
+        quote: W budynku jest możliwość skorzystania z tłumacza języka migowego (PJM) online.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      parking_disabled:
+        quote: Zaparkowanie samochodu jest możliwe na sąsiedniej ul. Szerokiej (Strefa Płatnego Parkowania) znajduje się
+          tam miejsce parkingowe przeznaczone dla osób z niepełnosprawnościami.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    notes: Miejsce dla OzN na sąsiedniej ul. Szerokiej (strefa płatnego parkowania), nie przy samej bibliotece.
+  sources:
+  - name: adres
+    url: https://wbpg.org.pl/filia/biblioteka-pod-zolwiem/
+  - name: deklaracja dostępności
+    url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+- id: wimbp-biblioteka-na-grobli
+  name: WiMBP w Gdańsku – Biblioteka na Grobli
+  type: biblioteka
+  address: ul. Angielska Grobla 8/10, 80-756 Gdańsk
+  match:
+  - biblioteka na grobli
+  - angielska grobla 8/10
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: false
+    elevator: null
+    toilet_accessible: null
+    induction_loop: false
+    sign_language: true
+    declared_accessible: false
+    parking_disabled: true
+    source_url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    evidence:
+      step_free:
+        quote: Prowadzą do niego schody – 8 stopniowe (przedproże na zewnątrz biblioteki), których nie da się pokonać
+          wózkiem
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      induction_loop:
+        quote: W budynku nie ma pętli indukcyjnych.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      sign_language:
+        quote: W budynku jest możliwość skorzystania z tłumacza języka migowego (PJM) online.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      declared_accessible:
+        quote: Budynek biblioteki nie jest dostosowany do potrzeb osób z niepełnosprawnościami.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      parking_disabled:
+        quote: Przed budynkiem znajduje się jedno miejsce parkingowe przeznaczone dla osób z niepełnosprawnościami.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    notes: Toaleta nieopisana (null). Biblioteka prowadzi akcję 'Książka bez Barier' – dowóz książek do domu.
+  sources:
+  - name: adres
+    url: https://wbpg.org.pl/filia/biblioteka-na-grobli/
+  - name: deklaracja dostępności
+    url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+- id: wimbp-biblioteka-przy-rynku
+  name: WiMBP w Gdańsku – Biblioteka przy Rynku
+  type: biblioteka
+  address: ul. Czerwony Dwór 21, 80-376 Gdańsk-Przymorze
+  match:
+  - biblioteka przy rynku
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: false
+    elevator: false
+    toilet_accessible: false
+    induction_loop: false
+    sign_language: true
+    parking_disabled: true
+    source_url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    evidence:
+      step_free:
+        quote: Dostanie się do biblioteki możliwe jest tylko po pokonaniu schodów (schody łamane).
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      elevator:
+        quote: Biblioteka znajduje się na I piętrze budynku, w którym brak windy.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      toilet_accessible:
+        quote: brak toalety dostosowanej do potrzeb osoby z niepełnosprawnościami
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      induction_loop:
+        quote: W budynku nie ma pętli indukcyjnych.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      sign_language:
+        quote: W budynku jest możliwość skorzystania z tłumacza języka migowego (PJM) online.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      parking_disabled:
+        quote: W pobliżu filii znajduje się ogólnodostępny parking z wydzielonymi miejscami do parkowania dla osób z
+          niepełnosprawnościami.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    notes: Ten sam adres co Biblioteka bez Barier (parter, dostępna) – dopasowanie tylko po nazwie.
+  sources:
+  - name: adres
+    url: https://wbpg.org.pl/filia/biblioteka-przy-rynku/
+  - name: deklaracja dostępności
+    url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+- id: wimbp-biblioteka-bez-barier
+  name: WiMBP w Gdańsku – Biblioteka bez Barier
+  type: biblioteka
+  address: ul. Czerwony Dwór 21, 80-376 Gdańsk-Przymorze
+  match:
+  - biblioteka bez barier
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: true
+    elevator: null
+    toilet_accessible: false
+    induction_loop: false
+    sign_language: null
+    parking_disabled: true
+    source_url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    evidence:
+      step_free:
+        quote: Wejście do budynku Biblioteki bez Barier jest dostosowane do potrzeb osób z niepełnosprawnościami poruszających
+          się na wózkach inwalidzkich. Filia mieści się na parterze.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      toilet_accessible:
+        quote: Nie ma toalety przystosowanej dla osób z niepełnosprawnościami.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      induction_loop:
+        quote: W budynku nie ma pętli indukcyjnych.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      parking_disabled:
+        quote: W pobliżu jest parking z wyznaczonymi miejscami dla osób z niepełnosprawnościami.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    notes: 'sign_language null: opis wspomina tylko pracownika ''przeszkolonego w zakresie podstaw języka migowego'',
+      bez tłumacza PJM. Ten sam adres co Biblioteka przy Rynku (I piętro, niedostępna) – dopasowanie tylko po nazwie.'
+  sources:
+  - name: adres
+    url: https://wbpg.org.pl/filia/biblioteka-bez-barier/
+  - name: deklaracja dostępności
+    url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+- id: wimbp-biblioteka-na-wyspie
+  name: WiMBP w Gdańsku – Biblioteka na Wyspie
+  type: biblioteka
+  address: ul. Turystyczna 3, 80-680 Gdańsk-Sobieszewo
+  match:
+  - biblioteka na wyspie
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: false
+    elevator: null
+    toilet_accessible: false
+    induction_loop: false
+    sign_language: true
+    declared_accessible: false
+    parking_disabled: false
+    source_url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    evidence:
+      step_free:
+        quote: Budynek nie posiada podjazdu dla osób niepełnosprawnych.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      toilet_accessible:
+        quote: brak toalety z udogodnieniami dla osób z niepełnosprawnościami
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      induction_loop:
+        quote: W budynku nie ma pętli indukcyjnych.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      sign_language:
+        quote: W budynku jest możliwość skorzystania z tłumacza języka migowego (PJM) online.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      declared_accessible:
+        quote: Lokal biblioteki nie jest dostępny dla osób z niepełnosprawnościami ruchowo
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      parking_disabled:
+        quote: W okolicy brak parkingu z wyznaczonymi miejscami do parkowania dla osób z niepełnosprawnościami.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    notes: Parter, ale wejście po 5 stopniach bez podjazdu.
+  sources:
+  - name: adres
+    url: https://wbpg.org.pl/filia/biblioteka-na-wyspie/
+  - name: deklaracja dostępności
+    url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+- id: wimbp-biblioteka-na-strzyzy
+  name: WiMBP w Gdańsku – Biblioteka na Strzyży
+  type: biblioteka
+  address: ul. Chopina 40, 80-272 Gdańsk-Wrzeszcz
+  match:
+  - biblioteka na strzyzy
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: false
+    elevator: null
+    toilet_accessible: false
+    induction_loop: false
+    sign_language: true
+    parking_disabled: null
+    source_url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    evidence:
+      step_free:
+        quote: Wejście do budynku, mieszczącego się w kamienicy, do której prowadzi niewielki stopień, nie posiada podjazdu
+          dla osób z niepełnosprawnościami poruszających się na wózkach inwalidzkich.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      toilet_accessible:
+        quote: Toaleta nie jest przystosowana dla osób z niepełnosprawnościami.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      induction_loop:
+        quote: W budynku nie ma pętli indukcyjnych.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      sign_language:
+        quote: W budynku jest możliwość skorzystania z tłumacza języka migowego (PJM) online.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    notes: Parking – 'Przed budynkiem nie na możliwości zaparkowania samochodem' (brak info o miejscach OzN w okolicy
+      → null).
+  sources:
+  - name: adres
+    url: https://wbpg.org.pl/filia/biblioteka-na-strzyzy/
+  - name: deklaracja dostępności
+    url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+- id: wimbp-biblioteka-portowa
+  name: WiMBP w Gdańsku – Biblioteka Portowa
+  type: biblioteka
+  address: ul. Strajku Dokerów 5, 80-557 Gdańsk-Nowy Port
+  match:
+  - biblioteka portowa
+  - strajku dokerow 5
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: null
+    elevator: null
+    toilet_accessible: false
+    induction_loop: false
+    sign_language: null
+    parking_disabled: false
+    source_url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    evidence:
+      toilet_accessible:
+        quote: toalety nie są dostosowane dla osób z niepełnosprawnością
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      induction_loop:
+        quote: W budynku nie ma pętli indukcyjnych.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      parking_disabled:
+        quote: brak wokół niego parkingu z miejscami dla osób z niepełnosprawnościami
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    notes: 'step_free null: ''Zlokalizowany na parterze, drzwi nie otwierają się samoistnie ani do wewnątrz'' – brak
+      informacji o stopniach przy wejściu. sign_language null: tylko ''Jedna osoba z zespołu biblioteki odbyła kurs
+      z podstaw języka migowego''. Stanowisko komputerowe dla osób niedowidzących (MAGic).'
+  sources:
+  - name: adres
+    url: https://wbpg.org.pl/filia/biblioteka-portowa/
+  - name: deklaracja dostępności
+    url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+- id: wimbp-filia-naukowa
+  name: WiMBP w Gdańsku – Filia Naukowa
+  type: biblioteka
+  address: ul. Obrońców Wybrzeża 2, 80-398 Gdańsk-Przymorze
+  match:
+  - filia naukowa
+  - obroncow wybrzeza 2
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: false
+    elevator: false
+    toilet_accessible: null
+    induction_loop: false
+    sign_language: true
+    declared_accessible: false
+    parking_disabled: true
+    source_url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    evidence:
+      step_free:
+        quote: Filia Naukowa znajduje się na piętrze dwukondygnacyjnego budynku. Nie posiada windy, ani żadnych innych
+          udogodnień dla niepełnosprawnych.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      elevator:
+        quote: Filia Naukowa znajduje się na piętrze dwukondygnacyjnego budynku. Nie posiada windy, ani żadnych innych
+          udogodnień dla niepełnosprawnych.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      induction_loop:
+        quote: W budynku nie ma pętli indukcyjnych.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      sign_language:
+        quote: W budynku jest możliwość skorzystania z tłumacza języka migowego (PJM) online.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      declared_accessible:
+        quote: Nie posiada windy, ani żadnych innych udogodnień dla niepełnosprawnych.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      parking_disabled:
+        quote: W okolicy budynku znajduje się jedno miejsce parkingowe przeznaczone dla osób z niepełnosprawnościami.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    notes: Toaleta nieopisana (null). 'obroncow wybrzeza 2' nie pasuje do 'Obrońców Wybrzeża 2a/20' (dopasowanie
+      całych słów).
+  sources:
+  - name: adres
+    url: https://wbpg.org.pl/filia/filia-naukowa/
+  - name: deklaracja dostępności
+    url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+- id: wimbp-american-corner
+  name: American Corner Gdańsk (WiMBP w Gdańsku)
+  type: biblioteka
+  address: Targ Rakowy 5/6, 80-806 Gdańsk (parter budynku Biblioteki Głównej, osobne wejście)
+  match:
+  - american corner
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: true
+    elevator: null
+    toilet_accessible: true
+    induction_loop: null
+    sign_language: true
+    parking_disabled: null
+    source_url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    evidence:
+      step_free:
+        quote: Takie osoby mogą skorzystać z drugiego wejścia znajdującego się w holu Biblioteki Głównej, której wejście
+          posiada platformę.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      toilet_accessible:
+        quote: Toaleta dla osób z niepełnosprawnościami znajduje się na parterze budynku Biblioteki Głównej.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      sign_language:
+        quote: W budynku jest możliwość skorzystania z tłumacza języka migowego (PJM) online.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    notes: 'Własne wejście AC: ''Wejście poprzedzone kilkoma schodami bez podjazdu'' – osoby na wózkach wchodzą przez
+      hol Biblioteki Głównej (platforma). induction_loop null: opis AC mówi ''W budynku nie ma pętli indukcyjnych'',
+      a opis Biblioteki Głównej (ten sam budynek) – pętla przy recepcji; sprzeczność. Parking: patrz Biblioteka
+      Główna.'
+  sources:
+  - name: adres
+    url: https://wbpg.org.pl/filia/american-corner-gdansk/
+  - name: deklaracja dostępności
+    url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
 - id: wimbp-biblioteka-glowna
   name: Wojewódzka i Miejska Biblioteka Publiczna w Gdańsku – Biblioteka Główna
   type: biblioteka
@@ -1016,41 +2135,43 @@ venues:
   indoor: true
   opening_hours: null
   accessibility:
-    step_free: null
+    step_free: true
     elevator: true
-    toilet_accessible: null
+    toilet_accessible: true
     induction_loop: true
     sign_language: true
     parking_disabled: true
-    source_url: https://wbpg.org.pl/dostepnosc/
+    source_url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
     evidence:
+      step_free:
+        quote: Wejście główne do budynku posiada platformę do wjazdu dla osób z niepełnosprawnościami, poruszających
+          się na wózkach inwalidzkich.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
       elevator:
-        quote: W budynku głównym Wojewódzkiej i Miejskiej Biblioteki Publicznej w Gdańsku (przy ul. Targ Rakowy
-          5/6) została zamontowana winda.
-        url: https://wbpg.org.pl/dostepnosc/
+        quote: Budynek posiada także windę przystosowaną dla osób z niepełnosprawnościami
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      toilet_accessible:
+        quote: Toaleta dla osób z niepełnosprawnościami znajduje się na parterze.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
       induction_loop:
-        quote: od grudnia 2022 w Bibliotece Głównej oraz Bibliotece Manhattan mamy zainstalowane pętle indu[kcyjne]
-        url: https://wbpg.org.pl/dostepnosc/
+        quote: W budynku przy recepcji jest zainstalowana pętla indukcyjna.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
       sign_language:
-        quote: Od dziś każda osoba głucha, która przyjdzie do Filii Biblioteki będzie mogła połączyć się z tłumaczem
-          języka mig[owego]
-        url: https://wbpg.org.pl/dostepnosc/
+        quote: W budynku jest możliwość skorzystania z tłumacza języka migowego (PJM) online.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
       parking_disabled:
-        quote: Najbliższy parking miejski, płatny znajduje się przed budynkiem Wojewódzkiej i Miejskiej Biblioteki
-          Publicznej - Biblioteka Główna (ok. 50 m od wejścia głównego do budynku IKM). Są tam wyznaczone trzy miejsca
-          parkingowe dla OzN.
-        url: https://deklaracja-dostepnosci.info/lokalizacja/onlojwlnmxkz6hq0?dd=1erd81zdi3qj37rznyghocznyrmaekel
-    notes: 'Deklaracja wbpg.org.pl/deklaracja-dostepnosci/ linkuje ''Opis dostępności architektonicznej'' do niedziałającego
-      adresu podglądu (?page_id=23623&preview=true) – opisów filii nie udało się odczytać. Fakty wzięte z zajawek
-      aktualności na wbpg.org.pl/dostepnosc/ (tekst ucięty w źródle – stąd ''[...]'' w cytatach). step_free oparte
-      na deklarowanym celu podnośnika – rozważ null, jeśli wymagasz opisu wejścia. Tłumacz PJM: online (migam) –
-      dotyczy filii WiMBP. Parking OzN potwierdzony w opisie dostępności IKM (sąsiedni budynek). Pominięte przy
-      przeglądzie: step_free: źródłem była zajawka aktualności, nie deklaracja.'
+        quote: Przed budynkiem znajduje się parking dla petentów z wydzielonymi dwoma miejscami parkingowymi dla osób
+          z niepełnosprawnościami.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    notes: 'Źródło: opis dostępności architektonicznej z deklaracji WiMBP (link ''Opis dostępności architektonicznej''
+      w deklaracji prowadzi do podglądu ?page_id=23623&preview=true; działa kanoniczny adres użyty tutaj). Biblioteka
+      Główna na parterze, Biblioteka dla Dzieci na I piętrze. Pętla indukcyjna tylko przy recepcji. PJM: tłumacz
+      online. Wejście platformą (step_free=true – pokonanie różnicy poziomów bez schodów).'
   sources:
   - name: adres
     url: https://wbpg.org.pl/filia/biblioteka-glowna/
   - name: deklaracja dostępności
-    url: https://wbpg.org.pl/dostepnosc/
+    url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
 - id: wimbp-biblioteka-manhattan
   name: WiMBP w Gdańsku – Biblioteka Manhattan
   type: biblioteka
@@ -1061,25 +2182,467 @@ venues:
   opening_hours: null
   accessibility:
     step_free: null
-    elevator: null
-    toilet_accessible: null
+    elevator: true
+    toilet_accessible: true
     induction_loop: true
     sign_language: true
-    parking_disabled: null
-    source_url: https://wbpg.org.pl/dostepnosc/
+    parking_disabled: true
+    source_url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
     evidence:
+      elevator:
+        quote: W budynku znajduje się szeroka i przestronna winda.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      toilet_accessible:
+        quote: Toalety są dostosowane dla osób z niepełnosprawnością i znajdują się na terenie budynku na tym samym
+          poziomie (nie w bibliotece).
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
       induction_loop:
-        quote: od grudnia 2022 w Bibliotece Głównej oraz Bibliotece Manhattan mamy zainstalowane pętle indu[kcyjne]
-        url: https://wbpg.org.pl/dostepnosc/
+        quote: W budynku jest zainstalowana pętla indukcyjna.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
       sign_language:
-        quote: Od dziś każda osoba głucha, która przyjdzie do Filii Biblioteki będzie mogła połączyć się z tłumaczem
-          języka mig[owego]
-        url: https://wbpg.org.pl/dostepnosc/
-    notes: 'Opis architektoniczny filii niedostępny (zepsuty link w deklaracji). Inne filie: Biblioteka Oliwska,
-      ul. Opata J. Rybińskiego 9 – strona filii: ''Jest dostępna dla wszystkich, również osób z niepełnosprawnościami''
-      (zbyt ogólne, nie ujęto jako osobny wpis).'
+        quote: W budynku jest możliwość skorzystania z tłumacza języka migowego (PJM) online.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+      parking_disabled:
+        quote: W pobliżu budynku znajduje się parking z miejscami dla osób z niepełnosprawnością.
+        url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+    notes: 'Biblioteka na II piętrze Centrum Handlowego Manhattan. step_free null: deklaracja podaje tylko ''Drzwi
+      wejściowe do budynku otwierają się samoistnie do wewnątrz'' – brak informacji o progach/stopniach. Przyciski
+      w windzie bez Braille''a.'
   sources:
   - name: adres
     url: https://wbpg.org.pl/filia/biblioteka-manhattan/
   - name: deklaracja dostępności
-    url: https://wbpg.org.pl/dostepnosc/
+    url: https://wbpg.org.pl/deklaracja-dostepnosci/dostepnosc-architektoniczna/
+- id: mng-nomus
+  name: NOMUS – Nowe Muzeum Sztuki (Muzeum Narodowe w Gdańsku)
+  type: muzeum
+  address: ul. Stefana Jaracza 14, 80-863 Gdańsk
+  match:
+  - nomus
+  - nowe muzeum sztuki
+  - gdanska galeria fotografii
+  - jaracza 14
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: true
+    elevator: true
+    toilet_accessible: true
+    induction_loop: true
+    sign_language: true
+    parking_disabled: true
+    source_url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+    evidence:
+      step_free:
+        quote: Wejście do budynku znajduje się od ul. Stefana Jaracza. Do wejścia prowadzą schody oraz pochylnia.
+        url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+      elevator:
+        quote: Na wszystkie kondygnacje dostępne dla zwiedzających można dostać się za pomocą schodów i windy.
+        url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+      toilet_accessible:
+        quote: Toaleta dostosowana do potrzeb osób z niepełnosprawnościami mieści się na parterze.
+        url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+      induction_loop:
+        quote: W kasie biletowej dostępna jest pętla indukcyjna.
+        url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+      sign_language:
+        quote: Istnieje możliwość skorzystania z tłumacza języka migowego (kontakt online).
+        url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+      parking_disabled:
+        quote: Miejsca parkingowe dla osób z niepełnosprawnościami są zlokalizowane przy ul. Stefana Jaracza, obok
+          budynku muzeum.
+        url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+    notes: Pętla indukcyjna tylko w kasie biletowej (nie w salach). PJM online. W tym samym budynku Gdańska Galeria
+      Fotografii (ten sam opis).
+  sources:
+  - name: adres
+    url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+  - name: deklaracja dostępności
+    url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+- id: mng-oddzial-etnografii
+  name: Muzeum Narodowe w Gdańsku – Oddział Etnografii (Spichlerz Opacki)
+  type: muzeum
+  address: ul. Cystersów 19, 80-330 Gdańsk-Oliwa
+  match:
+  - oddzial etnografii
+  - spichlerz opacki
+  - cystersow 19
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: null
+    elevator: false
+    toilet_accessible: false
+    induction_loop: true
+    sign_language: true
+    parking_disabled: false
+    source_url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+    evidence:
+      elevator:
+        quote: W budynku nie ma windy ani podnośnika.
+        url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+      toilet_accessible:
+        quote: W budynku brak toalety dostosowanej do potrzeb osób z niepełnosprawnościami.
+        url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+      induction_loop:
+        quote: W kasie biletowej dostępna jest pętla indukcyjna.
+        url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+      sign_language:
+        quote: Istnieje możliwość skorzystania z tłumacza języka migowego (kontakt online).
+        url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+      parking_disabled:
+        quote: Na terenie muzeum nie zapewniono miejsca parkingowego dla osób z niepełnosprawnościami.
+        url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+    notes: 'step_free null: wejście nieopisane; ''Dla osób z niepełnosprawnościami ruchowymi dostępna jest jedynie
+      wystawa stała „Kultura ludowa Pomorza” na parterze. Na pozostałe kondygnacje prowadzą strome schody.'' Pętla
+      tylko w kasie. Najbliższe miejsca postojowe przy murze Katedry Oliwskiej (bez informacji o kopercie).'
+  sources:
+  - name: adres
+    url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+  - name: deklaracja dostępności
+    url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+- id: mng-oddzial-sztuki-nowoczesnej
+  name: Muzeum Narodowe w Gdańsku – Oddział Sztuki Nowoczesnej (Pałac Opatów)
+  type: muzeum
+  address: ul. Cystersów 18, 80-330 Gdańsk-Oliwa
+  match:
+  - oddzial sztuki nowoczesnej
+  - palac opatow
+  - palacu opatow
+  - cystersow 18
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: false
+    elevator: false
+    toilet_accessible: false
+    induction_loop: true
+    sign_language: true
+    parking_disabled: false
+    source_url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+    evidence:
+      step_free:
+        quote: Do wejścia prowadzi jeden stopień w dół.
+        url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+      elevator:
+        quote: Na pozostałe kondygnacje dostępne dla zwiedzających można dostać się wyłącznie za pomocą schodów.
+        url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+      toilet_accessible:
+        quote: W budynku brak toalety dostosowanej do potrzeb osób z niepełnosprawnościami.
+        url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+      induction_loop:
+        quote: W kasie biletowej dostępna jest pętla indukcyjna.
+        url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+      sign_language:
+        quote: Istnieje możliwość skorzystania z tłumacza języka migowego (kontakt online).
+        url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+      parking_disabled:
+        quote: Na terenie muzeum nie zapewniono miejsca parkingowego dla osób z niepełnosprawnościami.
+        url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+    notes: 'Mimo stopnia przy wejściu deklaracja podaje: ''Część sal wystawowych na parterze budynku jest dostępna
+      dla osób z niepełnosprawnościami ruchowymi.'' Pętla tylko w kasie.'
+  sources:
+  - name: adres
+    url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+  - name: deklaracja dostępności
+    url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+- id: mng-oddzial-sztuki-dawnej
+  name: Muzeum Narodowe w Gdańsku – Oddział Sztuki Dawnej
+  type: muzeum
+  address: ul. Toruńska 1, 80-822 Gdańsk
+  match:
+  - oddzial sztuki dawnej
+  - torunska 1
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: true
+    elevator: false
+    toilet_accessible: true
+    induction_loop: true
+    sign_language: true
+    parking_disabled: false
+    source_url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+    evidence:
+      step_free:
+        quote: Osoby poruszające się na wózku mogą wjechać do budynku, jednak nie wszystkie galerie na parterze są dostępne.
+        url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+      elevator:
+        quote: W budynku nie ma windy ani podnośnika.
+        url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+      toilet_accessible:
+        quote: Toaleta dostosowana do potrzeb osób z niepełnosprawnościami znajduje się na parterze i pierwszym piętrze.
+        url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+      induction_loop:
+        quote: Pętla indukcyjna jest dostępna w kasie biletowej.
+        url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+      sign_language:
+        quote: Możliwość skorzystania z tłumacza języka migowego (kontakt online).
+        url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+      parking_disabled:
+        quote: Na terenie muzeum nie ma miejsc parkingowych dla osób z niepełnosprawnościami.
+        url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+    notes: 'Bardzo ciężkie drzwi – pomoc po naciśnięciu dzwonka. Piętra tylko schodami; Galeria Cyny tylko schodami.
+      Pętla tylko w kasie.'
+  sources:
+  - name: adres
+    url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+  - name: deklaracja dostępności
+    url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+- id: mng-zielona-brama
+  name: Muzeum Narodowe w Gdańsku – Oddział Zielona Brama
+  type: muzeum
+  address: ul. Długi Targ 24, 80-828 Gdańsk
+  match:
+  - oddzial zielona brama
+  - dlugi targ 24
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: false
+    elevator: true
+    toilet_accessible: false
+    induction_loop: true
+    sign_language: true
+    parking_disabled: false
+    source_url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+    evidence:
+      step_free:
+        quote: Wejście do budynku znajduje się od strony ul. Długi Targ. Do wejścia prowadzi jeden stopień.
+        url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+      elevator:
+        quote: Do sal ekspozycyjnych na pierwszym i drugim piętrze można dostać się za pomocą schodów i windy.
+        url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+      toilet_accessible:
+        quote: W budynku brak toalety dostosowanej do potrzeb osób z niepełnosprawnościami.
+        url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+      induction_loop:
+        quote: W kasie biletowej dostępna jest pętla indukcyjna.
+        url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+      sign_language:
+        quote: Istnieje możliwość skorzystania z tłumacza języka migowego (kontakt online).
+        url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+      parking_disabled:
+        quote: Na terenie muzeum nie zapewniono miejsca parkingowego dla osób z niepełnosprawnościami.
+        url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+    notes: Celowo bez frazy 'zielona brama' w match – to częsty punkt zbiórki spacerów (wydarzenia plenerowe dostałyby
+      indoor=true).
+  sources:
+  - name: adres
+    url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+  - name: deklaracja dostępności
+    url: https://mng.gda.pl/o-muzeum/dostepnosc-budynkow/
+- id: muzeum-ii-wojny-swiatowej
+  name: Muzeum II Wojny Światowej w Gdańsku
+  type: muzeum
+  address: pl. Władysława Bartoszewskiego 1, 80-862 Gdańsk
+  match:
+  - muzeum ii wojny swiatowej
+  - bartoszewskiego 1
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: true
+    elevator: true
+    toilet_accessible: true
+    induction_loop: false
+    sign_language: false
+    declared_accessible: true
+    parking_disabled: true
+    source_url: https://www.muzeum1939.pl/wizyta/wizyta-miiws/dostepnosc/deklaracja-dostepnosci-architektonicznej
+    evidence:
+      step_free:
+        quote: Różnice wysokości można pokonać za pomocą zewnętrznej windy, która znajduje się około 10 m od schodów.
+        url: https://www.muzeum1939.pl/wizyta/wizyta-miiws/dostepnosc/deklaracja-dostepnosci-architektonicznej
+      elevator:
+        quote: Na wszystkie poziomy można dostać się za pomocą windy lub schodów.
+        url: https://www.muzeum1939.pl/wizyta/wizyta-miiws/dostepnosc/deklaracja-dostepnosci-architektonicznej
+      toilet_accessible:
+        quote: W budynku są toalety dostępne dla osób z niepełnosprawnościami.
+        url: https://www.muzeum1939.pl/wizyta/wizyta-miiws/dostepnosc/deklaracja-dostepnosci-architektonicznej
+      induction_loop:
+        quote: Sala kinowa nie jest wyposażona w pętlę indukcyjną.
+        url: https://www.muzeum1939.pl/wizyta/wizyta-miiws/dostepnosc/deklaracja-dostepnosci-architektonicznej
+      sign_language:
+        quote: Na miejscu nie ma tłumacza PJM.
+        url: https://www.muzeum1939.pl/wizyta/wizyta-miiws/dostepnosc/deklaracja-dostepnosci-architektonicznej
+      declared_accessible:
+        quote: Budynek Muzeum II Wojny Światowej w Gdańsku przystosowany jest do zwiedzania przez osoby niepełnosprawnościami.
+        url: https://www.muzeum1939.pl/wizyta/wizyta-miiws/dostepnosc
+      parking_disabled:
+        quote: Wyznaczono 6 miejsc przeznaczonych dla osób z niepełnosprawnościami – 4 miejsca na poziomie G1 i 2 miejsca
+          na poziomie G2.
+        url: https://www.muzeum1939.pl/wizyta/wizyta-miiws/dostepnosc/deklaracja-dostepnosci-architektonicznej
+    notes: 'Wejście główne: 28 schodów + zewnętrzna winda ok. 10 m obok; drugie wejście kładką ~15° (bez spoczników).
+      Sala konferencyjna również ''nie jest wyposażona w pętlę indukcyjną''. PJM: brak tłumacza na miejscu, ale strona
+      podaje ''przygotowane są przewodniki w tłumaczeniu na język migowy oraz z audiodeskrypcją'' – audio_description
+      null, bo deklaracja mówi też ''Na wystawie nie ma udogodnień dla osób z niepełnosprawnościami wzroku''. Oddział
+      Westerplatte to inny obiekt – fraza ''muzeum ii wojny swiatowej'' złapie też wydarzenia opisane jako
+      ''Muzeum II Wojny Światowej – Westerplatte'' (ryzyko).'
+  sources:
+  - name: adres
+    url: https://www.muzeum1939.pl/wizyta/wizyta-miiws/dostepnosc/deklaracja-dostepnosci-architektonicznej
+  - name: deklaracja dostępności
+    url: https://www.muzeum1939.pl/wizyta/wizyta-miiws/dostepnosc
+- id: gak-projektornia
+  name: GAK Projektornia (Gdański Archipelag Kultury)
+  type: dom_kultury
+  address: ul. Dworska 29A, Gdańsk-Brzeźno
+  match:
+  - gak projektornia
+  - projektornia
+  - dworska 29a
+  - dworska 29 a
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: null
+    elevator: null
+    toilet_accessible: false
+    induction_loop: false
+    sign_language: null
+    parking_disabled: false
+    source_url: https://gak.gda.pl/dostepnosc/
+    evidence:
+      toilet_accessible:
+        quote: W budynku nie ma toalety dostępnej dla OzN.
+        url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Projektornia.pdf
+      induction_loop:
+        quote: W budynku nie ma pętli indukcyjnej.
+        url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Projektornia.pdf
+      parking_disabled:
+        quote: Na parkingu nie ma wyznaczonych miejsc dla OzN.
+        url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Projektornia.pdf
+    notes: 'step_free null: ''Wejście główne jest pozbawione barier'', ale ''Do sali widowiskowej prowadzą stopnie bez
+      poręczy'' i ''Nie wszystkie części budynku są dostępne dla osób z alternatywną motoryką'' – wydarzenia często
+      w sali widowiskowej. Budynek jednokondygnacyjny (elevator null).'
+  sources:
+  - name: adres
+    url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Projektornia.pdf
+  - name: deklaracja dostępności
+    url: https://gak.gda.pl/dostepnosc/
+- id: gak-gama
+  name: GAK Gama (Gdański Archipelag Kultury)
+  type: dom_kultury
+  address: ul. Starowiejska 15/16 (wejście główne od ul. Uczniowskiej 10), Gdańsk-Letnica
+  match:
+  - gak gama
+  - gak. gama
+  - gama gak
+  - starowiejska 15/16
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: null
+    elevator: null
+    toilet_accessible: true
+    induction_loop: false
+    sign_language: null
+    parking_disabled: null
+    source_url: https://gak.gda.pl/dostepnosc/
+    evidence:
+      toilet_accessible:
+        quote: W budynku jest toaleta dla OzN.
+        url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Gama.pdf
+      induction_loop:
+        quote: W budynku nie ma pętli indukcyjnej.
+        url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Gama.pdf
+    notes: 'step_free null: wejście główne (ul. Uczniowska) – ''cztery schody. Jest niedostępne dla osób z alternatywną
+      motoryką''; wejście od ul. Starowiejskiej ''z podjazdem'', ale dalej przez wiatrołap i ''słabo oświetlonej klatki
+      schodowej'' – nie wiadomo, czy bez stopni. Budynek parterowy. sign_language null: ''Nie jest dostępne tłumaczenie
+      PJM'' dotyczy punktu informacyjnego (jak w GAK Plama). parking null: ''Nie ma jednoznacznie wydzielonego miejsca
+      parkingowego dla OzN''. PDF podaje adres z literówką ''ul. Statowiejska 16''.'
+  sources:
+  - name: adres
+    url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Gama.pdf
+  - name: deklaracja dostępności
+    url: https://gak.gda.pl/dostepnosc/
+- id: pg-gmach-glowny
+  name: Politechnika Gdańska – Gmach Główny
+  type: uczelnia
+  address: ul. Gabriela Narutowicza 11/12, 80-233 Gdańsk-Wrzeszcz
+  match:
+  - gmach glowny politechniki gdanskiej
+  - gmach glowny pg
+  - narutowicza 11/12
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: true
+    elevator: null
+    toilet_accessible: true
+    induction_loop: null
+    sign_language: true
+    declared_accessible: true
+    parking_disabled: true
+    source_url: https://pg.edu.pl/deklaracja-dostepnosci
+    evidence:
+      step_free:
+        quote: Wejścia z prawej i lewej strony prowadzą na poziom zero. Wejście po prawej przeznaczone jest dla osób
+          na wózkach inwalidzkich.
+        url: https://pg.edu.pl/deklaracja-dostepnosci
+      toilet_accessible:
+        quote: Toalety dla osób niepełnosprawnych znajdują się na każdym piętrze, po lewej stronie od wejścia głównego.
+        url: https://pg.edu.pl/deklaracja-dostepnosci
+      sign_language:
+        quote: Istnieje możliwość zapewnienia tłumacza języka migowego (na żądanie).
+        url: https://pg.edu.pl/deklaracja-dostepnosci
+      declared_accessible:
+        quote: Dla osób na wózkach dostępne są wszystkie pomieszczenia w budynku.
+        url: https://pg.edu.pl/deklaracja-dostepnosci
+      parking_disabled:
+        quote: Na ul. Gabriela Narutowicza, w pobliżu budynku wyznaczone jest jedno miejsca parkingowe dla osób niepełnosprawnych
+        url: https://pg.edu.pl/deklaracja-dostepnosci
+    notes: 'elevator null: deklaracja nie wymienia windy wprost (choć ''dostępne są wszystkie pomieszczenia''). induction_loop
+      null: pętle stanowiskowe na portierni głównej i przenośne pętle wielkopowierzchniowe na wydziałach – brak informacji
+      o salach wykładowych. Deklaracja PG obejmuje wiele budynków – wpis dotyczy tylko Gmachu Głównego.'
+  sources:
+  - name: adres
+    url: https://pg.edu.pl/deklaracja-dostepnosci
+  - name: deklaracja dostępności
+    url: https://pg.edu.pl/deklaracja-dostepnosci
+- id: teatr-miniatura
+  name: Miejski Teatr Miniatura
+  type: teatr
+  address: al. Grunwaldzka 16, 80-236 Gdańsk-Wrzeszcz
+  match:
+  - teatr miniatura
+  - miejski teatr miniatura
+  - grunwaldzka 16
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: null
+    elevator: true
+    toilet_accessible: true
+    induction_loop: true
+    sign_language: true
+    parking_disabled: true
+    source_url: https://teatrminiatura.pl/deklaracja-dostepnosci/
+    evidence:
+      elevator:
+        quote: Obok schodów jest podnośnik platformowy/ winda (nazywany dalej windą) co pozwala na dostęp do kas, foyer,
+          toalet oraz Dużej Sceny.
+        url: https://teatrminiatura.pl/deklaracja-dostepnosci/
+      toilet_accessible:
+        quote: W budynku jest toaleta dostępna dla osób z niepełnosprawnością.
+        url: https://teatrminiatura.pl/deklaracja-dostepnosci/
+      induction_loop:
+        quote: Na Dużej Scenie oraz w kasie biletowej działa pętla indukcyjna umożliwiająca odbiór osobom niedosłyszącym.
+        url: https://teatrminiatura.pl/deklaracja-dostepnosci/
+      sign_language:
+        quote: Jest możliwość zamówienia tłumacza PJM na wybrane wydarzenie teatru.
+        url: https://teatrminiatura.pl/deklaracja-dostepnosci/
+      parking_disabled:
+        quote: Najbliższe miejsca postojowe z wyznaczonym jednym miejscem dla osób z niepełnosprawnościami znajduje się
+          około 100 metrów od głównego wejścia do teatru
+        url: https://teatrminiatura.pl/deklaracja-dostepnosci/
+    notes: 'step_free null: przed drzwiami ''mały podjazd'', za nimi schody na foyer pokonywane podnośnikiem (obsługiwany
+      przez personel – przycisk przywołania); Duża Scena dostępna, ale ''Utrudniony pozostaje dostęp do Sali Kameralnej
+      oraz Sali Prób, prowadzą do nich schody bez podjazdów''. Audiodeskrypcja tylko dla wybranych spektakli (null
+      na poziomie budynku).'
+  sources:
+  - name: adres
+    url: https://teatrminiatura.pl/deklaracja-dostepnosci/
+  - name: deklaracja dostępności
+    url: https://teatrminiatura.pl/deklaracja-dostepnosci/
