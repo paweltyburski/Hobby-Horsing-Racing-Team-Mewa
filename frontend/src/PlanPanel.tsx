@@ -122,6 +122,19 @@ export default function PlanPanel(props: Props) {
         {plan && (
           <div className="plan">
             {plan.change_summary && <p className="plan__change" role="status">↻ {plan.change_summary}</p>}
+            {(() => {
+              const nxt = plan.items.find(i => i.kind !== 'break')
+              if (!nxt) return null
+              return (
+                <div className="next">
+                  <small>Następny krok · {nxt.start}</small>
+                  <h3>{nxt.kind === 'travel' ? nxt.detail : nxt.title}</h3>
+                  {nxt.kind === 'travel' && nxt.steps.length > 0 && (
+                    <div className="legs">{nxt.steps.map((s, k) => <span key={k} className={s.mode === 'WALK' ? 'leg leg--walk' : 'leg'}>{s.mode === 'WALK' ? 'pieszo' : s.line ?? s.mode.toLowerCase()}</span>)}</div>
+                  )}
+                </div>
+              )
+            })()}
             <p className="plan__summary">Start: <b>{plan.start_label}</b> · koszt <b>{plan.total_cost_pln.toFixed(0)} zł</b>
               {plan.unknown_cost_titles.length > 0 && <> + ceny do sprawdzenia</>}
               {plan.tickets > 0 && <span className="hint"> (w tym {plan.tickets} × bilet ZTM 75 min po {plan.ticket_price_pln.toFixed(0)} zł, <a href={plan.ticket_source} target="_blank" rel="noreferrer">cennik</a>)</span>}
