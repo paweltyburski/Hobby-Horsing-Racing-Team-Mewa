@@ -54,6 +54,16 @@ def district_of(lat: float, lng: float) -> str | None:
     return None
 
 
+def districts_list() -> list[dict]:
+    """Dzielnice Gdańska z punktem środkowym wg OSM (do wyboru „skąd ruszasz”)."""
+    data = json.loads(_DISTRICTS_FILE.read_text(encoding="utf-8"))
+    out = []
+    for f in data["features"]:
+        lng, lat = f["properties"]["center"]
+        out.append({"name": f["properties"]["name"], "lat": lat, "lng": lng})
+    return sorted(out, key=lambda d: d["name"])
+
+
 def mentions_other_city(text: str | None) -> bool:
     from .textutil import fold
     return bool(text) and bool(_OTHER_CITY.search(fold(text)))

@@ -10,7 +10,7 @@ import httpx
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 
-from ..timeutil import today_local
+from .util import today_local
 
 router = APIRouter(tags=["pogoda"])
 
