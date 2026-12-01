@@ -24,6 +24,14 @@ from .dedup import dedup_key, merge, same_event
 from .enrich import MANUAL_SOURCE, Enricher, load_manual_venues
 from .geocode import make_geocoder
 from .normalize import normalize_event
+from ..geo import mentions_other_city
+
+
+def in_gdansk(ev) -> bool:
+    """Ze współrzędnymi: punkt w granicach dzielnic Gdańska. Bez: adres nie wskazuje innego miasta."""
+    if ev.geo is not None:
+        return ev.district is not None
+    return not mentions_other_city(" ".join(filter(None, [ev.address, ev.venue_name])))
 
 log = logging.getLogger(__name__)
 
@@ -117,6 +125,9 @@ def run_source(
                             result.skipped += 1
                             continue
                         ev = enricher.enrich(ev)
+                        if not in_gdansk(ev):
+                            result.skipped += 1  # zakres projektu: wyłącznie Gdańsk
+                            continue
                         result.merged += _store_event(conn, ev, adapter.name, started)
                     elif isinstance(item, RawVenue):
                         venue = enricher.enrich_venue(

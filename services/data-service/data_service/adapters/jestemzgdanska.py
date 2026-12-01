@@ -72,6 +72,7 @@ class Card:
     where: str | None
     tags: list[str] = field(default_factory=list)
     teaser: str | None = None
+    image: str | None = None
 
 
 @dataclass
@@ -114,8 +115,17 @@ def parse_cards(html: str) -> list[Card]:
             where=(m["where"] or "").strip() or None,
             tags=[a.text().strip() for a in art.css(".tagcloud a") if a.text().strip()],
             teaser=truncate(teaser.removesuffix("...").strip()) if teaser else None,
+            image=_image(art),
         ))
     return cards
+
+
+def _image(art: Node) -> str | None:
+    img = art.css_first(".postbox-2__thumb img")
+    src = (img.attributes.get("src") or "").strip() if img else ""
+    if not src:
+        return None
+    return src if src.startswith("http") else BASE + src
 
 
 def parse_detail(html: str) -> Detail:
@@ -279,4 +289,5 @@ class JestemZGdanskaAdapter(SourceAdapter):
             accessibility_raw="; ".join(access) or None,
             indoor=True if "indoor" in marks else None,
             description_short=card.teaser,
+            image_url=card.image,
         )

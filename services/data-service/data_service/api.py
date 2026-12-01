@@ -20,6 +20,8 @@ from .pipeline.normalize import load_categories
 from .pipeline.run import RunResult, run_source, sync_manual_venues
 from .textutil import fold
 from .timeutil import today_local
+from .mewa import auth, landmarks, organizer, planner, weather
+from .mewa.auth import Viewer, get_viewer
 
 
 class EventList(BaseModel):
@@ -81,7 +83,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             scheduler.stop()
 
     app = FastAPI(
-        title="Gdańsk na dziś – data-service",
+        title="Mewa API (data-service)",
         version="0.1.0",
         description="Wydarzenia i miejsca w Gdańsku z prawdziwych źródeł. "
         "`null` w dowolnym polu = brak danych w źródle.",
@@ -91,6 +93,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                        allow_headers=["*"])
 
     app.state.settings = settings
+    for r in (auth.router, organizer.router, weather.router, landmarks.router, planner.router):
+        app.include_router(r)
 
     @app.get("/health")
     def health() -> dict:
@@ -99,6 +103,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/events", response_model=EventList, response_model_exclude_none=False)
     def list_events(
         conn: Conn,
+        viewer: Annotated[Viewer, Depends(get_viewer)],
         date_: Annotated[date | None, Query(alias="date", description="Jeden dzień (domyślnie dziś)")] = None,
         from_: Annotated[date | None, Query(alias="from")] = None,
         to: date | None = None,
@@ -132,6 +137,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             date_from=d_from, date_to=d_to, categories=category, sources=source, free=free,
             max_price=max_price, include_unknown_price=include_unknown_price, indoor=indoor,
         )))
+        items = [e for e in items if viewer.can_see(e.visibility)]
         if q:
             needle = fold(q)
             items = [e for e in items if needle in fold(" ".join(filter(None, [
@@ -148,9 +154,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return EventList(count=len(items), items=items[offset: offset + limit])
 
     @app.get("/events/{event_id}", response_model=Event)
-    def event_detail(event_id: str, conn: Conn) -> Event:
+    def event_detail(event_id: str, conn: Conn, viewer: Annotated[Viewer, Depends(get_viewer)]) -> Event:
         ev = db.get_event(conn, event_id)
-        if ev is None:
+        if ev is None or not viewer.can_see(ev.visibility):
             raise HTTPException(404, "Nie ma takiego wydarzenia")
         return ev
 

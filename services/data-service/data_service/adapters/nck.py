@@ -74,7 +74,8 @@ class NckAdapter(DrupalJsonApiAdapter):
             "filter[e][condition][memberOf]": "or",
             "sort": self.sort or "",
             "page[limit]": str(self.page_limit),
-            "include": "field_tags",
+            "include": "field_tags,field_media_image.field_media_image",
+            "fields[file--file]": "uri",
             f"fields[{self.resource_type}]": ",".join(self.fields),
             "fields[taxonomy_term--tags]": "name",
         }
@@ -127,6 +128,7 @@ class NckAdapter(DrupalJsonApiAdapter):
             category_raw=self._category_raw(title, tags),
             accessibility_raw=self._accessibility_raw(lines, tags_folded),
             description_short=truncate(html_to_text((attrs.get("field_teaser_text") or {}).get("value"))),
+            image_url=self._image_url(node, doc),
         )
 
         span = (d2 - d1).days if d2 else 0
@@ -149,6 +151,16 @@ class NckAdapter(DrupalJsonApiAdapter):
         )
 
     # --- pola pomocnicze --------------------------------------------------------------
+
+    def _image_url(self, node: dict[str, Any], doc: dict[str, Any]) -> str | None:
+        """Obrazek wydarzenia: node → media--image → file--file (uri.url)."""
+        index = self.included_index(doc)
+        for media in self.related(node, "field_media_image", index):
+            for f in self.related(media, "field_media_image", index):
+                url = ((f.get("attributes") or {}).get("uri") or {}).get("url")
+                if url:
+                    return url if url.startswith("http") else "https://nck.org.pl" + url
+        return None
 
     @staticmethod
     def _price_raw(lines: list[str], tags_folded: list[str]) -> str | None:

@@ -10,6 +10,7 @@ import yaml
 from ..config import PACKAGE_DATA_DIR
 from ..models import Accessibility, Event, Geo, Indoor, SourceRef, Venue, VenueAccessibility
 from ..textutil import fold
+from ..geo import district_of
 from .geocode import Geocoder, NoGeocoder
 
 MANUAL_SOURCE = "manual"
@@ -84,7 +85,8 @@ class Enricher:
                 if hit:
                     ev.geo = Geo(lat=hit[0], lng=hit[1], origin="derived")
                     break
-        # TODO: dzielnica z granic dzielnic (CKAN: granice-dzielnic-w-gdansku)
+        if ev.geo is not None and ev.district is None:
+            ev.district = district_of(ev.geo.lat, ev.geo.lng)  # None = poza Gdańskiem
         return ev
 
     def enrich_venue(self, venue: Venue) -> Venue:

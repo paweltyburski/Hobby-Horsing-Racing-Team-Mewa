@@ -61,7 +61,8 @@ def merge(existing: Event, new: Event) -> Event:
     """Uzupełnia puste pola `existing` wartościami z `new`. Niczego nie nadpisuje."""
     m = existing.model_copy(deep=True)
     for f in ("end_date", "end", "venue_id", "venue_name", "address", "organizer", "geo",
-              "district", "audience_raw", "description_short", "accessibility", "category_raw"):
+              "district", "audience_raw", "description_short", "accessibility", "category_raw",
+              "image_url"):
         if getattr(m, f) is None and getattr(new, f) is not None:
             setattr(m, f, getattr(new, f))
     if m.start is None and new.start is not None:

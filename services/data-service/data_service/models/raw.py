@@ -51,6 +51,7 @@ class RawEvent(_Raw):
     accessibility_raw: str | None = None
     indoor: bool | None = None  # tylko gdy źródło mówi to wprost
     description_short: str | None = None
+    image_url: str | None = None  # obrazek wydarzenia ze strony źródła
 
 
 class RawVenue(_Raw):

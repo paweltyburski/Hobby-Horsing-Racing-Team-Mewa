@@ -80,6 +80,14 @@ class Event(BaseModel):
     indoor: Indoor = Indoor()
     accessibility: Accessibility | None = None
     description_short: str | None = None
+    image_url: str | None = Field(None, description="Obrazek wydarzenia ze strony źródła (miniatura na mapie)")
+
+    added_by: Literal["portal", "organizator"] = Field(
+        "portal", description="portal = pobrane ze źródła publicznego; organizator = dodane ręcznie przez organizatora"
+    )
+    visibility: Literal["public", "students", "students_verified"] = Field(
+        "public", description="Kto widzi wydarzenie (wydarzenia organizatorów mogą być ograniczone)"
+    )
 
     sources: list[SourceRef] = Field(min_length=1)
 

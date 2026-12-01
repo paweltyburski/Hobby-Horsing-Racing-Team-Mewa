@@ -162,6 +162,7 @@ def normalize_event(
         indoor=Indoor(value=raw.indoor, origin="source" if raw.indoor is not None else None),
         accessibility=parse_accessibility(raw.accessibility_raw, raw.url),
         description_short=raw.description_short,
+        image_url=raw.image_url,
         sources=[
             SourceRef(
                 name=adapter.name,
