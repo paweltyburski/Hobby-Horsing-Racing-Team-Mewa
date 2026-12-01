@@ -19,7 +19,7 @@ User-Agent użyty w testach: `Mozilla/5.0 (compatible; GdanskNaDzisHackathonBot/
 | 3 | Trójmiasto.pl – Kultura/Imprezy | https://www.trojmiasto.pl/imprezy/dzien,RRRR-MM-DD.html | JSON-LD `Event` w HTML (SSR) | łatwa technicznie | **ryzyko** (komercyjny portal, robots `ai-train=no`, © wszelkie prawa) | Opcjonalnie: tylko fakty + link, niska częstotliwość; nie jako fundament |
 | 4 | Gdański Archipelag Kultury | https://gak.gda.pl/kalendarz-wydarzen/ | Scrape HTML (SSR, WordPress); REST `wp/v2/posts` bez dat | średnia | tak (brak zakazu; robots `Disallow:` puste) | TAK, scrape listy + strony szczegółów |
 | 5 | UG – Najbliższe wydarzenia | https://ug.edu.pl/news/pl/events | **Drupal JSON:API** `node--wydarzenie` (strukturalne daty/miejsce) | **łatwa** | tak (brak regulaminu treści; robots OK) | **TAK, priorytet** |
-| 6 | Politechnika Gdańska – Wydarzenia | https://pg.edu.pl/wydarzenia | Scrape HTML (SSR, Drupal 11) + JSON-LD `Event` na stronie szczegółów | łatwa | tak (brak regulaminu treści; robots OK) | TAK (mały wolumen, około 4 wydarzeń) |
+| 6 | Politechnika Gdańska – Wydarzenia | https://pg.edu.pl/wydarzenia | Scrape HTML (SSR, Drupal 11) + JSON-LD `Event` na stronie szczegółów | łatwa | tak (brak regulaminu treści; robots OK) | TAK (mały wolumen, ~4–7 wydarzeń) – adapter `pg` |
 | 7 | Otwarty IKM (+ Kalendarium IKM) | https://otwarty.ikm.gda.pl/ (REST `wp/v2/theevent`) i https://ikm.gda.pl/kalendarium/ | WP REST (lista, bez dat) + HTML; kalendarium IKM to SSR HTML | średnia | tak (robots zezwala; brak zakazu) | TAK, przede wszystkim **Kalendarium IKM** (SSR, data+godzina+miejsce+bilety) |
 | 8 | Nadbałtyckie Centrum Kultury | https://nck.org.pl/pl/kalendarium (uwaga: domena **nck.org.pl**, nie nck.pl) | **Drupal JSON:API** `node--events_news` | łatwa/średnia | tak (brak zakazu; robots OK) | **TAK, priorytet** (godzina z `body`, nie z `field_date_start`) |
 | 9 | gr3miasto.pl | https://gr3miasto.pl/ (lista ładowana JS z `/funcs/trips_data`, ścieżka **zablokowana w robots**) | sitemap.xml + strony `/trips/...` (SSR, JSON-LD `TouristTrip`) | średnia | częściowo (regulamin PDF niezweryfikowany; `/funcs` Disallow) | TAK, ale tylko przez sitemap + strony szczegółów |
@@ -138,6 +138,7 @@ User-Agent użyty w testach: `Mozilla/5.0 (compatible; GdanskNaDzisHackathonBot/
 - **Pola:** tytuł ✔, data ✔, godzina ✔, opis ✔, obraz ✔, link ✔. Miejsce ~ (tylko w treści). Cena ~ (w treści). Brak: kategorii na liście (jest filtr), dostępności.
 - **Wolumen:** **4 nadchodzące** wydarzenia, bez paginacji.
 - **Rekomendacja:** scrape HTML listy + JSON-LD/treść szczegółów. Łatwa, ale mała wartość.
+- **Weryfikacja 2026-12-01 (adapter `pg`):** 7 nadchodzących (6 w oknie 14 dni). Lista sortowana rosnąco po starcie, **10 na stronę** (`&page=N`) – przy `field_start_date_value` sprzed miesiąca jest 2. strona. JSON-LD `startDate` ma godzinę 00:00 – też niewiarygodny; daty bierzemy z `<time datetime>` w nagłówku, godziny z `.page-header__event-time` („09.00 - 18.00” lub „16:00-19:00”). Miejsce: tylko gdy w treści jest linia „Miejsce:/Miejsce warsztatów:/Lokalizacja:” (4/6); w pozostałych miejsce tylko w prozie → brak danych. Cena: zdanie „Udział jest bezpłatny” (2/6). Filtr `event_types` nic nie zwraca (typy nieprzypisane), kategorie tylko Biznes/Startup – nie mapujemy.
 
 ## 7. Otwarty IKM (Instytut Kultury Miejskiej)
 

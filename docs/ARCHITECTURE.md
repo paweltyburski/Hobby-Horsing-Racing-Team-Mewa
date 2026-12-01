@@ -129,7 +129,7 @@ services/data-service/                 # serwis danych (port 8001)
 │   ├── adapters/                      # 1 plik = 1 źródło (@register)
 │   │   ├── base.py                    # kontrakt adaptera, RawPage, rejestr
 │   │   ├── _drupal_jsonapi.py         # wspólna baza dla UG i NCK
-│   │   └── ug.py, nck.py, jestemzgdanska.py, gak.py, gos.py
+│   │   └── ug.py, nck.py, jestemzgdanska.py, gak.py, gos.py, pg.py
 │   ├── pipeline/
 │   │   ├── normalize.py               # daty, ceny, kategorie, dostępność
 │   │   ├── enrich.py                  # miejsca, geokodowanie, dzielnica

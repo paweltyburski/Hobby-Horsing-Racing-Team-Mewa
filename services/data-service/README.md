@@ -65,6 +65,7 @@ Nie trzeba nic zmieniać w API, bazie, pipeline ani w innych serwisach. Wzór: `
 | `nck` | [Nadbałtyckie Centrum Kultury](https://nck.org.pl/pl/kalendarium) | Drupal JSON:API + linie „Termin/Wstęp/Udogodnienia” z treści |
 | `jestemzgdanska` | [Jestem z Gdańska](https://jestemzgdanska.pl/pl/wydarzenia) | HTML: lista dnia (POST formularza) + filtry strony (bezpłatne, pod dachem, dostępne, dla dzieci…) + szczegóły na 2 najbliższe dni |
 | `gak` | [Gdański Archipelag Kultury](https://gak.gda.pl/kalendarz-wydarzen/) | HTML (WordPress): lista miesiąca `?msc=MM-RRRR` (terminy, kategoria z klasy CSS) + strona wydarzenia (godzina, wstęp, adres, dla kogo, sekcja „Dostępność”); bez kategorii `online` |
+| `pg` | [Politechnika Gdańska – wydarzenia](https://pg.edu.pl/wydarzenia) | HTML (Drupal 11): lista `?field_start_date_value=` (30 dni wstecz, stronicowanie) + strona wydarzenia (daty z `<time>`, godziny, linie „Miejsce/Lokalizacja/Organizator” z treści); JSON-LD pomijany |
 | `manual` | `data/venues_manual.yaml` | tabela 32 miejsc: adres, pod dachem, dostępność z deklaracji dostępności (każdy fakt z cytatem i linkiem); uzupełnia puste pola wydarzeń |
 
 Geokodowanie (opcjonalne, `GEOCODER=nominatim`): © OpenStreetMap contributors, Nominatim.
