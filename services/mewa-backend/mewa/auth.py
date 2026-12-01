@@ -58,6 +58,10 @@ class Viewer(BaseModel):
             return self.student_verified
         return False
 
+    def allowed(self) -> list[str]:
+        """Poziomy widoczności, o które pytamy serwis danych."""
+        return [v for v in ("public", "students", "students_verified") if self.can_see(v)]
+
 
 ANONYMOUS = Viewer()
 

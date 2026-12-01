@@ -13,20 +13,17 @@ Zasady uczciwości:
 from __future__ import annotations
 
 import secrets
-import sqlite3
 from dataclasses import dataclass, replace
 from datetime import date as Date, date, datetime, time, timedelta
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from .. import db
-from ..geo import district_of, haversine_km
-from ..models import Event
-from ..textutil import fold
-from ..timeutil import TZ, today_local
 from . import transit
+from .contract import Event
+from .datasource import DataService, get_data
+from .util import TZ, fold, haversine_km, today_local
 from .auth import Viewer, get_viewer
 from .weather import get_weather
 
@@ -170,12 +167,12 @@ def _price(ev: Event) -> float | None:
     return None
 
 
-def _candidates(conn: sqlite3.Connection, p: PlanIn, day: date, viewer: Viewer,
+def _candidates(data: DataService, p: PlanIn, day: date, viewer: Viewer,
                 start_lat: float, start_lng: float) -> list[Cand]:
     out = []
     win_from = datetime.combine(day, p.from_time, tzinfo=TZ)
     win_to = datetime.combine(day, p.to_time, tzinfo=TZ)
-    for ev in db.query_events(conn, db.EventQuery(date_from=day, date_to=day)):
+    for ev in data.events_for_day(day, viewer.allowed()):
         if ev.id in p.exclude_ids or not viewer.can_see(ev.visibility):
             continue
         if ev.geo is None or ev.start is None:
@@ -239,27 +236,26 @@ def _score(c: Cand, p: PlanIn, rain_hours: set[int], wait_min: float, travel_min
     return s
 
 
-def build_plan(conn: sqlite3.Connection, p: PlanIn, viewer: Viewer, keep: list[str] | None = None) -> Plan:
+def build_plan(data: DataService, p: PlanIn, viewer: Viewer, keep: list[str] | None = None) -> Plan:
     day = p.date or today_local()
     if p.start:
         s_lat, s_lng, label = p.start.lat, p.start.lng, p.start.label or "start"
     elif p.district:
-        from .landmarks import districts
-        d = next((x for x in districts() if fold(x["name"]) == fold(p.district)
+        d = next((x for x in data.districts() if fold(x["name"]) == fold(p.district)
                   or fold(p.district) in fold(x["name"])), None)
         if d is None:
             raise HTTPException(400, f"Nie znam dzielnicy „{p.district}”")
         s_lat, s_lng, label = d["lat"], d["lng"], d["name"]
     else:
         raise HTTPException(400, "Podaj, skąd ruszasz: `start` albo `district`")
-    if district_of(s_lat, s_lng) is None:
+    if data.locate(s_lat, s_lng) is None:
         raise HTTPException(400, "Punkt startu poza Gdańskiem (zakres: tylko Gdańsk)")
     if p.to_time <= p.from_time:
         raise HTTPException(400, "Godzina końca musi być po godzinie startu")
 
     weather = get_weather(day, p.simulate_rain)
     rain_hours = {h.hour for h in weather.hours if h.rain}
-    cands = _candidates(conn, p, day, viewer, s_lat, s_lng)
+    cands = _candidates(data, p, day, viewer, s_lat, s_lng)
 
     ticket_price = transit.TICKET_REDUCED_PLN if p.reduced_ticket else transit.TICKET_PLN
     tickets = 0
@@ -414,13 +410,13 @@ def _summary(items: list[PlanItem], total: float, unknown: list[str], label: str
     return f"Start: {label}. " + "; potem ".join(parts) + f". Koszt: {cost}."
 
 
-def apply_change(conn, plan: Plan, command: str, viewer: Viewer) -> Plan:
+def apply_change(data: DataService, plan: Plan, command: str, viewer: Viewer) -> Plan:
     p = plan.params.model_copy(deep=True)
     keep: list[str] = []
     ev_ids = [i.event.id for i in plan.items if i.kind == "event" and i.event]
     cmd = command.strip()
     if cmd == "closer":
-        far = max((i.event.geo and haversine_km(_start(plan)[0], _start(plan)[1], i.event.geo.lat, i.event.geo.lng)) or 0
+        far = max((i.event.geo and haversine_km(*_start(plan, data), i.event.geo.lat, i.event.geo.lng)) or 0
                   for i in plan.items if i.kind == "event") if ev_ids else 5
         p.max_distance_km = max(1.0, round(far * 0.6, 1))
         what = f"szukam bliżej startu (do {p.max_distance_km} km)"
@@ -446,11 +442,11 @@ def apply_change(conn, plan: Plan, command: str, viewer: Viewer) -> Plan:
         what = "wymieniam jeden punkt planu"
     else:
         raise HTTPException(400, "Nieznane polecenie. Dostępne: closer, no_evening, cheaper, indoor, more_active, replace:<id>")
-    new = build_plan(conn, p, viewer, keep=keep)
+    new = build_plan(data, p, viewer, keep=keep)
     if cmd == "closer" and not any(i.kind == "event" for i in new.items) and p.max_distance_km:
         for factor in (1.4, 1.8):  # nic bliżej: luzujemy promień, ale wciąż bliżej niż wcześniej
             p.max_distance_km = round(p.max_distance_km * factor, 1)
-            new = build_plan(conn, p, viewer, keep=keep)
+            new = build_plan(data, p, viewer, keep=keep)
             if any(i.kind == "event" for i in new.items):
                 what = f"szukam bliżej startu (do {p.max_distance_km} km)"
                 break
@@ -468,30 +464,23 @@ def apply_change(conn, plan: Plan, command: str, viewer: Viewer) -> Plan:
     return new
 
 
-def _start(plan: Plan) -> tuple[float, float]:
+def _start(plan: Plan, data: DataService) -> tuple[float, float]:
     p = plan.params
     if p.start:
         return p.start.lat, p.start.lng
-    from .landmarks import districts
-    d = next(x for x in districts() if x["name"] == plan.start_label)
+    d = next(x for x in data.districts() if x["name"] == plan.start_label)
     return d["lat"], d["lng"]
 
 
 # --- API ------------------------------------------------------------------------------
 
 
-def _conn(request: Request):
-    conn = db.connect(request.app.state.settings.db_path)
-    try:
-        yield conn
-    finally:
-        conn.close()
+Data = Annotated[DataService, Depends(get_data)]
 
 
 @router.post("/plan", response_model=Plan)
-def plan(body: PlanIn, conn: Annotated[sqlite3.Connection, Depends(_conn)],
-         viewer: Annotated[Viewer, Depends(get_viewer)]) -> Plan:
-    return build_plan(conn, body, viewer)
+def plan(body: PlanIn, data: Data, viewer: Annotated[Viewer, Depends(get_viewer)]) -> Plan:
+    return build_plan(data, body, viewer)
 
 
 @router.get("/plan/{plan_id}", response_model=Plan)
@@ -502,8 +491,8 @@ def get_plan(plan_id: str) -> Plan:
 
 
 @router.post("/plan/{plan_id}/change", response_model=Plan)
-def change(plan_id: str, body: ChangeIn, conn: Annotated[sqlite3.Connection, Depends(_conn)],
+def change(plan_id: str, body: ChangeIn, data: Data,
            viewer: Annotated[Viewer, Depends(get_viewer)]) -> Plan:
     if plan_id not in _plans:
         raise HTTPException(404, "Nie ma takiego planu")
-    return apply_change(conn, _plans[plan_id], body.command, viewer)
+    return apply_change(data, _plans[plan_id], body.command, viewer)

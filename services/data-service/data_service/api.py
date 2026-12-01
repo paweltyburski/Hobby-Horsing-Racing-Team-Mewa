@@ -1,27 +1,39 @@
-"""REST API – kontrakt dla planera, frontendu i agenta głosowego. Czyta wyłącznie z bazy."""
+"""REST API serwisu danych – kontrakt dla innych serwisów (mewa-backend).
+
+Serwis danych nie wie nic o użytkownikach: widoczność wydarzeń (np. „tylko studenci”) wybiera
+wołający parametrem `visibility`. Domyślnie zwracamy wyłącznie wydarzenia publiczne.
+"""
 
 from __future__ import annotations
 
+import secrets
 import sqlite3
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta
 from typing import Annotated, Iterator, Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from . import db
 from .adapters import all_adapters, get_adapter
 from .config import Settings
-from .geo import haversine_km
+from .geo import district_of, districts_list, haversine_km
 from .models import Event, Venue
+from .pipeline.enrich import Enricher, load_manual_venues
+from .pipeline.geocode import make_geocoder
+from .pipeline.ingest import IngestError, IngestEvent, ingest_event
 from .pipeline.normalize import load_categories
 from .pipeline.run import RunResult, run_source, sync_manual_venues
 from .textutil import fold
-from .timeutil import today_local
-from .mewa import auth, landmarks, organizer, planner, weather
-from .mewa.auth import Viewer, get_viewer
+from .timeutil import now_utc, today_local
+
+Visibility = Literal["public", "students", "students_verified"]
+VisibilityQuery = Annotated[
+    list[Visibility],
+    Query(description="Które poziomy widoczności zwrócić (o uprawnieniach decyduje wołający serwis)"),
+]
 
 
 class EventList(BaseModel):
@@ -37,6 +49,16 @@ class VenueList(BaseModel):
 class Category(BaseModel):
     id: str
     labels: dict[str, str]
+
+
+class District(BaseModel):
+    name: str
+    lat: float
+    lng: float
+
+
+class DistrictHit(BaseModel):
+    district: str | None
 
 
 class SourceStatus(BaseModel):
@@ -83,7 +105,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             scheduler.stop()
 
     app = FastAPI(
-        title="Mewa API (data-service)",
+        title="Gdańsk na dziś – data-service",
         version="0.1.0",
         description="Wydarzenia i miejsca w Gdańsku z prawdziwych źródeł. "
         "`null` w dowolnym polu = brak danych w źródle.",
@@ -93,8 +115,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                        allow_headers=["*"])
 
     app.state.settings = settings
-    for r in (auth.router, organizer.router, weather.router, landmarks.router, planner.router):
-        app.include_router(r)
 
     @app.get("/health")
     def health() -> dict:
@@ -103,7 +123,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/events", response_model=EventList, response_model_exclude_none=False)
     def list_events(
         conn: Conn,
-        viewer: Annotated[Viewer, Depends(get_viewer)],
+        visibility: VisibilityQuery = ["public"],
         date_: Annotated[date | None, Query(alias="date", description="Jeden dzień (domyślnie dziś)")] = None,
         from_: Annotated[date | None, Query(alias="from")] = None,
         to: date | None = None,
@@ -137,7 +157,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             date_from=d_from, date_to=d_to, categories=category, sources=source, free=free,
             max_price=max_price, include_unknown_price=include_unknown_price, indoor=indoor,
         )))
-        items = [e for e in items if viewer.can_see(e.visibility)]
+        items = [e for e in items if e.visibility in visibility]
         if q:
             needle = fold(q)
             items = [e for e in items if needle in fold(" ".join(filter(None, [
@@ -154,9 +174,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return EventList(count=len(items), items=items[offset: offset + limit])
 
     @app.get("/events/{event_id}", response_model=Event)
-    def event_detail(event_id: str, conn: Conn, viewer: Annotated[Viewer, Depends(get_viewer)]) -> Event:
+    def event_detail(event_id: str, conn: Conn, visibility: VisibilityQuery = ["public"]) -> Event:
         ev = db.get_event(conn, event_id)
-        if ev is None or not viewer.can_see(ev.visibility):
+        if ev is None or ev.visibility not in visibility:
             raise HTTPException(404, "Nie ma takiego wydarzenia")
         return ev
 
@@ -186,6 +206,34 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if v is None:
             raise HTTPException(404, "Nie ma takiego miejsca")
         return v
+
+    @app.get("/districts", response_model=list[District])
+    def districts() -> list[District]:
+        """Dzielnice Gdańska z punktem środkowym (OSM)."""
+        return [District(**d) for d in districts_list()]
+
+    @app.get("/districts/locate", response_model=DistrictHit)
+    def locate(lat: float, lng: float) -> DistrictHit:
+        """Dzielnica dla punktu; `null` = poza Gdańskiem."""
+        return DistrictHit(district=district_of(lat, lng))
+
+    @app.post("/ingest/events", response_model=Event, status_code=201)
+    def ingest(
+        body: IngestEvent,
+        conn: Conn,
+        x_ingest_key: Annotated[str | None, Header()] = None,
+    ) -> Event:
+        """Dosłanie wydarzenia przez inny serwis (np. organizator w aplikacji Mewa).
+        Rekord przechodzi przez ten sam pipeline co dane z adapterów."""
+        if not x_ingest_key or not secrets.compare_digest(x_ingest_key, app.state.settings.ingest_key):
+            raise HTTPException(401, "Brak albo zły klucz X-Ingest-Key")
+        s = app.state.settings
+        enricher = Enricher(load_manual_venues(now_utc()),
+                            make_geocoder(s.geocoder, conn, s.user_agent))
+        try:
+            return ingest_event(conn, body, enricher)
+        except IngestError as exc:
+            raise HTTPException(400, str(exc)) from exc
 
     @app.get("/categories", response_model=list[Category])
     def categories() -> list[Category]:
