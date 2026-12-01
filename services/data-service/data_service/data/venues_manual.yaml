@@ -9,6 +9,8 @@
 # - `match`: fragmenty nazwy/adresu (bez polskich znaków, małe litery), dopasowywane jako całe słowa
 #   w `venue_name` lub `address` wydarzenia. Gdy dwa miejsca mają ten sam adres, dopasowujemy po nazwie.
 # - Kolejność ma znaczenie: wygrywa pierwsze pasujące miejsce.
+# - `events_category` (opcjonalnie): kategoria dla wydarzeń bez własnej (kategoria „inne”), tylko dla miejsc
+#   z jednolitym programem (kino → film). Miejsca z mieszanym programem (kluby, Stary Maneż) jej nie mają.
 # - Źródło danych: research z 2026-12-01 (wynik w services/data-service/var/venues_research.json, poza repo).
 
 venues:
@@ -98,6 +100,7 @@ venues:
   - olowianka 1
   - pfb
   indoor: true
+  events_category: muzyka
   opening_hours: null
   accessibility:
     step_free: true
@@ -651,6 +654,7 @@ venues:
   - domu technika
   - rajska 6
   indoor: true
+  events_category: teatr
   opening_hours: null
   accessibility: null
   sources:
@@ -964,6 +968,7 @@ venues:
   - kino kameralne
   - lektykarska 4
   indoor: true
+  events_category: film
   opening_hours: null
   accessibility: null
   sources:
@@ -982,6 +987,7 @@ venues:
   - dluga 50/51
   - dluga 50
   indoor: null
+  events_category: teatr
   opening_hours: null
   accessibility: null
   sources:
@@ -1008,7 +1014,7 @@ venues:
 - id: wimbp-biblioteka-oliwska
   name: WiMBP w Gdańsku – Biblioteka Oliwska
   type: biblioteka
-  address: ul. Opata J. Rybińskiego 9, 80-320 Gdańsk-Oliwa
+  address: ul. Opata Jacka Rybińskiego 9, 80-320 Gdańsk-Oliwa
   match:
   - biblioteka oliwska
   - opata j. rybinskiego 9

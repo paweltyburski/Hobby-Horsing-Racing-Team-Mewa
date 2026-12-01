@@ -11,22 +11,22 @@ categories:
     keywords: [wystaw, ekspozycj, wernisaz, galeri]
   - id: muzyka
     labels: { pl: Muzyka, en: Music, uk: Музика }
-    keywords: [koncert, muzyk, recital, jazz, chorał, orkiestr, opera, piosen, koled]
+    keywords: [koncert, muzyk, recital, jazz, chorał, orkiestr, opera, piosen, koled, kwartet, kwintet, trio, hip-hop, hiphop, przeboj, fortepian]
   - id: teatr
     labels: { pl: Teatr, en: Theatre, uk: Театр }
     keywords: [teatr, spektakl, przedstawien, kabaret, stand-up, standup]
   - id: film
     labels: { pl: Film, en: Film, uk: Кіно }
-    keywords: [film, kino, seans, projekcj]
+    keywords: [film, kino, seans, projekcj, metraz]
   - id: taniec
     labels: { pl: Taniec, en: Dance, uk: Танці }
-    keywords: [taniec, tanc, potancow, milonga]
+    keywords: [taniec, tanc, potancow, milonga, balet, ballet, dance]
   - id: literatura
     labels: { pl: Literatura, en: Literature, uk: Література }
     keywords: [ksiazk, literat, autorsk, poezj, czytani, dyskusyjny klub ksiazki]
   - id: warsztaty
     labels: { pl: Warsztaty, en: Workshops, uk: Майстер-класи }
-    keywords: [warsztat, zajecia, kurs, rekodziel, tworcz]
+    keywords: [warsztat, zajecia, kurs, rekodziel, tworcz, malowan]
   - id: wyklad
     labels: { pl: Wykład / nauka, en: Talk / science, uk: Лекція / наука }
     keywords: [wyklad, seminari, konferencj, nauk, debat, prelekcj, sympozj]
@@ -38,7 +38,7 @@ categories:
     keywords: [spacer, wycieczk, zwiedzan, oprowadzan]
   - id: spotkanie
     labels: { pl: Spotkanie, en: Meetup, uk: Зустріч }
-    keywords: [spotkan, rozmow, klub]
+    keywords: [spotkan, rozmow, klub, grupa wsparcia, grupy wsparcia, konsultacj, planszow, szach, bingo, quiz]
   - id: inne
     labels: { pl: Inne, en: Other, uk: Інше }
     keywords: []

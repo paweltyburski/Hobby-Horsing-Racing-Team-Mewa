@@ -37,6 +37,7 @@ def load_manual_venues(loaded_at: datetime) -> list[tuple[Venue, list[str]]]:
             geo=Geo(lat=geo["lat"], lng=geo["lng"], origin="source") if geo else None,
             indoor=item.get("indoor"),
             opening_hours=item.get("opening_hours"),
+            events_category=item.get("events_category"),
             accessibility=VenueAccessibility(**acc) if acc else None,
             sources=[
                 SourceRef(name=s["name"], display_name=s["name"], url=s["url"],
@@ -99,6 +100,9 @@ class Enricher:
             if ev.geo is None and venue.geo is not None:
                 ev.geo = Geo(lat=venue.geo.lat, lng=venue.geo.lng, origin="venue")
             ev.address = ev.address or venue.address
+            if ev.category == "inne" and venue.events_category:
+                # źródło nie podało kategorii, a tytuł nic nie mówi („Minotaur” w kinie): kategoria miejsca
+                ev.category, ev.category_origin = venue.events_category, "derived"
 
         if ev.geo is None:
             candidates = [ev.address, venue.address if venue else None]

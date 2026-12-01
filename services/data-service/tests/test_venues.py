@@ -89,3 +89,18 @@ def test_real_table_matches_branches_not_neighbours():
     # Westerplatte to oddział muzeum na otwartym terenie: nie dziedziczy dostępności budynku głównego
     assert m(venue_name="Muzeum II Wojny Światowej – Westerplatte") == "westerplatte"
     assert m(venue_name="Muzeum II Wojny Światowej", address="pl. Bartoszewskiego 1") == "muzeum-ii-wojny-swiatowej"
+
+
+def test_venue_category_only_for_uncategorised_events():
+    kino = Venue(id="kino", name="Kino Kameralne Cafe", events_category="film")
+    enr = Enricher([(kino, ["kino kameralne"])])
+    assert enr.enrich(event(venue_name="Kino Kameralne Cafe")).category == "film"
+    concert = event(venue_name="Kino Kameralne Cafe").model_copy(update={"category": "muzyka", "category_origin": "source"})
+    assert enr.enrich(concert).category == "muzyka"  # kategoria ze źródła/tytułu wygrywa
+
+
+def test_events_category_values_are_known_categories():
+    from data_service.pipeline.normalize import load_categories
+    known = {c["id"] for c in load_categories()}
+    for item in _items():
+        assert item.get("events_category") in known | {None}, item["id"]

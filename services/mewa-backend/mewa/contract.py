@@ -155,6 +155,9 @@ class Venue(BaseModel):
     district: str | None = None
     indoor: bool | None = None
     opening_hours: str | None = Field(None, description="Format OSM opening_hours")
+    events_category: str | None = Field(
+        None, description="Typowa kategoria wydarzeń w tym miejscu (kino → film); tylko gdy program jest jednolity"
+    )
     accessibility: VenueAccessibility | None = None
     sources: list[SourceRef] = Field(default_factory=list)
     distance_km: float | None = None
