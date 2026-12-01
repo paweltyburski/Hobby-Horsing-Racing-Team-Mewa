@@ -101,7 +101,8 @@ _ACCESS_RULES: dict[str, re.Pattern[str]] = {
     "induction_loop": re.compile(r"petl\w* indukcyjn"),
     "elevator": re.compile(r"\bwind"),
     "toilet_accessible": re.compile(r"toalet\w* (?:dla|przystosowan)"),
-    "step_free": re.compile(r"bez barier|bez schod|podjazd|dla osob na wozk|dostepn\w* dla wozk"),
+    "step_free": re.compile(r"bez barier|bez schod|nie posiada barier|nie ma barier|brak barier|podjazd"
+                           r"|dla osob na wozk|dostepn\w* dla wozk"),
     "sign_language": re.compile(r"\bpjm\b|jezyk\w* migow|tlumacz\w* migow"),
     "audio_description": re.compile(r"audiodeskrypc"),
     "declared_accessible": re.compile(r"dla osob z niepelnosprawn|wydarzenie dostepne"),
@@ -111,18 +112,25 @@ _ACCESS_RULES: dict[str, re.Pattern[str]] = {
 _NEGATION = re.compile(r"\b(?:brak\w*|bez|nie|niestety)\b")
 
 
+NEGATION_WINDOW = 40  # znaków przed słowem, w których przeczenie odnosi się do niego
+
+
 def parse_accessibility(raw: str | None, source_url: str) -> Accessibility | None:
-    """Tylko pozytywne stwierdzenia z tekstu. Brak wzmianki = None (nie False)."""
+    """Stwierdzenia z tekstu źródła: True = jest, False = źródło mówi wprost, że nie ma.
+    Brak wzmianki = None. Przeczenie daleko w zdaniu (niepewne) też daje None, nie False."""
     if not raw:
         return None
     found: dict[str, bool] = {}
-    # zdanie po zdaniu (i po przecinku): „bez windy”, „brak PJM”, „nie będzie tłumaczone” to zaprzeczenia
+    # zdanie po zdaniu: „bez windy”, „brak PJM”, „nie będzie tłumaczone na … migowy” → False
     for clause in re.split(r"[.;,\n]+", fold(raw)):
         for k, rx in _ACCESS_RULES.items():
             for m in rx.finditer(clause):
-                if not _NEGATION.search(clause[: m.start()]):
+                before = clause[: m.start()]
+                if not _NEGATION.search(before):
                     found[k] = True
                     break
+                if _NEGATION.search(before[-NEGATION_WINDOW:]) and k not in found:
+                    found[k] = False
     return Accessibility(origin="source", raw=raw, source_url=source_url, **found)
 
 

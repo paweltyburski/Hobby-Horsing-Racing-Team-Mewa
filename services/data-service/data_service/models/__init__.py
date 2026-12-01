@@ -1,5 +1,7 @@
 from .event import (
+    ACCESS_FLAGS,
     Accessibility,
+    Evidence,
     Event,
     Geo,
     Indoor,
@@ -11,7 +13,9 @@ from .event import (
 from .raw import RawEvent, RawVenue
 
 __all__ = [
+    "ACCESS_FLAGS",
     "Accessibility",
+    "Evidence",
     "Event",
     "Geo",
     "Indoor",
