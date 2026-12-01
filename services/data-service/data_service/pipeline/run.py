@@ -79,13 +79,20 @@ def _raw_venue_to_venue(adapter: SourceAdapter, raw: RawVenue, fetched_at) -> Ve
 
 def _store_event(conn: sqlite3.Connection, ev, source: str, seen_at) -> bool:
     """Zapisuje wydarzenie; jeśli to duplikat wydarzenia z innego źródła – scala. Zwraca True przy scaleniu."""
-    if not db.event_exists(conn, ev.id):
+    old = db.get_event(conn, ev.id)
+    if old is None:
         dup = next((o for o in db.same_day_events_from_other_sources(conn, ev, source)
                     if same_event(o, ev)), None)
         if dup is not None:
             merged = merge(dup, ev)
             db.upsert_event(conn, merged, db.primary_source(conn, dup.id), dedup_key(merged), seen_at)
             return True
+    else:
+        # odświeżenie źródła głównego: świeże dane źródła, ale bez gubienia tego,
+        # co do rekordu dołożyły inne źródła (ich sources[] i uzupełnione pola)
+        others = [s for s in old.sources if s.name != source]
+        if others:
+            ev = merge(ev, old.model_copy(update={"sources": others}))
     db.upsert_event(conn, ev, source, dedup_key(ev), seen_at)
     return False
 

@@ -59,3 +59,17 @@ def test_store_merges_duplicate_from_other_source(tmp_path):
     # ponowne uruchomienie tego samego źródła nie tworzy kopii
     assert _store_event(conn, ev("jzg:9", "Jarmarki świąteczne w dawnym Gdańsku", source="jzg"), "jzg", now) is True
     assert len(list(db.query_events(conn, db.EventQuery(date(2026, 12, 5), date(2026, 12, 5))))) == 1
+
+
+def test_primary_rerun_keeps_merged_sources(tmp_path):
+    conn = db.connect(str(tmp_path / "t.sqlite"))
+    now = now_utc()
+    _store_event(conn, ev("nck:1", "Jarmarki świąteczne", source="nck"), "nck", now)
+    _store_event(conn, ev("gpl:7", "Jarmarki świąteczne", source="gpl", organizer="NCK",
+                          address="ul. Długa 1, Gdańsk"), "gpl", now)
+    # źródło główne pobiera się znowu – nie może zgubić tego, co dołożył gdansk.pl
+    _store_event(conn, ev("nck:1", "Jarmarki świąteczne (zmieniony tytuł)", source="nck"), "nck", now)
+    [row] = db.query_events(conn, db.EventQuery(date(2026, 12, 5), date(2026, 12, 5)))
+    assert row.title == "Jarmarki świąteczne (zmieniony tytuł)"  # świeże dane źródła głównego
+    assert {s.name for s in row.sources} == {"nck", "gpl"}
+    assert row.organizer == "NCK" and row.address == "ul. Długa 1, Gdańsk"
