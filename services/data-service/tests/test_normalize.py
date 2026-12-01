@@ -88,12 +88,22 @@ def test_normalize_keeps_ongoing_exhibition():
     assert ev.start.utcoffset().total_seconds() == 3600  # Europe/Warsaw, zima
 
 
-def test_accessibility_negations_are_not_flags():
+def test_accessibility_negations_are_false_not_flags():
     from data_service.pipeline.normalize import parse_accessibility
     a = parse_accessibility("Budynek bez windy. Brak audiodeskrypcji i tłumaczenia PJM. "
                             "Wydarzenie nie będzie tłumaczone na polski język migowy (PJM). "
                             "Do budynku prowadzi podjazd. Na parterze dostępna jest toaleta dla OzN.", "https://x.test")
-    assert a.elevator is None and a.audio_description is None and a.sign_language is None
+    # źródło mówi wprost, że nie ma → False (a nie udogodnienie)
+    assert a.elevator is False and a.audio_description is False and a.sign_language is False
     assert a.step_free is True and a.toilet_accessible is True
     b = parse_accessibility("Sala bez barier architektonicznych, pętla indukcyjna", "https://x.test")
     assert b.step_free is True and b.induction_loop is True
+
+
+def test_far_negation_is_unknown_not_false():
+    from data_service.pipeline.normalize import parse_accessibility
+    a = parse_accessibility("Wydarzenie nie wymaga wcześniejszych zapisów i odbywa się w sali z pętlą indukcyjną",
+                            "https://x.test")
+    assert a.induction_loop is None
+    b = parse_accessibility("Budynek nie posiada barier architektonicznych", "https://x.test")
+    assert b.step_free is True

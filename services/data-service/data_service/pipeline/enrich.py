@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from functools import lru_cache
 
 import yaml
 
 from ..config import PACKAGE_DATA_DIR
-from ..models import Accessibility, Event, Geo, Indoor, SourceRef, Venue, VenueAccessibility
+from ..models import ACCESS_FLAGS, Accessibility, Event, Geo, Indoor, SourceRef, Venue, VenueAccessibility
 from ..textutil import fold
 from ..geo import district_of
 from .geocode import Geocoder, NoGeocoder
@@ -53,13 +54,38 @@ class Enricher:
         self._geocoder = geocoder or NoGeocoder()
 
     def match_venue(self, ev: Event) -> Venue | None:
+        """Pierwsze miejsce, którego fraza występuje w nazwie/adresie jako całe słowa
+        („plac solidarnosci 1” nie pasuje do „plac solidarnosci 11”)."""
         haystack = fold(" ".join(filter(None, [ev.venue_name, ev.address])))
         if not haystack:
             return None
         for venue, phrases in self._venues:
-            if any(p and p in haystack for p in phrases):
+            if any(p and re.search(r"(?<!\w)" + re.escape(p) + r"(?!\w)", haystack) for p in phrases):
                 return venue
         return None
+
+    @staticmethod
+    def _apply_venue_accessibility(ev: Event, va: VenueAccessibility) -> None:
+        """Dane budynku uzupełniają puste pola wydarzenia; tego, co podało źródło wydarzenia, nie nadpisujemy."""
+        flags = {f: getattr(va, f, None) for f in ACCESS_FLAGS}
+        known = {f: v for f, v in flags.items() if v is not None}
+        if not known:
+            return
+        if ev.accessibility is None:
+            ev.accessibility = Accessibility(
+                **known, origin="venue", source_url=va.source_url, venue_fields=list(known),
+                venue_source_url=va.source_url,
+                evidence={f: e for f, e in va.evidence.items() if f in known},
+            )
+            return
+        filled = [f for f, v in known.items() if getattr(ev.accessibility, f) is None]
+        for f in filled:
+            setattr(ev.accessibility, f, known[f])
+            if f in va.evidence:
+                ev.accessibility.evidence[f] = va.evidence[f]
+        if filled:
+            ev.accessibility.venue_fields = sorted(set(ev.accessibility.venue_fields) | set(filled))
+            ev.accessibility.venue_source_url = va.source_url
 
     def enrich(self, ev: Event) -> Event:
         venue = self.match_venue(ev)
@@ -68,12 +94,8 @@ class Enricher:
             ev.venue_name = ev.venue_name or venue.name
             if ev.indoor.value is None and venue.indoor is not None:
                 ev.indoor = Indoor(value=venue.indoor, origin="venue")
-            if ev.accessibility is None and venue.accessibility is not None:
-                flags = venue.accessibility.model_dump(exclude={"source_url"})
-                if any(v is not None for v in flags.values()):
-                    ev.accessibility = Accessibility(
-                        **flags, origin="venue", source_url=venue.accessibility.source_url
-                    )
+            if venue.accessibility is not None:
+                self._apply_venue_accessibility(ev, venue.accessibility)
             if ev.geo is None and venue.geo is not None:
                 ev.geo = Geo(lat=venue.geo.lat, lng=venue.geo.lng, origin="venue")
             ev.address = ev.address or venue.address
