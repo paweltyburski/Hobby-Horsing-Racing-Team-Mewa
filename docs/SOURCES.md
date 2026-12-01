@@ -246,6 +246,15 @@ User-Agent użyty w testach: `Mozilla/5.0 (compatible; GdanskNaDzisHackathonBot/
 - Strona szczegółów (`.event-details`): kategoria, `h1`, „Data:”, „Godzina:”, „Miejsce:”, „Organizator:”, og:image. JSON-LD to błędny `NewsArticle` (puste pola).
 - Wewnętrzne API `https://api2.multimediagdansk.pl/wydarzenias.json?page=1&per_page=999&dataOd=…&dataDo=…` zwraca `401 JWT Token not found`. Token Bearer pochodzi z cookie `GCMATABA`. Nie próbowano go pozyskać (wymagałoby obchodzenia autoryzacji), więc **nie używać bez zgody GCM**.
 - Prawa: jak w pkt 1 (dozwolony użytek).
+- **Adapter `gdanskpl` (2026-12-01):** tylko publiczny HTML (robots.txt nie blokuje `/wydarzenia/`).
+  `/wydarzenia` ma ~61 unikalnych kart (polecane + sekcje), ale **nie wszystkie** wydarzenia, więc
+  pobieramy też strony kategorii `/wydarzenia/{slug}` (koncerty, teatr-film, sport-rekreacja, wystawy,
+  warsztaty, spotkania, konferencje-wyklady, targi, okolicznosciowe, opera; slug dopasowuje początek
+  nazwy). Kalendarz „Zaplanuj swój czas” i `/hapi/wydarzenia` też wymagają JWT – nieużywane.
+  Karty nie mają roku; rekord powstaje ze strony szczegółów: „Data:” (z rokiem; także zakresy i listy
+  dni „5 i 12 grudnia”), „Godzina:”, „Miejsce:”, „Wstęp:”, „Organizator:”, opis, og:image,
+  współrzędne pinezki (`const position = {lat, lng}`). Brak pola dostępności. Godzina „00:xx” to
+  wartość zastępcza CMS → None. Live: ~66 wydarzeń w oknie 14 dni, ~25 scalonych z gak/jestemzgdanska.
 
 ### B2. Otwarte dane Gdańsk (CKAN)
 - https://ckan.multimediagdansk.pl/ (adres `otwartedane.gdansk.pl` nie odpowiadał). 67 zbiorów, głównie **CC-BY**. `robots.txt`: `Disallow: /api/`, `Crawl-Delay: 10`.
