@@ -149,26 +149,27 @@ def count_venues(conn: sqlite3.Connection, source: str) -> int:
 # --- events ------------------------------------------------------------------------------
 
 
+def event_exists(conn: sqlite3.Connection, event_id: str) -> bool:
+    return conn.execute("SELECT 1 FROM events WHERE id=?", (event_id,)).fetchone() is not None
+
+
+def same_day_events_from_other_sources(
+    conn: sqlite3.Connection, ev: Event, source: str
+) -> list[Event]:
+    rows = conn.execute(
+        "SELECT payload FROM events WHERE start_date=? AND source<>?",
+        (ev.start_date.isoformat(), source),
+    )
+    return [Event.model_validate_json(r["payload"]) for r in rows]
+
+
 def upsert_event(
     conn: sqlite3.Connection, ev: Event, source: str, dedup_key: str, seen_at: datetime
 ) -> str:
-    """Zwraca 'inserted' | 'updated' | 'merged' (duplikat z innego źródła → dopisany link)."""
+    """Wstawia albo aktualizuje wydarzenie. Zwraca 'inserted' | 'updated'.
+    Dla scalonych duplikatów `source` to źródło, które pierwsze dodało rekord."""
     seen = seen_at.isoformat()
-    dup = conn.execute(
-        "SELECT id, payload FROM events WHERE dedup_key=? AND id<>? AND source<>?",
-        (dedup_key, ev.id, source),
-    ).fetchone()
-    if dup is not None:
-        existing = Event.model_validate_json(dup["payload"])
-        others = [s for s in existing.sources if s.name != source]
-        existing.sources = others + ev.sources
-        conn.execute(
-            "UPDATE events SET payload=?, last_seen=? WHERE id=?",
-            (existing.model_dump_json(), seen, dup["id"]),
-        )
-        return "merged"
-
-    exists = conn.execute("SELECT 1 FROM events WHERE id=?", (ev.id,)).fetchone()
+    exists = event_exists(conn, ev.id)
     conn.execute(
         """
         INSERT INTO events(id, source, dedup_key, start_date, end_date, start_ts, category,
@@ -192,6 +193,10 @@ def upsert_event(
         ),
     )
     return "updated" if exists else "inserted"
+
+
+def primary_source(conn: sqlite3.Connection, event_id: str) -> str:
+    return conn.execute("SELECT source FROM events WHERE id=?", (event_id,)).fetchone()["source"]
 
 
 def prune_stale_events(

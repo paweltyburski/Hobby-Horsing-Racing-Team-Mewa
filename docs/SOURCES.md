@@ -227,6 +227,11 @@ User-Agent użyty w testach: `Mozilla/5.0 (compatible; GdanskNaDzisHackathonBot/
 - **Regulamin:** https://jestemzgdanska.pl/pl/regulamin (regulamin Karty w PDF, *treść PDF niezweryfikowana*). Na stronie i w stopce tylko „Wszystkie prawa zastrzeżone”. Brak wyraźnego zakazu scrapingu.
 - **Pola:** tytuł ✔, data ✔, godzina ✔, adres ✔, GPS ✔, cena ✔ („Wstęp”), organizator ✔, opis ✔, obraz ✔, link ✔. Kategoria ~. Dostępność ~.
 - **Rekomendacja:** **scrape listy dziennej (`dataFiltra`) + szczegóły. Łatwa/średnia, priorytet**: idealnie pasuje do „na dziś”, a źródło jest miejskie (GOT).
+- **Status:** ✅ zaimplementowane (`adapters/jestemzgdanska.py`). Ustalenia z implementacji:
+  - GET `?dataFiltra=` zwraca tylko pierwsze 21 wydarzeń **od** danego dnia (licznik: 470). Pełna lista dnia: `POST /pl/n-filtruj-wydarzenia?ajax&pokazWszystkie&trybSzukania&kodJezyka=pl` z `iDataOd=iDataDo=RRRR-MM-DD`.
+  - Formularz ma filtry `iTylkoBezplatne`, `iTylkoPlatne`, `iTylkoPodDachem`, `iTylkoDlaOsobZNiepelnosprawnoscia`, `iTylkoDlaDzieci/Mlodziezy/Doroslych/Rodzin`, `iTylkoOnline`, czyli **cechy podane przez źródło** (m.in. „pod dachem”).
+  - Wydarzenia wielodniowe są na liście każdego dnia, z datą startu w „Kiedy?”. Składamy je w jeden zakres dat.
+  - „Kiedy? … 00:00” = godzina nieznana. Współrzędne: `srodekMapy = [lat, lng]; centrujNaPierwszymMarkerze = false` (pierwsza wartość to domyślny środek mapy, nie miejsce).
 
 ---
 

@@ -4,7 +4,7 @@ import pytest
 
 from data_service.adapters.ug import UgAdapter
 from data_service.models import RawEvent
-from data_service.pipeline.geocode import address_query
+from data_service.pipeline.geocode import address_query, poi_query
 from data_service.pipeline.normalize import classify, normalize_event, parse_accessibility, parse_price
 from data_service.timeutil import now_utc
 
@@ -24,6 +24,8 @@ from data_service.timeutil import now_utc
         ("normalny 30 zł, ulgowy 15 zł", "paid", 15, 30),
         ("Wstęp: 20 zł / ulgowy 0 zł", "paid", 0, 20),
         ("bilety w kasie", "unknown", None, None),
+        ("Wstęp płatny; Wstęp Płatny", "paid", None, None),
+        ("Wstęp bezpłatny; Wstęp Bezpłatny", "free", 0, 0),
     ],
 )
 def test_parse_price(raw, kind, lo, hi):
@@ -53,6 +55,9 @@ def test_address_query():
         "Wita Stwosza 51, Gdańsk"
     assert address_query("Muzeum UG, ul. Bielańska 5") == "Bielańska 5, Gdańsk"
     assert address_query("online") is None
+    assert address_query("Stary Maneż") is None
+    assert poi_query("Stary Maneż") == "Stary Maneż, Gdańsk"
+    assert poi_query("online") is None
 
 
 def _raw(**kw):

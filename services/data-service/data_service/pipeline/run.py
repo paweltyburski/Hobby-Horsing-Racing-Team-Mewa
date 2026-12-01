@@ -20,7 +20,7 @@ from ..config import Settings
 from ..http import HttpClient
 from ..models import Geo, RawEvent, RawVenue, SourceRef, Venue
 from ..timeutil import now_utc, today_local
-from .dedup import dedup_key
+from .dedup import dedup_key, merge, same_event
 from .enrich import MANUAL_SOURCE, Enricher, load_manual_venues
 from .geocode import make_geocoder
 from .normalize import normalize_event
@@ -69,6 +69,19 @@ def _raw_venue_to_venue(adapter: SourceAdapter, raw: RawVenue, fetched_at) -> Ve
     )
 
 
+def _store_event(conn: sqlite3.Connection, ev, source: str, seen_at) -> bool:
+    """Zapisuje wydarzenie; jeśli to duplikat wydarzenia z innego źródła – scala. Zwraca True przy scaleniu."""
+    if not db.event_exists(conn, ev.id):
+        dup = next((o for o in db.same_day_events_from_other_sources(conn, ev, source)
+                    if same_event(o, ev)), None)
+        if dup is not None:
+            merged = merge(dup, ev)
+            db.upsert_event(conn, merged, db.primary_source(conn, dup.id), dedup_key(merged), seen_at)
+            return True
+    db.upsert_event(conn, ev, source, dedup_key(ev), seen_at)
+    return False
+
+
 def run_source(
     adapter: SourceAdapter,
     conn: sqlite3.Connection,
@@ -104,8 +117,7 @@ def run_source(
                             result.skipped += 1
                             continue
                         ev = enricher.enrich(ev)
-                        outcome = db.upsert_event(conn, ev, adapter.name, dedup_key(ev), started)
-                        result.merged += outcome == "merged"
+                        result.merged += _store_event(conn, ev, adapter.name, started)
                     elif isinstance(item, RawVenue):
                         venue = enricher.enrich_venue(
                             _raw_venue_to_venue(adapter, item, page.fetched_at)

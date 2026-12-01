@@ -35,6 +35,9 @@ class Accessibility(BaseModel):
     induction_loop: bool | None = None
     sign_language: bool | None = Field(None, description="Tłumaczenie na PJM")
     audio_description: bool | None = None
+    declared_accessible: bool | None = Field(
+        None, description="Źródło ogólnie deklaruje dostępność dla osób z niepełnosprawnością"
+    )
     origin: Literal["source", "venue"]
     raw: str | None = None
     source_url: str | None = None
@@ -92,6 +95,7 @@ class VenueAccessibility(BaseModel):
     induction_loop: bool | None = None
     sign_language: bool | None = None
     audio_description: bool | None = None
+    declared_accessible: bool | None = None
     source_url: str | None = None
 
 

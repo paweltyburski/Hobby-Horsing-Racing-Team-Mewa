@@ -39,7 +39,8 @@ def test_parse_date_range_default_year_only_for_text_months():
         ("9-13.12.2026, godz. 18:00 i 20:00", [(time(18), None), (time(20), None)]),
         ("12.12.2026, godz. 17.30", [(time(17, 30), None)]),
         ("03.12.2026", []),  # data nie jest godziną
-        ("od 10:00 do 12:00", [(time(10), None), (time(12), None)]),
+        ("od 10:00 do 12:00", [(time(10), time(12))]),
+        ("Godzina: 12:00 do 14:00", [(time(12), time(14))]),
     ],
 )
 def test_parse_times(text, expected):

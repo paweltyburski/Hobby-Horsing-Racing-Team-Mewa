@@ -48,19 +48,34 @@ class HttpClient:
         headers: Mapping[str, str] | None = None,
         meta: dict[str, Any] | None = None,
     ) -> RawPage:
+        return self._request("GET", url, params=params, headers=headers, meta=meta)
+
+    def post(
+        self,
+        url: str,
+        data: Mapping[str, Any] | None = None,
+        headers: Mapping[str, str] | None = None,
+        meta: dict[str, Any] | None = None,
+    ) -> RawPage:
+        """POST formularza (application/x-www-form-urlencoded). Tylko do odczytu danych publicznych."""
+        return self._request("POST", url, data=data, headers=headers, meta=meta)
+
+    def _request(self, method: str, url: str, *, params=None, data=None, headers=None,
+                 meta=None) -> RawPage:
         host = httpx.URL(url).host
         for attempt in range(self._retries + 1):
             self._throttle(host)
             try:
-                resp = self._client.get(url, params=params, headers=headers)
+                resp = self._client.request(method, url, params=params, data=data,
+                                            headers=headers)
             except httpx.TransportError as exc:
                 if attempt >= self._retries:
                     raise
-                log.warning("GET %s nieudane (%s), ponawiam", url, exc)
+                log.warning("%s %s nieudane (%s), ponawiam", method, url, exc)
                 time.sleep(2**attempt)
                 continue
             if resp.status_code >= 500 and attempt < self._retries:
-                log.warning("GET %s → %s, ponawiam", resp.url, resp.status_code)
+                log.warning("%s %s → %s, ponawiam", method, resp.url, resp.status_code)
                 time.sleep(2**attempt)
                 continue
             resp.raise_for_status()
@@ -70,7 +85,7 @@ class HttpClient:
                 content_type=resp.headers.get("content-type"),
                 body=resp.content,
                 fetched_at=now_utc(),
-                meta=meta or {},
+                meta=dict(meta or {}, method=method, form=dict(data) if data else None),
             )
         raise RuntimeError("unreachable")
 

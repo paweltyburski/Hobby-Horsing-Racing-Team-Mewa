@@ -21,6 +21,7 @@ _FREE = re.compile(
     r"bezplatn|nieodplatn|wstep\W{0,3}(?:wolny|bezplatny|darmowy)|wolny wstep|darmow"
     r"|\bfree\b|za darmo"
 )
+_PAID = re.compile(r"(?<!bez)platn|\bbilety? (?:do nabycia|w sprzedazy)")
 _NUM = r"\d+(?:[.,]\d{1,2})?"
 # „20 zł", „20,00 złotych", „25-40 zł", „80/100 zł"
 _AMOUNT = re.compile(rf"({_NUM}(?:\s*[/\-–]\s*{_NUM})*)\s*(?:zl|pln|zlotych)\b")
@@ -44,6 +45,8 @@ def parse_price(raw: str | None) -> Price:
         return Price(kind="paid", min=lo, max=hi, raw=raw)
     if free:
         return Price(kind="free", min=0, max=0, raw=raw)
+    if _PAID.search(text):
+        return Price(kind="paid", raw=raw)  # płatne, ale kwoty brak w źródle
     return Price(kind="unknown", raw=raw)
 
 
@@ -101,6 +104,7 @@ _ACCESS_RULES: dict[str, re.Pattern[str]] = {
     "step_free": re.compile(r"bez barier|bez schod|podjazd|dla osob na wozk|dostepn\w* dla wozk"),
     "sign_language": re.compile(r"\bpjm\b|jezyk\w* migow|tlumacz\w* migow"),
     "audio_description": re.compile(r"audiodeskrypc"),
+    "declared_accessible": re.compile(r"dla osob z niepelnosprawn|wydarzenie dostepne"),
 }
 
 

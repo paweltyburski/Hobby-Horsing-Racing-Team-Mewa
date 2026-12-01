@@ -48,6 +48,17 @@ def address_query(address: str) -> str | None:
     return f"{street}, {city_name}"
 
 
+def poi_query(address: str) -> str | None:
+    """Zapasowe zapytanie dla nazw miejsc bez ulicy („Stary Maneż" → „Stary Maneż, Gdańsk")."""
+    words = address.split()
+    if not 1 <= len(words) <= 6 or fold(address).strip() in {"online", "brak", "-"}:
+        return None
+    folded = fold(address)
+    if any(c in folded for c in _KNOWN_CITIES):
+        return address
+    return f"{address}, Gdańsk"
+
+
 class Geocoder(Protocol):
     def geocode(self, address: str) -> tuple[float, float] | None: ...
 
@@ -66,9 +77,13 @@ class NominatimGeocoder:
         self._last = 0.0
 
     def geocode(self, address: str) -> tuple[float, float] | None:
-        query = address_query(address)
-        if not query:
-            return None
+        for query in dict.fromkeys(q for q in (address_query(address), poi_query(address)) if q):
+            hit = self._lookup(query)
+            if hit:
+                return hit
+        return None
+
+    def _lookup(self, query: str) -> tuple[float, float] | None:
         cached = db.geocode_cache_get(self._conn, query)
         if cached is not None:
             return (cached["lat"], cached["lng"]) if cached["lat"] is not None else None

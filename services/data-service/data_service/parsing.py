@@ -127,8 +127,8 @@ def _pair(a: date | None, b: date | None) -> tuple[date, date | None] | None:
 # --- godziny ------------------------------------------------------------------------------
 
 _TIME = r"([01]?\d|2[0-3])[:.]([0-5]\d)"
-_TIME_RANGE = re.compile(rf"{_TIME}(?:\s*-\s*{_TIME})?")
-_TIME_COLON_RANGE = re.compile(r"([01]?\d|2[0-3]):([0-5]\d)(?:\s*-\s*([01]?\d|2[0-3]):([0-5]\d))?")
+_TIME_RANGE = re.compile(rf"{_TIME}(?:\s*(?:-|do)\s*{_TIME})?")
+_TIME_COLON_RANGE = re.compile(r"([01]?\d|2[0-3]):([0-5]\d)(?:\s*(?:-|do)\s*([01]?\d|2[0-3]):([0-5]\d))?")
 
 
 def parse_times(text: str | None) -> list[tuple[time, time | None]]:
