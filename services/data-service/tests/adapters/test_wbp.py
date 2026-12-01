@@ -155,7 +155,9 @@ def test_event_with_branch(stored):
     assert ev.geo.origin == "source" and ev.geo.lat == pytest.approx(54.35202)
     assert ev.start.hour == 17 and ev.end is None
     assert ev.audience_raw == "Wydarzenia dla dorosłych, Wydarzenia dla seniorów"
-    assert ev.price.kind == "unknown" and ev.accessibility is None
+    assert ev.price.kind == "unknown"
+    # źródło nie podaje dostępności – pochodzi wyłącznie z tabeli miejsc (deklaracja filii)
+    assert ev.venue_id == "wimbp-biblioteka-kokoszki" and ev.accessibility.origin == "venue"
     assert ev.indoor.origin != "source"  # biblioteka ≠ „pod dachem" ze źródła
 
 

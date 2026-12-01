@@ -199,8 +199,12 @@ def accessibility_label(ev: Event) -> str:
     if a is None:
         return NO_DATA
     known = []
+    venue_fields = set(getattr(a, "venue_fields", None) or ([] if a.origin == "source" else ["sign_language"]))
     for f, yes, no in _ACCESS_LABELS:
         v = getattr(a, f, None)
+        if f == "sign_language" and "sign_language" in venue_fields:
+            # deklaracja budynku mówi o tłumaczu dla odwiedzających, nie o tłumaczeniu tego wydarzenia
+            yes, no = "w budynku dostępny tłumacz PJM", "w budynku brak tłumacza PJM"
         if v is True or (v is False and no):
             known.append(yes if v else no)
     if not known:

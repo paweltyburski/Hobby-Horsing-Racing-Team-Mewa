@@ -81,3 +81,11 @@ def test_every_accessibility_fact_has_quote_and_link():
             ev = (acc.get("evidence") or {}).get(f)
             assert ev and ev.get("quote") and ev.get("url", "").startswith("http"), f"{item['id']}: {f}"
         assert item.get("sources"), item["id"]
+
+
+def test_real_table_matches_branches_not_neighbours():
+    enr = Enricher(load_manual_venues(now_utc()))
+    m = lambda **kw: (enr.match_venue(event(**kw)) or Venue(id="-", name="-")).id  # noqa: E731
+    # Westerplatte to oddział muzeum na otwartym terenie: nie dziedziczy dostępności budynku głównego
+    assert m(venue_name="Muzeum II Wojny Światowej – Westerplatte") == "westerplatte"
+    assert m(venue_name="Muzeum II Wojny Światowej", address="pl. Bartoszewskiego 1") == "muzeum-ii-wojny-swiatowej"

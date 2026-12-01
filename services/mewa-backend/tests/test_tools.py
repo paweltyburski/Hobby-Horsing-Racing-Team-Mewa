@@ -305,3 +305,11 @@ def test_accessibility_label_says_what_is_missing():
     mixed = ev.model_copy(update={"accessibility": Accessibility(
         induction_loop=True, step_free=True, origin="source", venue_fields=["step_free"])})
     assert "część danych z deklaracji" in tools.accessibility_label(mixed)
+
+
+def test_pjm_from_venue_is_not_event_translation():
+    venue = make_event("pjm", "X", 10, 54.35, 18.65, accessibility=Accessibility(
+        sign_language=True, origin="venue", source_url="https://example.test/d"))
+    assert "w budynku dostępny tłumacz PJM" in tools.accessibility_label(venue)
+    source = venue.model_copy(update={"accessibility": Accessibility(sign_language=True, origin="source")})
+    assert "tłumaczenie na PJM" in tools.accessibility_label(source)
