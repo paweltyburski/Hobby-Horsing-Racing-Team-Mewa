@@ -61,3 +61,6 @@ var/
 # OS / IDE
 .DS_Store
 .claude/settings.local.json
+
+# lokalne pliki narzędzi (worktree agentów)
+.claude/
