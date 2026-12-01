@@ -28,7 +28,20 @@ class Price(BaseModel):
     raw: str | None = Field(None, description="Oryginalny tekst ze źródła")
 
 
+class Evidence(BaseModel):
+    quote: str = Field(description="Dosłowny cytat ze źródła")
+    url: str
+
+
+ACCESS_FLAGS = (
+    "step_free", "elevator", "toilet_accessible", "induction_loop", "sign_language",
+    "audio_description", "declared_accessible", "parking_disabled",
+)
+
+
 class Accessibility(BaseModel):
+    """`True` = źródło potwierdza, `False` = źródło mówi, że nie ma, `None` = brak danych."""
+
     step_free: bool | None = None
     elevator: bool | None = None
     toilet_accessible: bool | None = None
@@ -38,9 +51,15 @@ class Accessibility(BaseModel):
     declared_accessible: bool | None = Field(
         None, description="Źródło ogólnie deklaruje dostępność dla osób z niepełnosprawnością"
     )
+    parking_disabled: bool | None = Field(None, description="Miejsca parkingowe dla osób z niepełnosprawnością")
     origin: Literal["source", "venue"]
     raw: str | None = None
     source_url: str | None = None
+    venue_fields: list[str] = Field(
+        default_factory=list, description="Pola uzupełnione z tabeli miejsc (deklaracja dostępności budynku)"
+    )
+    venue_source_url: str | None = None
+    evidence: dict[str, Evidence] = Field(default_factory=dict, description="Cytaty ze źródła dla pól")
 
 
 class Indoor(BaseModel):
@@ -119,7 +138,10 @@ class VenueAccessibility(BaseModel):
     sign_language: bool | None = None
     audio_description: bool | None = None
     declared_accessible: bool | None = None
+    parking_disabled: bool | None = None
     source_url: str | None = None
+    evidence: dict[str, Evidence] = Field(default_factory=dict)
+    notes: str | None = None
 
 
 class Venue(BaseModel):

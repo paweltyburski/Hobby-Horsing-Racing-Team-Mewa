@@ -1,59 +1,1085 @@
-# Ręczna tabela miejsc. Wydarzenia dopasowane do miejsca dziedziczą:
-# `indoor`, `accessibility` i `geo` (jeśli wydarzenie ich nie ma).
+# Tabela miejsc. Wydarzenia dopasowane do miejsca dziedziczą: `indoor`, `accessibility` i adres,
+# a GPS liczy się z adresu miejsca, gdy wydarzenie go nie ma.
 #
 # ZASADY:
-# - Każda informacja musi mieć źródło (`sources`, `accessibility.source_url`).
-#   Dostępność bierzemy z deklaracji dostępności instytucji.
-# - Nie wiemy → null. Nigdy nie wpisujemy wartości „na oko".
-# - `match`: fragmenty tekstu (bez polskich znaków, małe litery). Wydarzenie jest dopasowane,
-#   jeśli jego `venue_name` lub `address` zawiera którykolwiek z nich.
-# - `opening_hours` w formacie OSM, np. "Mo-Fr 10:00-19:00; Sa 10:00-15:00".
+# - Każda wartość true/false w `accessibility` ma dosłowny cytat i link w `evidence`
+#   (pilnuje tego test tests/test_venues.py). Nie wiemy → null („brak danych”).
+# - Dostępność pochodzi z deklaracji dostępności instytucji (stan: 2026-12-01).
+#   Dane z tabeli tylko UZUPEŁNIAJĄ pola, których nie podało źródło wydarzenia.
+# - `match`: fragmenty nazwy/adresu (bez polskich znaków, małe litery), dopasowywane jako całe słowa
+#   w `venue_name` lub `address` wydarzenia. Gdy dwa miejsca mają ten sam adres, dopasowujemy po nazwie.
+# - Kolejność ma znaczenie: wygrywa pierwsze pasujące miejsce.
+# - Źródło danych: research z 2026-12-01 (wynik w services/data-service/var/venues_research.json, poza repo).
 
 venues:
-  - id: ug-biblioteka
-    name: Biblioteka Uniwersytetu Gdańskiego
-    type: biblioteka
-    address: ul. Wita Stwosza 53, Gdańsk
-    match: ["biblioteka uniwersytetu gdanskiego", "wita stwosza 53"]
-    indoor: true
-    opening_hours: null
-    accessibility: null  # TODO: uzupełnić z deklaracji dostępności UG
-    sources:
-      - name: UG
-        url: https://ug.edu.pl/news/pl/event/11093/andrzej-taranek-pogranicza-wyobrazni-spotkanie-z-artysta-i-promocja-ksiazki
-
-  - id: ug-muzeum
-    name: Muzeum Uniwersytetu Gdańskiego
-    type: muzeum
-    address: ul. Bielańska 5, Gdańsk
-    match: ["muzeum ug", "muzeum uniwersytetu gdanskiego", "bielanska 5"]
-    indoor: true
-    opening_hours: null
-    accessibility: null  # TODO: uzupełnić z deklaracji dostępności UG
-    sources:
-      - name: UG
-        url: https://ug.edu.pl/news/pl/event/10894/mug-dzieje-kolejna-edycja-spotkan-z-nauka-w-muzeum-ug
-
-  - id: nck-ratusz-staromiejski
-    name: NCK – Ratusz Staromiejski
-    type: dom_kultury
-    address: ul. Korzenna 33/35, Gdańsk
-    match: ["ratusz staromiejski"]
-    indoor: true
-    opening_hours: null
-    accessibility: null  # TODO: uzupełnić z deklaracji dostępności NCK
-    sources:
-      - name: NCK
-        url: https://nck.org.pl/pl/kontakt
-
-  - id: nck-centrum-sw-jana
-    name: NCK – Centrum św. Jana
-    type: dom_kultury
-    address: ul. Świętojańska 50, Gdańsk
-    match: ["centrum sw. jana", "centrum sw jana", "centrum swietego jana"]
-    indoor: true
-    opening_hours: null
-    accessibility: null  # TODO: uzupełnić z deklaracji dostępności NCK
-    sources:
-      - name: NCK
-        url: https://nck.org.pl/pl/kontakt
+- id: klub-parlament
+  name: Klub Muzyczny Parlament
+  type: klub
+  address: ul. Świętego Ducha 2, 80-834 Gdańsk
+  match:
+  - klub parlament
+  - klub muzyczny parlament
+  indoor: true
+  opening_hours: null
+  accessibility: null
+  sources:
+  - name: adres
+    url: https://parlament.com.pl/
+  notes: Prywatny klub – brak deklaracji. Ten sam adres co Teatr Wybrzeże (Duża Scena) – NIE dziedziczyć danych
+    teatru; 'sw. ducha 2' w match koliduje z teatrem, dopasowuj najpierw po nazwie.
+- id: sala-bhp
+  name: Sala BHP Stoczni Gdańskiej (Muzeum Sali BHP)
+  type: muzeum
+  address: ul. ks. Jerzego Popiełuszki 6 (bud. 131A, dawniej ul. Doki 1), 80-864 Gdańsk
+  match:
+  - sala bhp
+  - sala bhp stoczni gdanskiej
+  - popieluszki 6
+  indoor: true
+  opening_hours: codziennie 10:00–18:00 (Muzeum Sali BHP)
+  accessibility: null
+  sources:
+  - name: adres
+    url: https://www.salabhp.pl/kontakt/
+  notes: Strona kontaktowa wymienia Fundację Promocji Solidarności i Morską Fundację Historyczną – podmioty niepubliczne;
+    brak deklaracji dostępności. 'doki 1' w match – stary adres, uwaga na kolizję z innymi obiektami stoczni.
+- id: ecs
+  name: Europejskie Centrum Solidarności
+  type: muzeum
+  address: Plac Solidarności 1, 80-863 Gdańsk
+  match:
+  - europejskie centrum solidarnosci
+  - ecs
+  - plac solidarnosci 1
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: true
+    elevator: true
+    toilet_accessible: true
+    induction_loop: true
+    sign_language: null
+    parking_disabled: true
+    source_url: https://ecs.gda.pl/dostepnosc/
+    evidence:
+      step_free:
+        quote: Drzwi automatyczne otwarte przez cały rok, wejście bez progu
+        url: https://ecs.gda.pl/dostepnosc/
+      elevator:
+        quote: W budynku dostępne są trzy windy panoramiczne / Winda dojeżdża na każde piętro budynku
+        url: https://ecs.gda.pl/dostepnosc/
+      toilet_accessible:
+        quote: W budynku znajdują się oznakowane, bezpłatne toalety, również dostępne dla osób z niepełnosprawnościami
+          (poziom 0, 1, 2, 3)
+        url: https://ecs.gda.pl/dostepnosc/
+      induction_loop:
+        quote: Dostępna przy kasach, w punkcie informacji, w punkcie wydawania audioprzewodników, w punktach informacyjnych
+          Wydziału Zabaw i biblioteki oraz w audytorium (pierwsze trzy rzędy)
+        url: https://ecs.gda.pl/dostepnosc/
+      parking_disabled:
+        quote: 8 oznaczonych miejsc postojowych dla osób z niepełnosprawnościami
+        url: https://ecs.gda.pl/dostepnosc/
+    notes: 'sign_language null: strona podaje tylko ''Część zespołu zna podstawy polskiego języka migowego (PJM),
+      poziom A1'' oraz audioprzewodnik w PJM na wystawie stałej – brak informacji o tłumaczu PJM na żądanie. Biblioteka
+      ECS (wewnątrz budynku): ''brak windy'' między jej kondygnacjami. Godziny wystaw na https://ecs.gda.pl/zaplanuj-wizyte/
+      (''poniedziałek, środa–piątek: 10–17'', ''wtorek: wystawy nieczynne'') – weekend nieodczytany, więc opening_hours=null.'
+  sources:
+  - name: adres
+    url: https://ecs.gda.pl/deklaracja-dostepnosci-serwisu-ecs-gda-pl/
+  - name: deklaracja dostępności
+    url: https://ecs.gda.pl/dostepnosc/
+- id: filharmonia-baltycka
+  name: Polska Filharmonia Bałtycka im. Fryderyka Chopina w Gdańsku
+  type: filharmonia
+  address: ul. Ołowianka 1, 80-751 Gdańsk
+  match:
+  - filharmonia baltycka
+  - polska filharmonia baltycka
+  - olowianka 1
+  - pfb
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: true
+    elevator: true
+    toilet_accessible: true
+    induction_loop: null
+    sign_language: null
+    parking_disabled: null
+    source_url: https://filharmonia.gda.pl/deklaracja-dostepnosci
+    evidence:
+      step_free:
+        quote: Do budynku można wejść z czterech stron, a wszystkie cztery wejścia odpowiadają potrzebom osób z
+          problemami motorycznymi, tj. niepełnosprawnych, poruszających się na wózkach inwalidzkich
+        url: https://filharmonia.gda.pl/deklaracja-dostepnosci
+      elevator:
+        quote: dodatkowa winda, którą osoby poruszające się na wózkach inwalidzkich mogą dostać się na I piętro
+        url: https://filharmonia.gda.pl/deklaracja-dostepnosci
+      toilet_accessible:
+        quote: może dostać się podjazdem na Salę Koncertową lub do toalety przeznaczonej dla osób niepełnosprawnych
+        url: https://filharmonia.gda.pl/deklaracja-dostepnosci
+    notes: 'Winda przy wejściu głównym A ''nie jest przystosowana dla osób poruszających się na wózkach'' – dostosowana
+      winda przy wejściu B (od parkingu PFB). Sala Kameralna – wejście główne A. Deklaracja: ''poczyniła kroki do
+      nawiązania kontaktu z tłumaczem polskiego języka migowego'' – za słabe na true. Parking PFB istnieje (wejście
+      B ''od strony parkingu PFB''), brak info o miejscach dla OzN. Uwaga: deklaracja mówi ''nie można wejść z psem
+      asystującym i psem przewodnikiem''. Pętla indukcyjna – brak wzmianki.'
+  sources:
+  - name: adres
+    url: https://filharmonia.gda.pl/deklaracja-dostepnosci
+  - name: deklaracja dostępności
+    url: https://filharmonia.gda.pl/deklaracja-dostepnosci
+- id: nck-ratusz-staromiejski
+  name: Ratusz Staromiejski – Nadbałtyckie Centrum Kultury
+  type: dom_kultury
+  address: ul. Korzenna 33/35, Gdańsk
+  match:
+  - ratusz staromiejski
+  - korzenna 33/35
+  - korzenna 33
+  - nck ratusz
+  indoor: true
+  opening_hours: Galeria w Ratuszu czynna codziennie 9:00–18:00 (piętro może być wyłączone ze zwiedzania podczas
+    wydarzeń)
+  accessibility:
+    step_free: null
+    elevator: false
+    toilet_accessible: true
+    induction_loop: true
+    sign_language: false
+    parking_disabled: true
+    source_url: https://www.nck.org.pl/pl/deklaracja-dostepnosci
+    evidence:
+      elevator:
+        quote: W budynku nie ma windy (ze względu na zabytkowy charakter obiektu). Aby dostać się na pierwsze piętro
+          trzeba wejść po szerokich drewnianych schodach.
+        url: https://www.nck.org.pl/pl/deklaracja-dostepnosci
+      toilet_accessible:
+        quote: Toaleta na parterze jest dostosowana do potrzeb osób z niepełnosprawnościami.
+        url: https://www.nck.org.pl/pl/deklaracja-dostepnosci
+      induction_loop:
+        quote: Ratusz Staromiejski wyposażony jest w trzy pętle indukcyjne – powierzchniową obejmującą powierzchnię
+          Sali Mieszczańskiej oraz dwie pętle stanowiskowe
+        url: https://www.nck.org.pl/pl/deklaracja-dostepnosci
+      sign_language:
+        quote: Nie ma możliwości skorzystania z pomocy tłumacza języka migowego.
+        url: https://www.nck.org.pl/pl/deklaracja-dostepnosci
+      parking_disabled:
+        quote: Na każdym z tych parkingów jest jedno miejsce dla osoby z niepełnosprawnością.
+        url: https://www.nck.org.pl/pl/deklaracja-dostepnosci
+    notes: 'step_free null: deklaracja mówi ''Ratusz Staromiejski nie jest dostosowany dla osób z niepełnosprawnościami
+      (bariery architektoniczne)'', ale wejście opisane bez schodów (''Próg dla osób wychodzących – maksymalna wysokość
+      3 cm''); parter + toaleta dostępne, I piętro (Sala Mieszczańska – częste miejsce wydarzeń) tylko schodami;
+      oferują asystę i ''transport krzesłem Everest''. Parking płatny przy ul. Korzennej i Bielańskiej, ok. 50 m.'
+  sources:
+  - name: adres
+    url: https://www.nck.org.pl/pl/deklaracja-dostepnosci
+  - name: deklaracja dostępności
+    url: https://www.nck.org.pl/pl/deklaracja-dostepnosci
+- id: nck-centrum-sw-jana
+  name: Centrum św. Jana – Nadbałtyckie Centrum Kultury
+  type: dom_kultury
+  address: ul. Świętojańska 50, Gdańsk
+  match:
+  - centrum sw. jana
+  - centrum swietego jana
+  - swietojanska 50
+  - kosciol sw. jana
+  indoor: true
+  opening_hours: poniedziałek–sobota 10:00–18:00, niedziela 14:00–18:00 (może być wyłączone ze zwiedzania podczas
+    wydarzeń)
+  accessibility:
+    step_free: true
+    elevator: null
+    toilet_accessible: true
+    induction_loop: true
+    sign_language: false
+    parking_disabled: true
+    source_url: https://www.nck.org.pl/pl/deklaracja-dostepnosci
+    evidence:
+      step_free:
+        quote: Na każde wydarzenie jest dostawiana rampa niwelująca próg do wnętrza.
+        url: https://www.nck.org.pl/pl/deklaracja-dostepnosci
+      toilet_accessible:
+        quote: W budynku dostępne są toalety dla osób z niepełnosprawnością ruchową.
+        url: https://www.nck.org.pl/pl/deklaracja-dostepnosci
+      induction_loop:
+        quote: Centrum św. Jana wyposażone jest w dwie pętle indukcyjne – powierzchniową obejmującą pierwsze dziesięć
+          rzędów
+        url: https://www.nck.org.pl/pl/deklaracja-dostepnosci
+      sign_language:
+        quote: Nie ma możliwości skorzystania z pomocy tłumacza języka migowego.
+        url: https://www.nck.org.pl/pl/deklaracja-dostepnosci
+      parking_disabled:
+        quote: Na parkingu pomiędzy ul. Świętojańską a Minogi jest jedno miejsce dla osoby z niepełnosprawnością.
+        url: https://www.nck.org.pl/pl/deklaracja-dostepnosci
+    notes: Przy wejściu 'dwa stopnie o wysokości 10 cm' – niwelowane rampą dostawianą na wydarzenia lub na żądanie.
+      Windy brak wzmianki (przestrzeń jednopoziomowa).
+  sources:
+  - name: adres
+    url: https://www.nck.org.pl/pl/deklaracja-dostepnosci
+  - name: deklaracja dostępności
+    url: https://www.nck.org.pl/pl/deklaracja-dostepnosci
+- id: gak-plama
+  name: GAK Plama (Gdański Archipelag Kultury)
+  type: dom_kultury
+  address: ul. Pilotów 11, Gdańsk-Zaspa
+  match:
+  - gak plama
+  - plama
+  - pilotow 11
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: true
+    elevator: null
+    toilet_accessible: true
+    induction_loop: true
+    sign_language: null
+    parking_disabled: true
+    source_url: https://gak.gda.pl/dostepnosc/
+    evidence:
+      step_free:
+        quote: Wejście od strony teatru ma szerokie drzwi i nie ma progu – dostępny dla osób z alternatywną motoryką.
+        url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Plama.pdf
+      toilet_accessible:
+        quote: Toaleta dostępna dla OzN znajduje się naprzeciwko sali widowiskowej.
+        url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Plama.pdf
+      induction_loop:
+        quote: W Sali widowiskowej dostępna jest pętla indukcyjna.
+        url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Plama.pdf
+      parking_disabled:
+        quote: Na parkingu znajdują się trzy miejsca przeznaczone dla osób z niepełnosprawnościami.
+        url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Plama.pdf
+    notes: 'elevator null: ''Budynek jest jednokondygnacyjny'' – winda zbędna. Droga dojścia ''nie jest w pełni
+      dostępna''. sign_language=false dotyczy punktu informacyjnego. Pominięte przy przeglądzie: sign_language:
+      brak PJM dotyczy punktu informacyjnego, nie wydarzeń.'
+  sources:
+  - name: adres
+    url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Plama.pdf
+  - name: deklaracja dostępności
+    url: https://gak.gda.pl/dostepnosc/
+- id: gak-stacja-orunia
+  name: GAK Stacja Orunia (Gdański Archipelag Kultury)
+  type: dom_kultury
+  address: ul. Dworcowa 9, 80-026 Gdańsk-Orunia
+  match:
+  - stacja orunia
+  - gak stacja orunia
+  - dworcowa 9
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: true
+    elevator: false
+    toilet_accessible: true
+    induction_loop: true
+    sign_language: null
+    parking_disabled: false
+    source_url: https://gak.gda.pl/dostepnosc/
+    evidence:
+      step_free:
+        quote: Do budynku prowadzi jedno wejście. Przy wejściu znajduje się podjazd.
+        url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Stacja-Orunia.pdf
+      elevator:
+        quote: Na pierwsze piętro prowadzą schody. W budynku nie ma windy.
+        url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Stacja-Orunia.pdf
+      toilet_accessible:
+        quote: W budynku, na parterze, znajduje się toaleta dla OzN.
+        url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Stacja-Orunia.pdf
+      induction_loop:
+        quote: W sali widowiskowej dostępna jest pętla indukcyjna.
+        url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Stacja-Orunia.pdf
+      parking_disabled:
+        quote: Przy budynku znajduje się parking, ale nie ma na nim wyznaczonych miejsc dla OzN
+        url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Stacja-Orunia.pdf
+    notes: 'Adres ''ul. Dworcowa 9, 80-026 Gdańsk'' w stopce gak.gda.pl. sign_language=false dotyczy punktu informacyjnego
+      (literówka ''PW'' w źródle). Pominięte przy przeglądzie: sign_language: brak PJM dotyczy punktu informacyjnego,
+      nie wydarzeń.'
+  sources:
+  - name: adres
+    url: https://gak.gda.pl/dostepnosc/
+  - name: deklaracja dostępności
+    url: https://gak.gda.pl/dostepnosc/
+- id: gak-scena-muzyczna
+  name: GAK Scena Muzyczna (Gdański Archipelag Kultury)
+  type: dom_kultury
+  address: ul. Nowiny 2B, Gdańsk-Orunia (Park Oruński)
+  match:
+  - scena muzyczna
+  - gak scena muzyczna
+  - nowiny 2b
+  - nowiny 2
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: true
+    elevator: false
+    toilet_accessible: true
+    induction_loop: true
+    sign_language: null
+    parking_disabled: true
+    source_url: https://gak.gda.pl/dostepnosc/
+    evidence:
+      step_free:
+        quote: Do budynku prowadzą dwa wejścia dostępne dla osób z alternatywną motoryką. Przy wejściu znajduje
+          się podjazd.
+        url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Scena-Muzyczna.pdf
+      elevator:
+        quote: W budynku nie ma windy. Sale znajdujące się na pierwszym piętrze są niedostępne dla osób z alternatywną
+          motoryką.
+        url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Scena-Muzyczna.pdf
+      toilet_accessible:
+        quote: W budynku znajduje się toaleta dla OzN wyposażona w system przywoływania pomocy.
+        url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Scena-Muzyczna.pdf
+      induction_loop:
+        quote: W sali widowiskowej dostępna jest pętla indukcyjna.
+        url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Scena-Muzyczna.pdf
+      parking_disabled:
+        quote: Przy budynku znajduje się parking z miejscami przeznaczonymi dla osób z niepełnosprawnościami.
+        url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Scena-Muzyczna.pdf
+    notes: 'sign_language null: ''nie ma stałej audiodeskrypcji ani tłumaczenia na Polski Język Migowy. Podczas
+      wybranych wydarzeń istnieje możliwość skorzystania z audiodeskrypcji lub obecności tłumacza PJM.'' – tylko
+      na wybranych wydarzeniach, nie na żądanie.'
+  sources:
+  - name: adres
+    url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Scena-Muzyczna.pdf
+  - name: deklaracja dostępności
+    url: https://gak.gda.pl/dostepnosc/
+- id: gak-dom-sztuki
+  name: GAK Dom Sztuki (Gdański Archipelag Kultury)
+  type: dom_kultury
+  address: ul. Wilhelma Stryjewskiego 25, Gdańsk-Stogi
+  match:
+  - dom sztuki
+  - gak dom sztuki
+  - stryjewskiego 25
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: false
+    elevator: true
+    toilet_accessible: false
+    induction_loop: false
+    sign_language: false
+    parking_disabled: true
+    source_url: https://gak.gda.pl/dostepnosc/
+    evidence:
+      step_free:
+        quote: Wejście do budynku przez główne drzwi od ul. Wilhelma Stryjewskiego jest utrudnione dla osób z alternatywną
+          motoryką. Drzwi wejściowe są ciężkie, a na trasie znajdują się dwa progi i wąskie drzwi wewnętrzne. Budynek
+          ma jeszcze dwa inne wejścia, ale one również nie są dostępne dla osób z alternatywną motoryką.
+        url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Dom-Sztuki.pdf
+      elevator:
+        quote: Na pierwsze piętro można dostać się windą. Winda bywa jednak awaryjna i zdarza się, że się zacina.
+        url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Dom-Sztuki.pdf
+      toilet_accessible:
+        quote: Brak toalety dla OzN.
+        url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Dom-Sztuki.pdf
+      induction_loop:
+        quote: W budynku nie ma pętli indukcyjnej.
+        url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Dom-Sztuki.pdf
+      sign_language:
+        quote: Na miejscu nie ma możliwości skorzystania z tłumacza PJM.
+        url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Dom-Sztuki.pdf
+      parking_disabled:
+        quote: Na parkingu znajduje się jedno miejsce dla OzN.
+        url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Dom-Sztuki.pdf
+    notes: Winda do I piętra 'bywa awaryjna'; poziom -1 (sale warsztatowe) niedostępny.
+  sources:
+  - name: adres
+    url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Dom-Sztuki.pdf
+  - name: deklaracja dostępności
+    url: https://gak.gda.pl/dostepnosc/
+- id: gak-winda
+  name: GAK Winda (Gdański Archipelag Kultury)
+  type: dom_kultury
+  address: ul. Racławicka 17, Gdańsk-Wrzeszcz (wejście od ul. Klonowicza)
+  match:
+  - gak winda
+  - raclawicka 17
+  - winda wrzeszcz
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: true
+    elevator: true
+    toilet_accessible: true
+    induction_loop: true
+    sign_language: null
+    parking_disabled: true
+    source_url: https://gak.gda.pl/dostepnosc/
+    evidence:
+      step_free:
+        quote: Alternatywne wejście dla OzN znajduje się za budynkiem, od strony podwórka. Prowadzi do niego pochylnia.
+          Wymaga zadzowonienia po asystę.
+        url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Winda.pdf
+      elevator:
+        quote: W budynku znajduje się winda. Pomiędzy pomieszczeniami nie ma progów.
+        url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Winda.pdf
+      toilet_accessible:
+        quote: W budynku znajduje się toaleta dla OzN, ale nie jest ona w pełni dostosowana.
+        url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Winda.pdf
+      induction_loop:
+        quote: W budynku dostępna jest przenośna pętla indukcyjna na Sali kinowej.
+        url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Winda.pdf
+      parking_disabled:
+        quote: Z tyłu budynku, od strony podwórka, znajduje się parking z wydzielonym miejscem dla OzN.
+        url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Winda.pdf
+    notes: 'Główne wejście po schodach (niski parter); wejście bez schodów tylko alternatywne od podwórka, z asystą
+      (telefon). Toaleta OzN ''nie w pełni dostosowana''. Pominięte przy przeglądzie: sign_language: brak PJM dotyczy
+      punktu informacyjnego, nie wydarzeń.'
+  sources:
+  - name: adres
+    url: https://gak.gda.pl/wp-content/uploads/2026/09/Opis-dostepnosci-domu-kultury-GAK-Winda.pdf
+  - name: deklaracja dostępności
+    url: https://gak.gda.pl/dostepnosc/
+- id: teatr-wybrzeze-duza-scena
+  name: Teatr Wybrzeże – Duża Scena
+  type: teatr
+  address: ul. Świętego Ducha 2, Gdańsk (wejście od Targu Węglowego)
+  match:
+  - teatr wybrzeze
+  - duza scena teatru wybrzeze
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: true
+    elevator: true
+    toilet_accessible: true
+    induction_loop: false
+    sign_language: null
+    parking_disabled: true
+    source_url: https://res.cloudinary.com/teatr-wybrzeze/image/upload/v1737128885/TW_przedprzewodnik_b992ce3056.pdf
+    evidence:
+      step_free:
+        quote: Wejście jest na poziomie terenu, nie ma progów.
+        url: https://res.cloudinary.com/teatr-wybrzeze/image/upload/v1737128885/TW_przedprzewodnik_b992ce3056.pdf
+      elevator:
+        quote: Winda Znajduje się po prawej stronie od wejścia, lekko w głębi budynku. Drzwi otwierają się automatycznie.
+        url: https://res.cloudinary.com/teatr-wybrzeze/image/upload/v1737128885/TW_przedprzewodnik_b992ce3056.pdf
+      toilet_accessible:
+        quote: Dostępne toalety Znajdują się na parterze po lewej stronie od wejścia oraz na pierwszym piętrze w
+          tym samym miejscu.
+        url: https://res.cloudinary.com/teatr-wybrzeze/image/upload/v1737128885/TW_przedprzewodnik_b992ce3056.pdf
+      induction_loop:
+        quote: Na naszych widowniach obecnie nie ma pętli indukcyjnych.
+        url: https://res.cloudinary.com/teatr-wybrzeze/image/upload/v1737128885/TW_przedprzewodnik_b992ce3056.pdf
+      parking_disabled:
+        quote: Na parkingu są wyznaczone miejsca dla niepełnosprawnych, oznaczone niebieskim kolorem – tuż przy
+          wejściu do teatru.
+        url: https://res.cloudinary.com/teatr-wybrzeze/image/upload/v1737128885/TW_przedprzewodnik_b992ce3056.pdf
+    notes: 'Źródło: ''przedprzewodnik'' (PDF) Teatru Wybrzeże – strona teatrwybrzeze.pl renderowana JS, deklaracji
+      HTML nie odczytano. Parking: miejski płatny na Targu Węglowym, ''Czasowo jest wyłączany z powodu Jarmarku
+      Bożonarodzeniowego lub Dominikańskiego – w sierpniu i w grudniu''. sign_language null: ''Wybrane spektakle
+      gramy z tłumaczeniem na Polski Język Migowy'' – tylko wybrane spektakle. Duża Scena mieści 4 osoby na wózkach.'
+  sources:
+  - name: adres
+    url: https://res.cloudinary.com/teatr-wybrzeze/image/upload/v1737128885/TW_przedprzewodnik_b992ce3056.pdf
+  - name: deklaracja dostępności
+    url: https://res.cloudinary.com/teatr-wybrzeze/image/upload/v1737128885/TW_przedprzewodnik_b992ce3056.pdf
+- id: teatr-wybrzeze-stara-apteka-malarnia
+  name: Teatr Wybrzeże – Scena Stara Apteka i Scena Malarnia
+  type: teatr
+  address: ul. Teatralna 2, Gdańsk
+  match:
+  - stara apteka
+  - scena malarnia
+  - teatralna 2
+  - malarnia
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: true
+    elevator: true
+    toilet_accessible: true
+    induction_loop: false
+    sign_language: null
+    parking_disabled: true
+    source_url: https://res.cloudinary.com/teatr-wybrzeze/image/upload/v1737128885/TW_przedprzewodnik_b992ce3056.pdf
+    evidence:
+      step_free:
+        quote: Na Dużej Scenie możemy gościć jednocześnie cztery osoby poruszające się na wózku, na Scenie Malarnia
+          i Scenie Kameralnej dwie, a na Scenie Stara Apteka tylko jedną osobę.
+        url: https://res.cloudinary.com/teatr-wybrzeze/image/upload/v1737128885/TW_przedprzewodnik_b992ce3056.pdf
+      elevator:
+        quote: Scena znajduje się na pierwszym piętrze. Prowadzą do niej schody i winda
+        url: https://res.cloudinary.com/teatr-wybrzeze/image/upload/v1737128885/TW_przedprzewodnik_b992ce3056.pdf
+      toilet_accessible:
+        quote: Dostępna toaleta Znajduje się po lewej stronie za szatnią. Szerokość drzwi wynosi 110 cm.
+        url: https://res.cloudinary.com/teatr-wybrzeze/image/upload/v1737128885/TW_przedprzewodnik_b992ce3056.pdf
+      induction_loop:
+        quote: Na naszych widowniach obecnie nie ma pętli indukcyjnych.
+        url: https://res.cloudinary.com/teatr-wybrzeze/image/upload/v1737128885/TW_przedprzewodnik_b992ce3056.pdf
+      parking_disabled:
+        quote: Na parkingu są wyznaczone miejsca dla niepełnosprawnych, oznaczone niebieskim kolorem – tuż przy
+          wejściu do teatru.
+        url: https://res.cloudinary.com/teatr-wybrzeze/image/upload/v1737128885/TW_przedprzewodnik_b992ce3056.pdf
+    notes: 'Wejście: ''Próg jest niewielki, około 3 cm'', drzwi ciężkie. Parking na Targu Węglowym wyłączany w sierpniu
+      i grudniu (jarmarki). Pętla indukcyjna: brak (stan wg przewodnika).'
+  sources:
+  - name: adres
+    url: https://res.cloudinary.com/teatr-wybrzeze/image/upload/v1737128885/TW_przedprzewodnik_b992ce3056.pdf
+  - name: deklaracja dostępności
+    url: https://res.cloudinary.com/teatr-wybrzeze/image/upload/v1737128885/TW_przedprzewodnik_b992ce3056.pdf
+- id: teatr-szekspirowski
+  name: Gdański Teatr Szekspirowski
+  type: teatr
+  address: ul. Wojciecha Bogusławskiego 1, 80-818 Gdańsk
+  match:
+  - teatr szekspirowski
+  - gdanski teatr szekspirowski
+  - boguslawskiego 1
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: true
+    elevator: true
+    toilet_accessible: true
+    induction_loop: true
+    sign_language: null
+    parking_disabled: true
+    source_url: https://teatrszekspirowski.pl/o-teatrze/deklaracja-dostepnosci/
+    evidence:
+      step_free:
+        quote: Do wejścia doprowadzona jest stała pochylnia o nachyleniu 5%.
+        url: https://teatrszekspirowski.pl/o-teatrze/deklaracja-dostepnosci/
+      elevator:
+        quote: Windy są dwie. Symetrycznie, po obu stronach w przestrzeni holu głównego teatru.
+        url: https://teatrszekspirowski.pl/o-teatrze/deklaracja-dostepnosci/
+      toilet_accessible:
+        quote: W budynku jest toaleta dostępna dla osób z niepełnosprawnością.
+        url: https://teatrszekspirowski.pl/o-teatrze/deklaracja-dostepnosci/
+      induction_loop:
+        quote: W kasie zainstalowana jest pętla indukcyjna.
+        url: https://teatrszekspirowski.pl/o-teatrze/deklaracja-dostepnosci/
+      parking_disabled:
+        quote: Na parkingu wyznaczyliśmy 1 miejsc przeznaczonych dla osób niepełnosprawnych.
+        url: https://teatrszekspirowski.pl/o-teatrze/deklaracja-dostepnosci/
+    notes: 'Pętla indukcyjna potwierdzona w kasie i punkcie obsługi (nie na widowni). sign_language null: deklaracja
+      podaje tylko ''Jak wnioskować o tłumacza polskiego języka migowego: https://teatrszekspirowski.pl/o-teatrze/teatr-bez-barier/''
+      – ta strona nie odpowiedziała (timeout). Wejście dla wózków ok. 20 m na lewo od wejścia głównego.'
+  sources:
+  - name: adres
+    url: https://teatrszekspirowski.pl/o-teatrze/deklaracja-dostepnosci/
+  - name: deklaracja dostępności
+    url: https://teatrszekspirowski.pl/o-teatrze/deklaracja-dostepnosci/
+- id: hevelianum
+  name: Hevelianum (Góra Gradowa)
+  type: centrum_nauki
+  address: ul. Gradowa 6, Gdańsk
+  match:
+  - hevelianum
+  - gora gradowa
+  - gradowa 6
+  indoor: true
+  opening_hours: wtorek–piątek 8:00–16:00, sobota–niedziela 10:00–18:00; w wakacje i ferie zimowe codziennie 10:00–18:00
+  accessibility:
+    step_free: true
+    elevator: true
+    toilet_accessible: true
+    induction_loop: null
+    sign_language: null
+    parking_disabled: true
+    source_url: https://hevelianum.pl/informacje-o-dostepnosci-w-hevelianum/
+    evidence:
+      step_free:
+        quote: 'Wystawy interaktywne i przestrzenie warsztatowe dostępne dla osób poruszających się na wózku: Hevelianum
+          bez Barier, Dookoła Świata, Z Energią! (na poziomach 0 i +1), Kreatywny Plac Zabaw'
+        url: https://hevelianum.pl/informacje-o-dostepnosci-w-hevelianum/
+      elevator:
+        quote: 'Windy i dźwigi na terenie Góry Gradowej: Winda w Koszarach Schronowych'
+        url: https://hevelianum.pl/informacje-o-dostepnosci-w-hevelianum/
+      toilet_accessible:
+        quote: 'Toalety dostosowane dla osób poruszających się na wózku znajdują się: w Koszarach Schronowych, gdzie
+          jest punkt informacyjny'
+        url: https://hevelianum.pl/informacje-o-dostepnosci-w-hevelianum/
+      parking_disabled:
+        quote: 3 miejsca parkingowe dla osób z niepełnosprawnościami znajdują się na dolnym parkingu przy ul. Gradowej
+          3.
+        url: https://hevelianum.pl/informacje-o-dostepnosci-w-hevelianum/
+    notes: 'Źródło zastrzega: ''W budynkach występują bariery architektoniczne niemożliwe do usunięcia przez wzgląd
+      na historyczny charakter obiektów.'' – step_free=true dotyczy wymienionych wystaw. PJM: tylko nagrania opisów
+      wystaw w PJM (brak tłumacza na żądanie) – null. Pętla – brak wzmianki. Strona podaje też adres w formie ''ul.
+      Góra Gradowa 6''. Hevelianum ma też filię Dom Zdrojowy w Brzeźnie (winda, 2 miejsca OzN) – nie ujęta.'
+  sources:
+  - name: adres
+    url: https://hevelianum.pl/informacje-o-dostepnosci-w-hevelianum/
+  - name: deklaracja dostępności
+    url: https://hevelianum.pl/informacje-o-dostepnosci-w-hevelianum/
+- id: hala-targowa
+  name: Hala Targowa w Gdańsku
+  type: hala_targowa
+  address: Plac Dominikański 1, Gdańsk
+  match:
+  - hala targowa
+  - plac dominikanski 1
+  - pl. dominikanski 1
+  indoor: null
+  opening_hours: null
+  accessibility: null
+  sources:
+  - name: adres
+    url: https://zabytek.pl/pl/obiekty/gdansk-hala-targowa
+  notes: Obiekt prywatny – brak deklaracji dostępności. halatargowa.pl renderuje się JS (pusta treść). Wg wyszukiwania
+    hala po rewitalizacji jako food hall 'Hala Targowa Enjoy' (nie zweryfikowano na stronie oficjalnej). Godzin
+    nie potwierdzono.
+- id: stary-manez
+  name: Stary Maneż (Garnizon Kultury)
+  type: klub
+  address: ul. J. Słowackiego 23, 80-257 Gdańsk-Wrzeszcz
+  match:
+  - stary manez
+  - slowackiego 23
+  - garnizon kultury
+  indoor: true
+  opening_hours: null
+  accessibility: null
+  sources:
+  - name: adres
+    url: https://starymanez.pl/kontakt
+  notes: 'Obiekt prywatny (Grupa Hossa S.A.) – brak deklaracji dostępności; strona kontaktowa nie zawiera informacji
+    o dostępności. Parking: podziemne parkingi ogólnodostępne Garnizonu (https://starymanez.pl/parking) – brak info
+    o miejscach dla OzN. type=klub (sala koncertowa) – brak lepszej kategorii.'
+- id: dom-technika-not
+  name: Scena Teatralna NOT (Dom Technika NOT)
+  type: teatr
+  address: ul. Rajska 6, 80-850 Gdańsk
+  match:
+  - scena teatralna not
+  - dom technika
+  - dom technika not
+  - rajska 6
+  indoor: true
+  opening_hours: null
+  accessibility: null
+  sources:
+  - name: adres
+    url: https://mticket.pl/en/gdansk/concert/scena-teatralna-not-1832.html
+  notes: 'Adres tylko z serwisu biletowego (mticket) – oficjalnej strony nie znaleziono (not.gda.pl, domtechnika.pl
+    nie rozwiązują się w DNS). Właściciel: organizacja stowarzyszeniowa NOT – nie podmiot publiczny w rozumieniu
+    ustawy (public_institution=false, niepewne). Brak danych o dostępności.'
+- id: ug-biblioteka
+  name: Biblioteka Uniwersytetu Gdańskiego (Biblioteka Główna UG)
+  type: biblioteka
+  address: ul. Wita Stwosza 53, 80-308 Gdańsk
+  match:
+  - biblioteka uniwersytetu gdanskiego
+  - biblioteka ug
+  - biblioteka glowna ug
+  - wita stwosza 53
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: true
+    elevator: true
+    toilet_accessible: true
+    induction_loop: true
+    sign_language: true
+    parking_disabled: true
+    source_url: https://bg.ug.edu.pl/informator/deklaracja-dostepnosci
+    evidence:
+      step_free:
+        quote: Wejście dostępne dla osób poruszających się na wózkach, wyposażone w automatycznie rozsuwane drzwi.
+        url: https://bg.ug.edu.pl/informator/deklaracja-dostepnosci
+      elevator:
+        quote: W budynku znajdują się windy z informacją głosową.
+        url: https://bg.ug.edu.pl/informator/deklaracja-dostepnosci
+      toilet_accessible:
+        quote: W budynku na każdej kondygnacji znajdują się toalety przystosowane do potrzeb osób z niepełnosprawnościami.
+        url: https://bg.ug.edu.pl/informator/deklaracja-dostepnosci
+      induction_loop:
+        quote: W budynku znajdują się pętle indukcyjne 2 stacjonarne (portiernia, wypożyczalnia) + CWP – 1 przenośna.
+        url: https://bg.ug.edu.pl/informator/deklaracja-dostepnosci
+      sign_language:
+        quote: Tłumacz polskiego języka migowego jest dostępny online w godz. 8-16 pod linkiem https://tlumacz.migam.org/uniwersytet_gdanski
+          tłumaczenie jest realizowane zdalnie za pomocą wideorozmowy.
+        url: https://bg.ug.edu.pl/informator/deklaracja-dostepnosci
+      parking_disabled:
+        quote: W pobliżu wejścia do budynku znajduje się 5 wyznaczonych miejsc parkingowych dla osób z niepełnosprawnościami.
+        url: https://bg.ug.edu.pl/informator/deklaracja-dostepnosci
+    notes: 'PJM: zdalnie (wideorozmowa, migam.org) w godz. 8–16. Dojazd do miejsc OzN przez bramę nr 5.'
+  sources:
+  - name: adres
+    url: https://bg.ug.edu.pl/informator/deklaracja-dostepnosci
+  - name: deklaracja dostępności
+    url: https://bg.ug.edu.pl/informator/deklaracja-dostepnosci
+- id: ug-muzeum
+  name: Muzeum Uniwersytetu Gdańskiego
+  type: muzeum
+  address: ul. Bielańska 5, Gdańsk
+  match:
+  - muzeum uniwersytetu gdanskiego
+  - muzeum ug
+  - bielanska 5
+  indoor: true
+  opening_hours: 'muzeum: poniedziałek–piątek 10:00–18:00 (biuro pon–pt 8:00–16:00)'
+  accessibility: null
+  sources:
+  - name: adres
+    url: https://muzeum.ug.edu.pl/kontakt/
+  notes: Deklaracja dostępności ug.edu.pl (https://ug.edu.pl/strona/102745/deklaracja_dostepnosci_-_ugedupl) opisuje
+    tylko budynek Rektoratu (ul. prof. Marii Janion 7) i Wydział Biologii (Wita Stwosza 59) – budynku Bielańska
+    5 nie opisuje. Strona muzeum nie ma informacji o dostępności.
+- id: miejska-hala-sportowa
+  name: Miejska Hala Sportowa (Gdański Ośrodek Sportu)
+  type: hala_sportowa
+  address: ul. Kołobrzeska 61, 80-397 Gdańsk
+  match:
+  - miejska hala sportowa
+  - kolobrzeska 61
+  - hala sportowa kolobrzeska
+  indoor: true
+  opening_hours: null
+  accessibility: null
+  sources:
+  - name: adres
+    url: https://sportgdansk.pl/obiekty/miejska-hala-sportowa/
+  notes: 'Link ''Deklaracja dostępności'' w stopce sportgdansk.pl (https://sportgdansk.pl/?page_id=53319) zwraca
+    404; strona obiektu nie zawiera informacji o dostępności. Operator: Gdański Ośrodek Sportu, ul. Traugutta 29.'
+- id: plywalnia-chelm
+  name: Pływalnia Chełm (Gdański Ośrodek Sportu)
+  type: plywalnia
+  address: ul. Chałubińskiego 13, Gdańsk
+  match:
+  - plywalnia chelm
+  - chalubinskiego 13
+  - basen chelm
+  indoor: true
+  opening_hours: null
+  accessibility: null
+  sources:
+  - name: adres
+    url: https://sportgdansk.pl/obiekty/plywalnia-chelm-ul-chalubinskiego-13/
+  notes: Deklaracja GOS niedostępna (404); strona projektu 'Dostępne gdańskie pływalnie' (https://sportgdansk.pl/nasze-projekty/dostepne-gdanskie-plywalnie/)
+    nie zawiera konkretów dla Chełmu.
+- id: polsat-plus-arena-gdansk
+  name: Polsat Plus Arena Gdańsk (stadion)
+  type: stadion
+  address: ul. Pokoleń Lechii Gdańsk 1, 80-560 Gdańsk
+  match:
+  - polsat plus arena
+  - stadion gdansk
+  - pokolen lechii gdansk 1
+  indoor: null
+  opening_hours: null
+  accessibility:
+    step_free: true
+    elevator: true
+    toilet_accessible: true
+    induction_loop: null
+    sign_language: null
+    parking_disabled: true
+    source_url: https://polsatplusarenagdansk.pl/dostepnosc/
+    evidence:
+      step_free:
+        quote: Wejście odbywa się przez specjalnie przygotowane windy prowadzące bezpośrednio na trybunę z platformami.
+        url: https://polsatplusarenagdansk.pl/dostepnosc/
+      elevator:
+        quote: Obiekt posiada przystosowane windy, dzięki którym wydarzenia z udziałem gości niepełnosprawnych mogą
+          odbywać się na różnych poziomach, dodatkowo na promenadę stadionu prowadzą 2 rampy.
+        url: https://polsatplusarenagdansk.pl/dostepnosc/
+      toilet_accessible:
+        quote: Polsat Plus Arena Gdańsk posiada w pełni przystosowane toalety dla osób niepełnosprawnych w różnych
+          strefach
+        url: https://polsatplusarenagdansk.pl/dostepnosc/
+      parking_disabled:
+        quote: Osoby niepełnosprawne uprawnione są do bezpłatnego korzystania z miejsc postojowych na parkingach
+          P4 (wjazd od strony ul. Żaglowej) oraz parkingu P5 (wjazd od strony ul. Marynarki Polskiej).
+        url: https://polsatplusarenagdansk.pl/dostepnosc/
+    notes: 'Miejsca dla wózków: 50 podestów na meczach, 20 na koncertach. public_institution=true, bo serwis publikuje
+      deklarację dostępności (formy prawnej operatora nie weryfikowano). parking_disabled: bezpłatne parkowanie
+      dla OzN na P4/P5 (liczby wyznaczonych miejsc nie podano).'
+  sources:
+  - name: adres
+    url: https://polsatplusarenagdansk.pl/dostepnosc/
+  - name: deklaracja dostępności
+    url: https://polsatplusarenagdansk.pl/dostepnosc/
+- id: ergo-arena
+  name: ERGO ARENA (Hala Gdańsk-Sopot)
+  type: hala_sportowa
+  address: Plac Dwóch Miast 1, 80-344 Gdańsk
+  match:
+  - ergo arena
+  - hala gdansk-sopot
+  - plac dwoch miast 1
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: null
+    elevator: null
+    toilet_accessible: true
+    induction_loop: true
+    sign_language: null
+    parking_disabled: true
+    source_url: https://ergoarena.pl/deklaracja-dostepnosci/
+    evidence:
+      toilet_accessible:
+        quote: Łącznie w obiekcie znajduje się 16 toalet przystosowanych do potrzeb osób niepełnosprawnych.
+        url: https://ergoarena.pl/deklaracja-dostepnosci/
+      induction_loop:
+        quote: Odbiornik może być wypożyczony ze słuchawkami nagłownymi, pętlą indukcyjną przeznaczoną do użytku
+          z aparatami słuchowymi
+        url: https://ergoarena.pl/deklaracja-dostepnosci/
+      parking_disabled:
+        quote: Osoby niepełnosprawne uprawnione są do bezpłatnego korzystania z parkingu ERGO ARENY.
+        url: https://ergoarena.pl/deklaracja-dostepnosci/
+    notes: 'step_free oparte na wzmiance o ''wejściach do hali dedykowanych gościom niepełnosprawnym'' i podestach
+      dla wózków na K3 (8–16 miejsc). Pętla indukcyjna: przenośne odbiorniki z pętlą naszyjną wypożyczane ''na wybranych
+      imprezach muzycznych''. Winda nie jest wymieniona w deklaracji. Podmiot publikuje ''Raport o stanie zapewnienia
+      dostępności podmiotu publicznego''. Pominięte przy przeglądzie: step_free: cytat dotyczy toalet przy wejściach,
+      nie samego wejścia.'
+  sources:
+  - name: adres
+    url: https://ergoarena.pl/deklaracja-dostepnosci/
+  - name: deklaracja dostępności
+    url: https://ergoarena.pl/deklaracja-dostepnosci/
+- id: ikm-kunszt-wodny
+  name: Instytut Kultury Miejskiej – Kunszt Wodny
+  type: dom_kultury
+  address: Targ Rakowy 11, 80-806 Gdańsk
+  match:
+  - instytut kultury miejskiej
+  - kunszt wodny
+  - ikm
+  - targ rakowy 11
+  indoor: true
+  opening_hours: 'Punkt Informacji Kulturalnej: pon.–sb. 10.00–20.00, nd. 10.00–16.00 (wg opisu architektonicznego;
+    strona ikm.gda.pl/dostepnosc podaje nd. 10.00–20.00 – rozbieżność); Makieta Gdańska: pon.–sb. 10.00–18.00, nd.
+    10.00–16.00'
+  accessibility:
+    step_free: true
+    elevator: true
+    toilet_accessible: true
+    induction_loop: true
+    sign_language: true
+    parking_disabled: true
+    source_url: https://ikm.gda.pl/dostepnosc/
+    evidence:
+      step_free:
+        quote: Wejście jest na poziomie gruntu. Nie ma przeszkód, by wjechać na wózku.
+        url: https://deklaracja-dostepnosci.info/lokalizacja/onlojwlnmxkz6hq0?dd=1erd81zdi3qj37rznyghocznyrmaekel
+      elevator:
+        quote: Możesz skorzystać z windy.
+        url: https://deklaracja-dostepnosci.info/lokalizacja/onlojwlnmxkz6hq0?dd=1erd81zdi3qj37rznyghocznyrmaekel
+      toilet_accessible:
+        quote: W budynku znajdują się dwie dostępne toalety. Pierwsza jest na parterze, za schodami i szatnią, po
+          prawej stronie. Druga jest na pierwszym piętrze.
+        url: https://deklaracja-dostepnosci.info/lokalizacja/onlojwlnmxkz6hq0?dd=1erd81zdi3qj37rznyghocznyrmaekel
+      induction_loop:
+        quote: W pomieszczeniu znajduje się pętla indukcyjna. W przypadku rozłożonej trybuny zapewniamy pełne działanie
+          pętli do trzeciego rzędu.
+        url: https://deklaracja-dostepnosci.info/lokalizacja/onlojwlnmxkz6hq0?dd=1erd81zdi3qj37rznyghocznyrmaekel
+      sign_language:
+        quote: 'Istnieje możliwość połączenia się online z Tłumaczem PJM (od poniedziałku do niedzieli w godzinach:
+          10.00-20.00).'
+        url: https://deklaracja-dostepnosci.info/lokalizacja/onlojwlnmxkz6hq0?dd=1erd81zdi3qj37rznyghocznyrmaekel
+      parking_disabled:
+        quote: Najbliższy parking miejski, płatny znajduje się przed budynkiem Wojewódzkiej i Miejskiej Biblioteki
+          Publicznej - Biblioteka Główna (ok. 50 m od wejścia głównego do budynku IKM). Są tam wyznaczone trzy miejsca
+          parkingowe dla OzN.
+        url: https://deklaracja-dostepnosci.info/lokalizacja/onlojwlnmxkz6hq0?dd=1erd81zdi3qj37rznyghocznyrmaekel
+    notes: 'Venue pod adresem ''Targ Rakowy 11'' zidentyfikowany jako siedziba IKM (Kunszt Wodny). Sala audytoryjna:
+      ''Żeby wejść na widownię trzeba pokonać stopnie'' – miejsca dla wózków z przodu sali, przed trybuną. Wejście
+      od księgarni Nurty: schody lub podnośnik obsługiwany przez ochronę. IKM nie ma własnego parkingu.'
+  sources:
+  - name: adres
+    url: https://ikm.gda.pl/dostepnosc/
+  - name: deklaracja dostępności
+    url: https://ikm.gda.pl/dostepnosc/
+- id: dluga-35-miasto-literatury
+  name: Gdańsk Miasto Literatury – Długa 35 (Lwi Zamek)
+  type: dom_kultury
+  address: ul. Długa 35, Gdańsk
+  match:
+  - dluga 35
+  - miasto literatury
+  - gdansk miasto literatury
+  - lwi zamek
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: true
+    elevator: false
+    toilet_accessible: false
+    induction_loop: false
+    sign_language: false
+    parking_disabled: false
+    source_url: https://ggm.gda.pl/pl/deklaracja-dostepnosci/
+    evidence:
+      step_free:
+        quote: Wejście do budynku możliwe jest również od strony podwórka, gdzie znajduje się pojedynczy stopień
+          i podjazd. Wejście dostępne po wezwaniu pracownika księgarni za pomocą domofonu (numer 1).
+        url: https://ggm.gda.pl/pl/deklaracja-dostepnosci/
+      elevator:
+        quote: Na pierwszym piętrze znajduje się sala wykładowa, do której prowadzą strome schody bez windy ani
+          platformy przyschodowej.
+        url: https://ggm.gda.pl/pl/deklaracja-dostepnosci/
+      toilet_accessible:
+        quote: W budynku brakuje toalety dostosowanej do potrzeb osób z niepełnosprawnością ruchową.
+        url: https://ggm.gda.pl/pl/deklaracja-dostepnosci/
+      induction_loop:
+        quote: W oddziałach Gdańskiej Galerii Miejskiej niedostępne są pętle indukcyjne oraz nie ma możliwości skorzystania
+          z usług tłumacza polskiego jeżyka migowego (PJM).
+        url: https://ggm.gda.pl/pl/deklaracja-dostepnosci/
+      sign_language:
+        quote: W oddziałach Gdańskiej Galerii Miejskiej niedostępne są pętle indukcyjne oraz nie ma możliwości skorzystania
+          z usług tłumacza polskiego jeżyka migowego (PJM).
+        url: https://ggm.gda.pl/pl/deklaracja-dostepnosci/
+      parking_disabled:
+        quote: Brak wyznaczonych miejsc parkingowych dla osób z niepełnosprawnościami bezpośrednio przy budynku.
+        url: https://ggm.gda.pl/pl/deklaracja-dostepnosci/
+    notes: 'Venue pod ''Długa 35'' to przestrzeń Gdańsk Miasto Literatury, opisana w deklaracji Gdańskiej Galerii
+      Miejskiej. Główne wejście od ul. Długiej – ''dwa stopnie, brak pochylni''; step_free=true tylko dla wejścia
+      od podwórka (z asystą, parter/księgarnia) – sala wykładowa na I piętrze NIEDOSTĘPNA dla wózków. induction_loop/sign_language:
+      zdanie dotyczy ''oddziałów GGM'' – przyjęto, że obejmuje Długą 35 (opisaną w tej samej deklaracji).'
+  sources:
+  - name: adres
+    url: https://ggm.gda.pl/pl/deklaracja-dostepnosci/
+  - name: deklaracja dostępności
+    url: https://ggm.gda.pl/pl/deklaracja-dostepnosci/
+- id: oliwski-ratusz-kultury
+  name: Oliwski Ratusz Kultury
+  type: dom_kultury
+  address: ul. Opata Jacka Rybińskiego 25, Gdańsk-Oliwa
+  match:
+  - oliwski ratusz kultury
+  - ratusz oliwa
+  - opata jacka rybinskiego 25
+  - rybinskiego 25
+  indoor: true
+  opening_hours: null
+  accessibility: null
+  sources:
+  - name: adres
+    url: https://www.ebilet.pl/miejsce/oliwski-ratusz-kultury
+  notes: Adres potwierdzony tylko serwisem biletowym (ebilet) i In Your Pocket; oficjalnej strony nie odczytano
+    (ratuszoliwa.pl nie rozwiązuje się w DNS). Operator i status publiczny nieustalone; brak deklaracji dostępności.
+- id: kino-kameralne-cafe
+  name: Kino Kameralne Cafe
+  type: kino
+  address: ul. Lektykarska 4, 80-831 Gdańsk
+  match:
+  - kino kameralne cafe
+  - kino kameralne
+  - lektykarska 4
+  indoor: true
+  opening_hours: null
+  accessibility: null
+  sources:
+  - name: adres
+    url: https://www.kinokameralnecafe.pl/
+  notes: 'Prywatne (BAIS Gładkowski Piotr) – brak deklaracji dostępności. Strona ''Kino Dostępne'' dotyczy tylko
+    audiodeskrypcji/napisów przez aplikację Kino Dostępne (wybrane tytuły), nie dostępności architektonicznej. In
+    Your Pocket opisuje kino jako mieszczące się w piwnicach przy ul. Długiej – niezweryfikowane. Strona Kino Dostępne:
+    https://www.kinokameralnecafe.pl/kino-dostepne/'
+- id: teatr-w-oknie
+  name: Teatr w Oknie
+  type: teatr
+  address: ul. Długa 50/51, 80-831 Gdańsk
+  match:
+  - teatr w oknie
+  - dluga 50/51
+  - dluga 50
+  indoor: null
+  opening_hours: null
+  accessibility: null
+  sources:
+  - name: adres
+    url: https://teatrwoknie.pl/
+  notes: Prowadzony przez Fundację Theatrum Gedanense (wg trojmiasto.pl) – podmiot niepubliczny, brak deklaracji
+    dostępności.
+- id: klub-b90
+  name: Klub B90
+  type: klub
+  address: ul. Elektryków 4, 80-863 Gdańsk (teren dawnej Stoczni Gdańskiej)
+  match:
+  - b90
+  - klub b90
+  - elektrykow 4
+  indoor: true
+  opening_hours: null
+  accessibility: null
+  sources:
+  - name: adres
+    url: https://www.b90.pl/
+  notes: Prywatny klub – brak deklaracji. Część serwisów biletowych (ebilet) podaje 'Doki 1' – oficjalna strona
+    podaje 'Elektryków 4, 80-863 Gdańsk'.
+- id: wimbp-biblioteka-glowna
+  name: Wojewódzka i Miejska Biblioteka Publiczna w Gdańsku – Biblioteka Główna
+  type: biblioteka
+  address: Targ Rakowy 5/6, 80-806 Gdańsk
+  match:
+  - biblioteka glowna wimbp
+  - wojewodzka i miejska biblioteka publiczna
+  - wimbp gdansk
+  - targ rakowy 5/6
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: null
+    elevator: true
+    toilet_accessible: null
+    induction_loop: true
+    sign_language: true
+    parking_disabled: true
+    source_url: https://wbpg.org.pl/dostepnosc/
+    evidence:
+      elevator:
+        quote: W budynku głównym Wojewódzkiej i Miejskiej Biblioteki Publicznej w Gdańsku (przy ul. Targ Rakowy
+          5/6) została zamontowana winda.
+        url: https://wbpg.org.pl/dostepnosc/
+      induction_loop:
+        quote: od grudnia 2022 w Bibliotece Głównej oraz Bibliotece Manhattan mamy zainstalowane pętle indu[kcyjne]
+        url: https://wbpg.org.pl/dostepnosc/
+      sign_language:
+        quote: Od dziś każda osoba głucha, która przyjdzie do Filii Biblioteki będzie mogła połączyć się z tłumaczem
+          języka mig[owego]
+        url: https://wbpg.org.pl/dostepnosc/
+      parking_disabled:
+        quote: Najbliższy parking miejski, płatny znajduje się przed budynkiem Wojewódzkiej i Miejskiej Biblioteki
+          Publicznej - Biblioteka Główna (ok. 50 m od wejścia głównego do budynku IKM). Są tam wyznaczone trzy miejsca
+          parkingowe dla OzN.
+        url: https://deklaracja-dostepnosci.info/lokalizacja/onlojwlnmxkz6hq0?dd=1erd81zdi3qj37rznyghocznyrmaekel
+    notes: 'Deklaracja wbpg.org.pl/deklaracja-dostepnosci/ linkuje ''Opis dostępności architektonicznej'' do niedziałającego
+      adresu podglądu (?page_id=23623&preview=true) – opisów filii nie udało się odczytać. Fakty wzięte z zajawek
+      aktualności na wbpg.org.pl/dostepnosc/ (tekst ucięty w źródle – stąd ''[...]'' w cytatach). step_free oparte
+      na deklarowanym celu podnośnika – rozważ null, jeśli wymagasz opisu wejścia. Tłumacz PJM: online (migam) –
+      dotyczy filii WiMBP. Parking OzN potwierdzony w opisie dostępności IKM (sąsiedni budynek). Pominięte przy
+      przeglądzie: step_free: źródłem była zajawka aktualności, nie deklaracja.'
+  sources:
+  - name: adres
+    url: https://wbpg.org.pl/filia/biblioteka-glowna/
+  - name: deklaracja dostępności
+    url: https://wbpg.org.pl/dostepnosc/
+- id: wimbp-biblioteka-manhattan
+  name: WiMBP w Gdańsku – Biblioteka Manhattan
+  type: biblioteka
+  address: al. Grunwaldzka 82, 80-244 Gdańsk-Wrzeszcz
+  match:
+  - biblioteka manhattan
+  indoor: true
+  opening_hours: null
+  accessibility:
+    step_free: null
+    elevator: null
+    toilet_accessible: null
+    induction_loop: true
+    sign_language: true
+    parking_disabled: null
+    source_url: https://wbpg.org.pl/dostepnosc/
+    evidence:
+      induction_loop:
+        quote: od grudnia 2022 w Bibliotece Głównej oraz Bibliotece Manhattan mamy zainstalowane pętle indu[kcyjne]
+        url: https://wbpg.org.pl/dostepnosc/
+      sign_language:
+        quote: Od dziś każda osoba głucha, która przyjdzie do Filii Biblioteki będzie mogła połączyć się z tłumaczem
+          języka mig[owego]
+        url: https://wbpg.org.pl/dostepnosc/
+    notes: 'Opis architektoniczny filii niedostępny (zepsuty link w deklaracji). Inne filie: Biblioteka Oliwska,
+      ul. Opata J. Rybińskiego 9 – strona filii: ''Jest dostępna dla wszystkich, również osób z niepełnosprawnościami''
+      (zbyt ogólne, nie ujęto jako osobny wpis).'
+  sources:
+  - name: adres
+    url: https://wbpg.org.pl/filia/biblioteka-manhattan/
+  - name: deklaracja dostępności
+    url: https://wbpg.org.pl/dostepnosc/

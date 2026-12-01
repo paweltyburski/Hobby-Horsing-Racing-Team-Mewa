@@ -9,77 +9,16 @@ from __future__ import annotations
 from datetime import date, datetime, time, timedelta
 
 import pytest
-from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
+from fakes import DAY, FakeData, make_event
 from mewa import planner, transit, weather
 from mewa.app import create_app
 from mewa.auth import Viewer
 from mewa.config import Settings
-from mewa.contract import Event, Geo, Indoor, Price, SourceRef
 from mewa.organizer import OrganizerEventIn, to_ingest
+from mewa.users import UserStore
 from mewa.util import TZ
-
-DAY = date(2026, 12, 2)
-NOW = datetime(2026, 12, 1, 12, tzinfo=TZ)
-
-DISTRICTS = [
-    {"name": "Śródmieście", "lat": 54.3485, "lng": 18.6533},
-    {"name": "Wrzeszcz Górny", "lat": 54.3717, "lng": 18.6197},
-]
-
-
-def make_event(eid: str, title: str, hh: int, lat: float, lng: float, *, price=0.0, indoor=None,
-               visibility="public", end_h: int | None = None) -> Event:
-    start = datetime.combine(DAY, time(hh, 0), tzinfo=TZ)
-    return Event(
-        id=f"test:{eid}", title=title, start_date=DAY, start=start,
-        end=datetime.combine(DAY, time(end_h, 0), tzinfo=TZ) if end_h else None, all_day=False,
-        venue_name="Miejsce", address="ul. Testowa 1", geo=Geo(lat=lat, lng=lng, origin="source"),
-        district="Śródmieście",
-        price=Price(kind="free", min=0, max=0) if price == 0 else Price(kind="paid", min=price, max=price),
-        category="muzyka", category_origin="source",
-        indoor=Indoor(value=indoor, origin="source" if indoor is not None else None),
-        visibility=visibility,
-        sources=[SourceRef(name="test", display_name="Test", url=f"https://example.test/{eid}", fetched_at=NOW)],
-    )
-
-
-class FakeData:
-    """Atrapa `DataService`: te same metody, dane w pamięci."""
-
-    def __init__(self, events: list[Event]):
-        self.events = events
-        self.ingested: list[dict] = []
-
-    def events_for_day(self, day, visibility):
-        return [e for e in self.events if e.start_date == day and e.visibility in visibility]
-
-    def get(self, path, params=None):
-        params = list(params.items()) if isinstance(params, dict) else list(params or [])
-        if path == "/events":
-            vis = [v for k, v in params if k == "visibility"] or ["public"]
-            items = [e.model_dump(mode="json") for e in self.events if e.visibility in vis]
-            return {"count": len(items), "items": items}
-        if path == "/health":
-            return {"status": "ok"}
-        raise HTTPException(404, path)
-
-    def districts(self):
-        return DISTRICTS
-
-    def locate(self, lat, lng):
-        return None if lat > 54.42 else "Śródmieście"  # na północ od Oliwy: Sopot
-
-    def ingest(self, payload):
-        if self.locate(payload["lat"], payload["lng"]) is None:
-            raise HTTPException(400, "Miejsce poza Gdańskiem")
-        self.ingested.append(payload)
-        return make_event("org", payload["title"], 20, payload["lat"], payload["lng"],
-                          visibility=payload["visibility"]).model_copy(update={"added_by": "organizator"})
-
-    def close(self):
-        pass
 
 
 @pytest.fixture
@@ -96,10 +35,10 @@ def fake():
 def client(fake, monkeypatch):
     # bez sieci: pogoda bez deszczu, dojazd szacunkiem
     monkeypatch.setattr(weather, "fetch_forecast", lambda day: (_ for _ in ()).throw(ValueError("offline")))
-    monkeypatch.setattr(transit, "route", lambda a, b, c, d, arrive_by: transit.estimate(
+    monkeypatch.setattr(transit, "route", lambda a, b, c, d, arrive_by, max_transfers=2: transit.estimate(
         a, b, c, d, arrive_by - timedelta(minutes=transit.estimate_minutes(a, b, c, d)[1])))
     settings = Settings(data_service_url="http://data.invalid", ingest_key="k")
-    with TestClient(create_app(settings, data=fake)) as c:
+    with TestClient(create_app(settings, data=fake, users=UserStore(":memory:"))) as c:
         yield c
 
 

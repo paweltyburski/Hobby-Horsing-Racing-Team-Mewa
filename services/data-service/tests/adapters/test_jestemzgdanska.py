@@ -98,8 +98,9 @@ def test_flags_become_source_facts(stored):
 def test_missing_flag_is_not_false(stored):
     _, events = stored
     jucho = events["Jucho"]
-    assert jucho.indoor.value is None  # nie ma flagi „pod dachem" ≠ na zewnątrz
-    assert jucho.accessibility is None
+    # nie ma flagi „pod dachem” w źródle ≠ na zewnątrz; „pod dachem” daje tu dopiero tabela miejsc (Stary Maneż)
+    assert jucho.indoor.value is not False and jucho.indoor.origin != "source"
+    assert jucho.accessibility is None  # Stary Maneż nie ma deklaracji dostępności
 
 
 def test_failed_detail_still_emits_card(stored):
