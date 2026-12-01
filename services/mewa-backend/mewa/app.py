@@ -16,7 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import Settings  # najpierw: wczytuje .env, zanim inne moduły czytają zmienne
 
-from . import auth, landmarks, organizer, planner, tools, weather  # noqa: E402
+from . import accounts, auth, landmarks, organizer, planner, tools, weather  # noqa: E402
 from .auth import Viewer, get_viewer  # noqa: E402
 from .contract import Event, EventList
 from .datasource import DataService, get_data
@@ -56,7 +56,7 @@ def create_app(settings: Settings | None = None, data: DataService | None = None
     app.state.data = data or DataService(settings.data_service_url, settings.ingest_key)
     app.state.users = users or UserStore.default()
 
-    for r in (auth.router, organizer.router, weather.router, landmarks.router, planner.router, tools.router):
+    for r in (auth.router, accounts.router, organizer.router, weather.router, landmarks.router, planner.router, tools.router):
         app.include_router(r)
 
     @app.get("/health")
