@@ -1,6 +1,7 @@
 # data-service
 
 Serwis danych „Gdańsk na dziś”. Pobiera wydarzenia i miejsca z prawdziwych źródeł, sprowadza je do wspólnego formatu i udostępnia przez REST.
+Nie wie nic o użytkownikach: korzysta z niego Mewa API (`services/mewa-backend`), a frontend rozmawia tylko z Mewą. Najprościej uruchomić oba serwisy razem: `./scripts/dev.sh` w głównym katalogu.
 Architektura: [`docs/ARCHITECTURE.md`](../../docs/ARCHITECTURE.md). Model danych: [`docs/DATA_MODEL.md`](../../docs/DATA_MODEL.md). Źródła: [`docs/SOURCES.md`](../../docs/SOURCES.md).
 
 ## Uruchomienie
@@ -16,7 +17,7 @@ cp .env.example .env
 python -m data_service run          # pobierz wszystkie źródła
 python -m data_service run ug       # albo jedno
 python -m data_service sources      # stan źródeł
-python -m data_service serve        # API na http://127.0.0.1:8000  (dokumentacja: /docs)
+python -m data_service serve        # API na http://127.0.0.1:8001  (dokumentacja: /docs)
 pytest                              # testy (bez sieci, na fixtures)
 ```
 
@@ -26,8 +27,11 @@ Z `SCHEDULER_ENABLED=true` serwer sam odświeża źródła w tle (co `refresh_ev
 
 | Endpoint | Opis |
 |---|---|
-| `GET /events` | `date` (domyślnie dziś) albo `from`/`to`; `category` (wiele), `source`, `free`, `max_price`, `include_unknown_price`, `indoor`, `q`, `lat`+`lng`, `radius_km`, `sort=start\|distance`, `limit`, `offset` |
-| `GET /events/{id}` | szczegóły wydarzenia |
+| `GET /events` | `date` (domyślnie dziś) albo `from`/`to`; `category` (wiele), `source`, `free`, `max_price`, `include_unknown_price`, `indoor`, `q`, `lat`+`lng`, `radius_km`, `sort=start\|distance`, `limit`, `offset`, `visibility` (wiele; domyślnie tylko `public`) |
+| `GET /events/{id}` | szczegóły wydarzenia (też z `visibility`) |
+| `GET /districts` | dzielnice Gdańska z punktem środkowym |
+| `GET /districts/locate?lat=&lng=` | dzielnica dla punktu (`null` = poza Gdańskiem) |
+| `POST /ingest/events` | dosłanie wydarzenia przez inny serwis (nagłówek `X-Ingest-Key` = `INGEST_KEY`); przechodzi ten sam pipeline co dane z adapterów |
 | `GET /venues` | `type`, `indoor`, `lat`+`lng`, `radius_km` |
 | `GET /venues/{id}` | |
 | `GET /categories` | słownik kategorii (PL/EN/UK) |

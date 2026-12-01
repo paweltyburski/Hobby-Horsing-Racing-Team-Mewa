@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Demo w sieci Wi-Fi: backend dostępny dla telefonów w tej samej sieci.
-#   ./scripts/start-lan.sh            backend (port 8000)
+# Demo w sieci Wi-Fi: Mewa API dostępne dla telefonów w tej samej sieci.
+# Serwis danych startuje obok, ale tylko lokalnie (127.0.0.1:8001) – telefony rozmawiają wyłącznie z Mewą.
+#   ./scripts/start-lan.sh            backend (Mewa na porcie 8000 + serwis danych)
 #   ./scripts/start-lan.sh --web      backend + wersja webowa (port 5173) do otwarcia w przeglądarce telefonu
 set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+source "$(dirname "$0")/_services.sh"
 IP="$("$ROOT/scripts/lan_ip.sh")"
-PY="$ROOT/services/data-service/.venv/bin/python"
-[ -x "$PY" ] || { echo "Najpierw zainstaluj backend (README, sekcja Jak uruchomić)."; exit 1; }
+
+start_data_service
 
 echo ""
 echo "  Adres serwera Mewy dla telefonów:  http://$IP:8000"
@@ -19,5 +20,5 @@ if [ "${1:-}" = "--web" ]; then
   (cd "$ROOT/frontend" && VITE_API_URL="http://$IP:8000" npx vite --host 0.0.0.0 --port 5173) &
 fi
 
-cd "$ROOT/services/data-service"
-exec "$PY" -m uvicorn data_service.api:app --host 0.0.0.0 --port 8000
+cd "$MEWA_DIR"
+"$MEWA_PY" -m mewa --host 0.0.0.0 --port 8000

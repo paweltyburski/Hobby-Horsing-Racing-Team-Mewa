@@ -26,6 +26,7 @@ class Settings:
     days_ahead: int
     geocoder: str  # "none" | "nominatim"
     scheduler_enabled: bool
+    ingest_key: str = "dev-ingest-key"
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -38,4 +39,5 @@ class Settings:
             days_ahead=int(os.getenv("DAYS_AHEAD") or 14),
             geocoder=(os.getenv("GEOCODER") or "none").strip().lower(),
             scheduler_enabled=_bool(os.getenv("SCHEDULER_ENABLED"), False),
+            ingest_key=os.getenv("INGEST_KEY") or "dev-ingest-key",
         )

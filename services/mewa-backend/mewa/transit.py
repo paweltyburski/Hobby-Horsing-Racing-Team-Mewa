@@ -11,8 +11,7 @@ from datetime import datetime, timedelta
 
 import httpx
 
-from ..geo import haversine_km
-from ..timeutil import TZ
+from .util import TZ, haversine_km
 
 URL = "https://api.transitous.org/api/v1/plan"
 WALK_KMH = 4.5

@@ -17,7 +17,7 @@ Mewa odpowiada na pytanie „Mam trochę wolnego czasu. Co ciekawego mogę dziś
 
 | Wymaganie | Jak |
 |---|---|
-| B1: dane z wielu źródeł | Jestem z Gdańska, Nadbałtyckie Centrum Kultury, Uniwersytet Gdański: wspólny format, deduplikacja między źródłami, odświeżanie w tle |
+| B1: dane z wielu źródeł | 5 źródeł: Jestem z Gdańska, Gdański Archipelag Kultury, Nadbałtyckie Centrum Kultury, GOS „Aktywuj się w Gdańsku”, Uniwersytet Gdański: wspólny format, deduplikacja między źródłami, odświeżanie w tle |
 | B2: propozycje na dziś | „Ułóż mi dzień”: skąd ruszasz (dzielnica, lokalizacja albo punkt na mapie), godziny, budżet, zainteresowania |
 | B3: czytelna prezentacja | mapa z miniaturami i karta: kiedy, gdzie, ile kosztuje, jak daleko, link do źródła |
 | C1: plan całego dnia | kolejność bez nakładania, **dojazd komunikacją ZTM z prawdziwego rozkładu** (Transitous), przerwy, koszt biletów; zmiana poleceniem: „coś bliżej”, „bez wieczoru”, „taniej”, „pod dachem”, „więcej ruchu”, „wymień” |
@@ -43,6 +43,8 @@ Każde wydarzenie ma link do źródła. Pole, którego źródło nie podaje, ma 
 | [Jestem z Gdańska](https://jestemzgdanska.pl/pl/wydarzenia) | wydarzenia, godziny, adres, GPS, wstęp, obrazek, filtry (bezpłatne, pod dachem, dostępne, dla dzieci) | HTML (formularz strony) |
 | [Nadbałtyckie Centrum Kultury](https://nck.org.pl/pl/kalendarium) | wydarzenia, wstęp, udogodnienia (pętla, PJM), obrazek | Drupal JSON:API |
 | [Uniwersytet Gdański](https://ug.edu.pl/news/pl/events) | wydarzenia | Drupal JSON:API |
+| [Gdański Archipelag Kultury](https://gak.gda.pl/kalendarz-wydarzen/) | wydarzenia w domach kultury, wstęp, adres, dla kogo, dostępność | HTML (WordPress) |
+| [GOS „Aktywuj się w Gdańsku”](https://sportgdansk.pl/harmonogram-zajec-aktywuj-sie-w-gdansku-w-2026-roku/) | bezpłatne zajęcia ruchowe w dzielnicach | HTML (harmonogram) |
 | [Transitous](https://transitous.org/) (GTFS ZTM Gdańsk) | połączenia tramwajem i autobusem | API MOTIS |
 | [ZTM Gdańsk](https://ztm.gda.pl/bilety/bilety-jednorazowe,a,3019) | cena biletu 75 min: 6 zł, ulgowy 3 zł | ręcznie, z linkiem |
 | [Open-Meteo](https://open-meteo.com/) | prognoza godzinowa | API |
@@ -54,16 +56,27 @@ Szczegóły źródeł i modelu danych: [docs/SOURCES.md](docs/SOURCES.md), [docs
 
 Wymagania: Python 3.11+, Node 20+. Klucze: żadnych do samej aplikacji; agent ElevenLabs jest publiczny (id w `frontend/.env.example`).
 
-Backend (API na http://localhost:8000, dokumentacja: http://localhost:8000/docs):
+Backend to dwa serwisy: **serwis danych** (pobiera i czyści wydarzenia, port 8001) i **Mewa API** (plan dnia, konto, pogoda, organizatorzy; z nim rozmawia aplikacja, port 8000).
 
 ```bash
-cd services/data-service
-python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
-cp .env.example .env
+./scripts/setup.sh              # raz: środowiska Pythona obu serwisów + pierwsze pobranie wydarzeń
+./scripts/dev.sh                # oba serwisy; Mewa API: http://localhost:8000/docs
+./scripts/dev.sh --web          # to samo + frontend na http://localhost:5173
+```
+
+Ręcznie (każdy serwis w osobnym terminalu):
+
+```bash
+cd services/data-service && python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]" && cp .env.example .env
 python -m data_service run      # pobiera wydarzenia ze wszystkich źródeł
-python -m data_service serve    # API
-pytest                          # testy (bez sieci)
+python -m data_service serve    # serwis danych na http://127.0.0.1:8001
+
+cd services/mewa-backend && python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]" && cp .env.example .env
+python -m mewa                  # Mewa API na http://localhost:8000
+
+pytest                          # w każdym serwisie: testy bez sieci
 ```
 
 Frontend (http://localhost:5173):
@@ -80,7 +93,7 @@ npm run dev
 Telefon i komputer z backendem muszą być w tej samej sieci Wi-Fi.
 
 ```bash
-./scripts/start-lan.sh          # backend dla telefonów; wypisuje adres, np. http://192.168.1.20:8000
+./scripts/start-lan.sh          # oba serwisy; telefonom wystawia tylko Mewę i wypisuje adres, np. http://192.168.1.20:8000
 ./scripts/build-mobile.sh       # buduje aplikację z tym adresem i synchronizuje iOS i Android
 ```
 
@@ -96,8 +109,10 @@ Wydarzenie organizatora na demo: przycisk „＋ Dodaj wydarzenie”, klucz `dem
 ## Struktura
 
 ```
-services/data-service/   FastAPI + SQLite: adaptery źródeł, pipeline, API
-  data_service/mewa/     konto, organizatorzy, pogoda, plan dnia, dojazd, mapa
+services/data-service/   serwis danych (port 8001): adaptery źródeł, pipeline, SQLite, API wydarzeń
+services/mewa-backend/   Mewa API (port 8000): plan dnia, dojazd, pogoda, konto, organizatorzy, mapa;
+                         wydarzenia bierze wyłącznie z serwisu danych przez HTTP
+scripts/                 setup, uruchamianie (dev.sh, start-lan.sh), build aplikacji mobilnej
 frontend/                React + Vite + MapLibre; ios/ i android/ z Capacitora
 docs/                    architektura, model danych, źródła
 ```

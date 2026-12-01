@@ -1,7 +1,7 @@
 """CLI:
     python -m data_service run [źródło ...]   # pobierz (domyślnie wszystkie)
     python -m data_service sources            # lista źródeł i stan
-    python -m data_service serve [--port 8000]
+    python -m data_service serve [--port 8001]
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("sources", help="Pokaż źródła i ostatnie uruchomienia")
     p_serve = sub.add_parser("serve", help="Uruchom REST API")
     p_serve.add_argument("--host", default="127.0.0.1")
-    p_serve.add_argument("--port", type=int, default=8000)
+    p_serve.add_argument("--port", type=int, default=8001)
     p_serve.add_argument("--reload", action="store_true")
     args = parser.parse_args(argv)
 
