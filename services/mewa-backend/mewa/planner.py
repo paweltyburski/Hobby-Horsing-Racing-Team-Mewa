@@ -242,13 +242,14 @@ def _score(c: Cand, p: PlanIn, rain_hours: set[int], wait_min: float, travel_min
         s += 1
     if p.accessible_first and is_accessible(c.ev):
         s += 6
+    elif p.accessible_first and c.ev.accessible is False:
+        s -= 6  # źródło lub deklaracja miejsca mówi o barierach
     return s
 
 
 def is_accessible(ev: Event) -> bool:
-    """Potwierdzone ze źródła lub z tabeli miejsc: wejście bez barier albo ogólna deklaracja dostępności."""
-    a = ev.accessibility
-    return bool(a and (a.step_free or getattr(a, "declared_accessible", None)))
+    """Potwierdzone ze źródła lub z tabeli miejsc (reguła w kontrakcie: `Event.accessible`)."""
+    return ev.accessible is True
 
 
 def build_plan(data: DataService, p: PlanIn, viewer: Viewer, keep: list[str] | None = None) -> Plan:

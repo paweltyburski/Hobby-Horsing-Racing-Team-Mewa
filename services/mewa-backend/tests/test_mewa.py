@@ -134,3 +134,36 @@ def test_plan_b_offers_indoor_alternative():
                         datetime.combine(DAY, time(17, 30), tzinfo=TZ), False, 0.0, 1, 1.0)
     out = planner._plan_b([c_out, c_in], [c_out], {16})
     assert out and out[0].alternative.id == "test:y" and "deszcz" in out[0].reason
+
+
+# --- dostępność i pogoda tygodniowa -------------------------------------------------
+
+def test_accessible_field_passes_through_proxy(client, fake):
+    from mewa.contract import Accessibility
+    fake.events[0] = fake.events[0].model_copy(update={"accessibility": Accessibility(origin="source", step_free=True)})
+    items = {e["id"]: e for e in client.get("/events", params={"date": DAY.isoformat()}).json()["items"]}
+    assert items["test:a"]["accessible"] is True
+    assert items["test:b"]["accessible"] is None
+
+
+def test_week_of_weather_is_one_open_meteo_call(monkeypatch):
+    calls = []
+    today = date(2026, 12, 1)
+    times = [f"{(today + timedelta(days=d)).isoformat()}T{h:02d}:00" for d in range(16) for h in range(24)]
+
+    def fake_get(params):
+        calls.append(params)
+        return {
+            "hourly": {"time": times, "temperature_2m": [float(i % 24) for i in range(len(times))],
+                       "precipitation": [0.0] * len(times), "precipitation_probability": [0] * len(times)},
+            "daily": {"time": [(today + timedelta(days=d)).isoformat() for d in range(16)],
+                      "sunset": [f"{(today + timedelta(days=d)).isoformat()}T15:2{d % 10}" for d in range(16)]},
+        }
+
+    monkeypatch.setattr(weather, "_get", fake_get)
+    monkeypatch.setattr(weather, "today_local", lambda: today)
+    monkeypatch.setattr(weather, "_cache", {})
+    week = [weather.get_weather(today + timedelta(days=d)) for d in range(7)]
+    assert len(calls) == 1
+    assert [len(w.hours) for w in week] == [24] * 7
+    assert week[3].hours[10].temperature_c == 10.0 and week[3].sunset == "15:23"

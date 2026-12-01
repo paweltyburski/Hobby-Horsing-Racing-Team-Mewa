@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 import time as _time
 from datetime import date as Date, date
 from typing import Annotated
@@ -19,6 +20,7 @@ LAT, LNG = 54.352, 18.646  # Gdańsk, Śródmieście
 RAIN_MM = 0.3  # od tej wartości godzinę traktujemy jako deszczową
 SIM_HOURS = 3
 _cache: dict[str, tuple[float, dict]] = {}
+_lock = threading.Lock()  # równoległe /weather na zimnym cache: jedno pobranie, reszta czeka
 
 
 class Hour(BaseModel):
@@ -39,20 +41,54 @@ class Weather(BaseModel):
     simulated_rain_from: int | None = Field(None, description="Godzina początku symulowanego deszczu (demo)")
 
 
-def fetch_forecast(day: date) -> dict:
-    key = day.isoformat()
-    hit = _cache.get(key)
-    if hit and _time.time() - hit[0] < 1800:
-        return hit[1]
+HOURLY = "temperature_2m,precipitation,precipitation_probability"
+FORECAST_DAYS = 16  # tyle dni prognozy Open-Meteo daje jednym zapytaniem
+CACHE_S = 1800
+
+
+def _get(params: dict) -> dict:
     r = httpx.get(URL, params={
         "latitude": LAT, "longitude": LNG, "timezone": "Europe/Warsaw",
-        "hourly": "temperature_2m,precipitation,precipitation_probability",
-        "daily": "sunset", "start_date": key, "end_date": key,
+        "hourly": HOURLY, "daily": "sunset", **params,
     }, timeout=15)
     r.raise_for_status()
-    data = r.json()
-    _cache[key] = (_time.time(), data)
-    return data
+    return r.json()
+
+
+def _cached(key: str, params: dict) -> dict:
+    with _lock:
+        hit = _cache.get(key)
+        if hit and _time.time() - hit[0] < CACHE_S:
+            return hit[1]
+        data = _get(params)
+        _cache[key] = (_time.time(), data)
+        return data
+
+
+def _slice(data: dict, day: date) -> dict:
+    """Z prognozy na wiele dni wycina jeden dzień (ten sam kształt co odpowiedź na jeden dzień)."""
+    key = day.isoformat()
+    h = data["hourly"]
+    idx = [i for i, t in enumerate(h["time"]) if t.startswith(key)]
+    if not idx:
+        raise ValueError(f"brak prognozy na {key}")
+    daily = data.get("daily", {})
+    sunset = [s for t, s in zip(daily.get("time", []), daily.get("sunset", [])) if t == key]
+    return {
+        "hourly": {k: [v[i] for i in idx] for k, v in h.items()},
+        "daily": {"time": [key], "sunset": sunset or [None]},
+    }
+
+
+def fetch_forecast(day: date) -> dict:
+    """Prognoza na dzień. Najbliższe 16 dni pobieramy jednym zapytaniem i trzymamy w cache:
+    pasek tygodnia (7 zapytań /weather) to wtedy jedno wywołanie Open-Meteo zamiast siedmiu."""
+    today = today_local()
+    if 0 <= (day - today).days < FORECAST_DAYS:
+        window = _cached(f"window:{today.isoformat()}", {"forecast_days": FORECAST_DAYS})
+        return _slice(window, day)
+    key = day.isoformat()
+    return _cached(key, {"start_date": key, "end_date": key})
 
 
 def get_weather(day: date, simulate_rain: int | None = None) -> Weather:

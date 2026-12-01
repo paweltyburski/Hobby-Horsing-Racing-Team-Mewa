@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
 
 Origin = Literal["source", "derived"]
 
@@ -115,6 +115,21 @@ class Event(BaseModel):
     distance_km: float | None = Field(
         None, description="Tylko w wynikach wyszukiwania z parametrem near"
     )
+
+    @computed_field(  # type: ignore[prop-decorator]
+        description="Dostępność w jednym polu: True = potwierdzone wejście bez barier albo deklaracja "
+        "dostępności; False = źródło (lub deklaracja miejsca) mówi o barierach; None = brak danych"
+    )
+    @property
+    def accessible(self) -> bool | None:
+        a = self.accessibility
+        if a is None:
+            return None
+        if a.step_free or a.declared_accessible:
+            return True
+        if a.step_free is False or a.declared_accessible is False:
+            return False
+        return None
 
 
 class VenueAccessibility(BaseModel):
