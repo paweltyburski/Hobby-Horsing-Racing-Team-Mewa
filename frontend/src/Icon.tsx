@@ -12,6 +12,7 @@ const P: Record<string, string> = {
   back: '<path d="M19 12H5M11 18l-6-6 6-6"/>',
   close: '<path d="M18 6 6 18M6 6l12 12"/>',
   pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',

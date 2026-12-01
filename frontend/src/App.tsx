@@ -10,7 +10,7 @@ import Icon from './Icon'
 import DiscoverList from './DiscoverList'
 import SearchPanel from './SearchPanel'
 import { buildIndex, recent, runSearch, type Hit, type Place } from './search'
-import WindyBar from './WindyBar'
+import WindyBar, { HOUR_DAYS, WEEK_DAYS, type BarMode } from './WindyBar'
 import BottomSheet, { type Snap } from './BottomSheet'
 import MenuDrawer, { type MenuItem } from './MenuDrawer'
 import { EventCard, EventHero } from './EventSheet'
@@ -52,6 +52,9 @@ export default function App() {
   const [hour, setHourRaw] = useState(() => Math.max(6, Math.min(23.75, nowHour())))
   const [picked, setPicked] = useState<Ev[] | null>(null)
   const [onlyNow, setOnlyNow] = useState(true)
+  // skala paska czasu: godziny (dziś i jutro) albo dni (tydzień, wydarzenia z całego dnia)
+  const [barMode, setBarMode] = useState<BarMode>('hours')
+  const [weekData, setWeekData] = useState<(EventList | null)[]>(() => Array(WEEK_DAYS).fill(null))
   const [onlyFree, setOnlyFree] = useState(false)
   const [onlyAccessible, setOnlyAccessible] = useState(false)
   const [onlyIndoor, setOnlyIndoor] = useState(false)
@@ -59,7 +62,7 @@ export default function App() {
   const [simpleView, setSimpleView] = useState(() => localStorage.getItem('mewa.simple') === '1')
   useEffect(() => { localStorage.setItem('mewa.simple', simpleView ? '1' : '0') }, [simpleView])
   const big = simpleView
-  const [weathers, setWeathers] = useState<(Weather | null)[]>([null, null])
+  const [weathers, setWeathers] = useState<(Weather | null)[]>(() => Array(WEEK_DAYS).fill(null))
   const [simulateRain, setSimulateRain] = useState<number | null>(null)
   const [planOpen, setPlanOpen] = useState(false)
   const [plan, setPlan] = useState<Plan | null>(null)
@@ -119,8 +122,13 @@ export default function App() {
   }, [reload])
 
   useEffect(() => {
-    Promise.all([0, 1].map(d => api.weather(todayIso(d), d === dayOffset ? simulateRain : null).catch(() => null))).then(setWeathers)
+    Promise.all(Array.from({ length: WEEK_DAYS }, (_, d) => api.weather(todayIso(d), d === dayOffset ? simulateRain : null).catch(() => null))).then(setWeathers)
   }, [dayOffset, simulateRain])
+
+  // tydzień wydarzeń: słupki gęstości na pasku i liczba wydarzeń w dymku
+  useEffect(() => {
+    Promise.all(Array.from({ length: WEEK_DAYS }, (_, d) => api.events(todayIso(d)).catch(() => null))).then(setWeekData)
+  }, [viewer, reload])
 
   useEffect(() => {
     const t = window.setInterval(() => setNow(nowHour()), 60000)
@@ -133,16 +141,27 @@ export default function App() {
     setDayOffset(prev => { if (prev !== d) setPlan(null); return d })
     setHourRaw(h)
   }, [])
+  const changeBarMode = useCallback((m: BarMode) => {
+    setBarMode(m)
+    if (m === 'hours' && dayOffset >= HOUR_DAYS) setDayHour(0, Math.max(6, Math.min(23.75, now)))
+  }, [dayOffset, now, setDayHour])
+  // moment dnia (Teraz, Rano…) zawsze przełącza pasek na godziny
+  const pickMoment = (mh: number | null) => {
+    setBarMode('hours'); setOnlyNow(true)
+    if (mh == null || dayOffset >= HOUR_DAYS) setDayOffset(0)
+    setHour(mh ?? now)
+  }
+  const momentOn = (mh: number | null) => barMode === 'hours' && (mh == null ? Math.abs(hour - now) < 0.3 && isToday : Math.abs(hour - mh) < 0.3)
 
   const all = useMemo(() => data?.items ?? [], [data])
   // wyszukiwanie na żywo: indeks z dziś i jutra, przeliczany tylko przy nowych danych
   const pool = useMemo(() => {
-    const today = dayOffset === 0 ? data?.items ?? [] : []
+    const today = dayOffset === 0 ? data?.items ?? [] : weekData[0]?.items ?? []
     const tmr = dayOffset === 1 ? data?.items ?? [] : tomorrowData?.items ?? []
     const m = new Map<string, Ev>()
     for (const e of [...today, ...tmr]) m.set(e.id, e)
     return m
-  }, [data, tomorrowData, dayOffset])
+  }, [data, tomorrowData, dayOffset, weekData])
   const index = useMemo(() => buildIndex([...pool.values()]), [pool])
   const searching = query.trim().length > 0
   const search = useMemo(() => (searching ? runSearch(query, index, pool, places, { nowH: now, me: start }) : null), [searching, query, index, pool, places, now, start])
@@ -169,10 +188,23 @@ export default function App() {
     if (onlyFree && e.price.kind !== 'free') return false
     if (onlyIndoor && e.indoor.value !== true) return false
     if (onlyAccessible && !(e.accessibility && (e.accessibility.step_free || e.accessibility.declared_accessible || e.accessibility.elevator))) return false
-    if (!onlyNow) return true
+    if (!onlyNow || barMode === 'days') return true
     const s = timeState(e, hour, date)
     return s === 'now' || s === 'soon'
-  }), [all, hour, onlyNow, onlyFree, onlyAccessible, onlyIndoor, date])
+  }), [all, hour, onlyNow, barMode, onlyFree, onlyAccessible, onlyIndoor, date])
+
+  // słupki gęstości: te same filtry co mapa (bez godziny), liczone z tygodniowych danych
+  const passes = useCallback((e: Ev) => !(onlyFree && e.price.kind !== 'free') && !(onlyIndoor && e.indoor.value !== true)
+    && !(onlyAccessible && !(e.accessibility && (e.accessibility.step_free || e.accessibility.declared_accessible || e.accessibility.elevator))), [onlyFree, onlyIndoor, onlyAccessible])
+  const dayCounts = useMemo(() => weekData.map(l => (l ? l.items.filter(passes).length : null)), [weekData, passes])
+  const hourCounts = useMemo(() => {
+    const out: number[] = []
+    for (let d = 0; d < HOUR_DAYS; d++) {
+      const day = todayIso(d), evs = (weekData[d]?.items ?? []).filter(passes)
+      for (let h = 6; h < 24; h++) out.push(evs.filter(e => timeState(e, h + 0.5, day) === 'now').length)
+    }
+    return out
+  }, [weekData, passes])
 
   // prosty widok: wszystko, co jeszcze przed nami dziś (albo cały jutrzejszy dzień)
   const upcoming = useMemo(() => all.filter(e => {
@@ -181,7 +213,9 @@ export default function App() {
     const s = timeState(e, now, date)
     return s !== 'off' || (e.start != null && hourOf(e.start) >= now - 0.25)
   }), [all, onlyFree, isToday, now, date])
-  const dayLine = `${isToday ? 'Dziś' : 'Jutro'}, ${weekday(date)}${isToday ? ` · od ${fmtHour(now)}` : ''}`
+  // tytuł karty mówi, o który dzień chodzi (po przewinięciu paska w trybie dni)
+  const dayTitle = isToday ? 'Co dziś robimy?' : dayOffset === 1 ? 'Co jutro robimy?' : `Co robimy: ${weekday(date).split(',')[0]}?`
+  const dayLine = `${isToday ? 'Dziś' : dayOffset === 1 ? 'Jutro' : ''}${dayOffset > 1 ? '' : ', '}${weekday(date)}${isToday ? ` · od ${fmtHour(now)}` : ''}`
 
   const distanceOf = useCallback((e: Ev) => (start && e.geo ? haversine(start, e.geo) : null), [start])
 
@@ -233,7 +267,7 @@ export default function App() {
 
   const filterChips = (
     <>
-      <button className="chip" aria-pressed={onlyNow} onClick={() => setOnlyNow(v => !v)}>O tej godzinie</button>
+      {barMode === 'hours' && <button className="chip" aria-pressed={onlyNow} onClick={() => setOnlyNow(v => !v)}>O tej godzinie</button>}
       <button className="chip" aria-pressed={onlyFree} onClick={() => setOnlyFree(v => !v)}>Bezpłatne</button>
       <button className="chip" aria-pressed={onlyIndoor} onClick={() => setOnlyIndoor(v => !v)}>Pod dachem</button>
       <button className="chip" aria-pressed={onlyAccessible} onClick={() => setOnlyAccessible(v => !v)}>♿ Dostępne</button>
@@ -318,7 +352,7 @@ export default function App() {
               <div className="side__scroll">
                 <div className="side__hello">
                   <small>{simpleView ? dayLine : `${hello} · Gdańsk`}</small>
-                  <h1>Co dziś robimy?</h1>
+                  <h1>{dayTitle}</h1>
                   {simpleView && <button className="pill blue wide talkbtn" onClick={talk}>Porozmawiaj z Mewą</button>}
                   <button className={simpleView ? 'pill wide pill--line' : 'pill blue wide'} onClick={openPlan}>Ułóż mi dzień</button>
                 </div>
@@ -329,8 +363,8 @@ export default function App() {
                       <button className="chip" aria-pressed={onlyFree} onClick={() => setOnlyFree(v => !v)}>Tylko bezpłatne</button>
                     </div>
                   : <div className="moments" role="group" aria-label="Pora dnia">
-                      {MOMENTS.map(([l, mh]) => <button key={l} className="chip" aria-pressed={mh == null ? Math.abs(hour - now) < 0.3 && isToday : Math.abs(hour - mh) < 0.3}
-                        onClick={() => { setHour(mh ?? now); setOnlyNow(true); if (mh == null) setDayOffset(0) }}>{l}</button>)}
+                      {MOMENTS.map(([l, mh]) => <button key={l} className="chip" aria-pressed={momentOn(mh)}
+                        onClick={() => pickMoment(mh)}>{l}</button>)}
                     </div>}
                 {error && <p className="err">{error} <button className="linkbtn" onClick={() => setServerOpen(true)}>Ustaw serwer</button></p>}
                 <DiscoverList events={simpleView ? upcoming : visible} hour={simpleView ? now : hour} day={date} distanceOf={distanceOf}
@@ -370,7 +404,7 @@ export default function App() {
           {mascot}
           <button className="fab fab--menu" onClick={() => setMenuOpen(true)} aria-label="Menu"><Icon name="menu" size={26} /></button>
         </div>
-        {!simpleView && <div className="deskbar">{rainToast}<WindyBar dayOffset={dayOffset} hour={hour} now={now} onChange={setDayHour} weathers={weathers} /></div>}
+        {!simpleView && <div className="deskbar">{rainToast}<WindyBar mode={barMode} onMode={changeBarMode} dayOffset={dayOffset} hour={hour} now={now} onChange={setDayHour} weathers={weathers} hourCounts={hourCounts} dayCounts={dayCounts} /></div>}
         {modals}
       </div>
     )
@@ -434,12 +468,12 @@ export default function App() {
   ) : (
     <>
       <div className="gs-head gs-head--browse">
-        <div className="gs-head__txt"><h2>Co dziś robimy?</h2></div>
+        <div className="gs-head__txt"><h2>{dayTitle}</h2></div>
         <span className="wxchip" title={hello}>{curW?.temperature_c != null ? `${Math.round(curW.temperature_c)}°` : '–'} <small>{rainNow ? 'deszcz' : 'bez deszczu'}</small></span>
       </div>
       <div className="moments" role="group" aria-label="Pora dnia">
-        {MOMENTS.map(([l, mh]) => <button key={l} className="chip" aria-pressed={mh == null ? Math.abs(hour - now) < 0.3 && isToday : Math.abs(hour - mh) < 0.3}
-          onClick={() => { setHour(mh ?? now); setOnlyNow(true); if (mh == null) setDayOffset(0) }}>{l}</button>)}
+        {MOMENTS.map(([l, mh]) => <button key={l} className="chip" aria-pressed={momentOn(mh)}
+          onClick={() => pickMoment(mh)}>{l}</button>)}
       </div>
     </>
   )
@@ -492,7 +526,7 @@ export default function App() {
         {mode === 'plan' && planPanel}
       </BottomSheet>
 
-      <div className="mobbar"><WindyBar dayOffset={dayOffset} hour={hour} now={now} onChange={setDayHour} weathers={weathers} /></div>
+      <div className="mobbar"><WindyBar mode={barMode} onMode={changeBarMode} dayOffset={dayOffset} hour={hour} now={now} onChange={setDayHour} weathers={weathers} hourCounts={hourCounts} dayCounts={dayCounts} /></div>
       {modals}
     </div>
   )
