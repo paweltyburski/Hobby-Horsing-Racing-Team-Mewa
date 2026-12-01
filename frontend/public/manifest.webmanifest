@@ -1,0 +1,11 @@
+{
+  "name": "Mewa: Gdańsk z lotu ptaka",
+  "short_name": "Mewa",
+  "description": "Co dziś w Gdańsku: mapa wydarzeń, oś czasu i plan dnia z dojazdem.",
+  "lang": "pl",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#10282a",
+  "theme_color": "#10282a",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

@@ -1,72 +1,89 @@
 # Mewa: Gdańsk z lotu ptaka, godzina po godzinie
 
-Hobby Horsing Racing Team · V Best Coding Marathon (BEST Gdańsk), temat „SmartApp: Gdańsk na dziś”.
+**Hobby Horsing Racing Team** · V Best Coding Marathon (BEST Gdańsk), temat „SmartApp: Gdańsk na dziś”.
 
-Mewa odpowiada na pytanie „Mam trochę wolnego czasu. Co ciekawego mogę dziś zrobić w Gdańsku?”. Zamiast listy pokazuje mapę miasta, na której wydarzenia są miniaturami, a oś czasu na dole (jak w aplikacji Windy) pokazuje, co dzieje się o danej godzinie. W rogu jest maskotka Mewa: agent głosowy, który podpowiada i układa plan dnia.
-
-> Stan: wersja robocza w trakcie hackathonu. Ta sekcja będzie uzupełniana.
+Mewa odpowiada na pytanie „Mam trochę wolnego czasu. Co ciekawego mogę dziś zrobić w Gdańsku?”. Zamiast kolejnej listy pokazuje **mapę Gdańska, na której wydarzenia są miniaturami**, a **oś czasu na dole** (jak w aplikacji Windy) pokazuje, co dzieje się o danej godzinie i kiedy może padać. W rogu siedzi **Mewa, asystentka głosowa ElevenLabs**: rozmawia po polsku (i po ukraińsku, i po angielsku), sama szuka wydarzeń, układa plan dnia z dojazdem i zmienia go w trakcie rozmowy, a wszystko, o czym mówi, pojawia się na mapie.
 
 ## Dla kogo
 
-Mieszkańcy Gdańska, którzy mają wolną chwilę i nie chcą przekopywać kilkunastu stron instytucji: studenci z budżetem 0 zł, rodziny szukające czegoś pod dachem, seniorzy (rozmowa głosowa zamiast klikania), osoby mówiące po ukraińsku lub angielsku.
+| Osoba | Co dostaje |
+|---|---|
+| Pani Krystyna, 68 lat, Orunia | tryb prosty (duży tekst, bez mapy, trzy propozycje) i rozmowa z Mewą, która mówi wolniej i prościej |
+| Kuba, 21 lat, 0 zł budżetu | filtr „Bezpłatne”, plan z budżetem 0 zł, wydarzenia tylko dla studentów po weryfikacji maila uczelni |
+| Nowakowie z dziećmi, deszcz | zainteresowanie „z dziećmi”, warstwa deszczu na osi i plan B pod dachem |
+| Olena, 34 lata, UA/EN | Mewa po ukraińsku lub angielsku |
 
-## Co działa
+## Co działa (wymagania z zadania)
 
-1. Pobieranie wydarzeń z Jestem z Gdańska na dziś i jutro, geokodowanie adresów (tylko Gdańsk).
-2. Mapa Gdańska bez punktów miejsc; jedyne punkty to miniatury wydarzeń i kilkanaście rozpoznawalnych miejsc.
-3. Oś czasu z gęstością wydarzeń w ciągu dnia, odtwarzanie dnia, przycisk „Teraz”.
-4. Karta wydarzenia: kiedy, gdzie, wstęp, organizator, link do źródła.
+| Wymaganie | Jak |
+|---|---|
+| B1: dane z wielu źródeł | Jestem z Gdańska, Nadbałtyckie Centrum Kultury, Uniwersytet Gdański: wspólny format, deduplikacja między źródłami, odświeżanie w tle |
+| B2: propozycje na dziś | „Ułóż mi dzień”: skąd ruszasz (dzielnica, lokalizacja albo punkt na mapie), godziny, budżet, zainteresowania |
+| B3: czytelna prezentacja | mapa z miniaturami i karta: kiedy, gdzie, ile kosztuje, jak daleko, link do źródła |
+| C1: plan całego dnia | kolejność bez nakładania, **dojazd komunikacją ZTM z prawdziwego rozkładu** (Transitous), przerwy, koszt biletów; zmiana poleceniem: „coś bliżej”, „bez wieczoru”, „taniej”, „pod dachem”, „więcej ruchu”, „wymień” |
+| C2: asystent ElevenLabs | agent sam wywołuje nasze narzędzia (`search_events`, `build_plan`, `change_plan`, `get_weather`) i steruje widokiem (`set_time`, `show_events`, `set_simple_mode`); dopytuje o brakujące dane; profile głosu: senior wolniej, student szybciej, UA, EN |
+| C3: dostępność | tryb prosty z dużym tekstem; przy wydarzeniach bariery (winda, podjazd, toaleta, pętla indukcyjna, PJM) z cytatem źródła albo „brak danych”; filtr „Dostępne” |
+| C4: plan B | pogoda godzinowa z Open-Meteo na osi; przy deszczu (prawdziwym albo symulowanym przyciskiem „deszcz?”) plan woli miejsca pod dachem i podaje zamienniki |
+
+## Własne funkcje
+
+1. **Oś czasu jak w Windy.** Problem: lista nie mówi, co dzieje się teraz i za godzinę. Przesuwasz suwak albo odtwarzasz dzień i widzisz, jak zmienia się mapa, z warstwą deszczu na górze. Dla każdego, kto ma „wolne okienko”.
+2. **Wydarzenia od organizatorów z widocznością** (osobna funkcja, uzgodniona z jury). Problem: małe lokale i domy sąsiedzkie nie trafiają do portali miejskich. Organizator dodaje wydarzenie z linkiem do swojej strony i wybiera, kto je widzi: wszyscy, studenci albo tylko zweryfikowani studenci. W aplikacji ma znaczek „dodane przez organizatora”.
+3. **Konto opcjonalne i weryfikacja statusu studenta** mailem w domenie uczelni (PG, UG, GUMed, UMG, AWFiS, ASP, AMuz). Bez konta widać wszystko, co publiczne. Na demo kod pokazuje się na ekranie zamiast w mailu („tryb demo”).
+4. **Tryb prosty** dla osób, którym mapa przeszkadza.
 
 ## Zasada danych
 
-Każde wydarzenie ma link do źródła. Pole, którego źródło nie podaje, ma wartość `null` i w aplikacji widać „brak danych”. Model AI niczego nie dopisuje (cen, godzin, udogodnień).
+Każde wydarzenie ma link do źródła. Pole, którego źródło nie podaje, ma wartość `null` i w aplikacji widać „brak danych”. Ani backend, ani agent niczego nie dopisują. Gdy źródło nie podaje godziny końca, planer przyjmuje 90 minut i mówi to wprost. Ceny nieznane nie są liczone do budżetu.
 
 ## Źródła danych
 
-| Źródło | Co bierzemy |
-|---|---|
-| [Jestem z Gdańska](https://jestemzgdanska.pl/pl/wydarzenia) | wydarzenia: data, godzina, adres, wstęp, organizator, obrazek, deklaracje organizatora (zadaszenie, dla osób z niepełnosprawnością, rodzinne) |
-| [OpenStreetMap / Nominatim](https://nominatim.openstreetmap.org/) | współrzędne adresów |
-| [OpenFreeMap](https://openfreemap.org/) | kafelki mapy |
+| Źródło | Co bierzemy | Metoda |
+|---|---|---|
+| [Jestem z Gdańska](https://jestemzgdanska.pl/pl/wydarzenia) | wydarzenia, godziny, adres, GPS, wstęp, obrazek, filtry (bezpłatne, pod dachem, dostępne, dla dzieci) | HTML (formularz strony) |
+| [Nadbałtyckie Centrum Kultury](https://nck.org.pl/pl/kalendarium) | wydarzenia, wstęp, udogodnienia (pętla, PJM), obrazek | Drupal JSON:API |
+| [Uniwersytet Gdański](https://ug.edu.pl/news/pl/events) | wydarzenia | Drupal JSON:API |
+| [Transitous](https://transitous.org/) (GTFS ZTM Gdańsk) | połączenia tramwajem i autobusem | API MOTIS |
+| [ZTM Gdańsk](https://ztm.gda.pl/bilety/bilety-jednorazowe,a,3019) | cena biletu 75 min: 6 zł, ulgowy 3 zł | ręcznie, z linkiem |
+| [Open-Meteo](https://open-meteo.com/) | prognoza godzinowa | API |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) / Nominatim, [OpenFreeMap](https://openfreemap.org/) | granice dzielnic, geokodowanie, mapa | API, kafelki wektorowe |
+
+Szczegóły źródeł i modelu danych: [docs/SOURCES.md](docs/SOURCES.md), [docs/DATA_MODEL.md](docs/DATA_MODEL.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Jak uruchomić
 
-Wymagania: Python 3.12+ z [uv](https://docs.astral.sh/uv/), Node 20+.
+Wymagania: Python 3.11+, Node 20+. Klucze: żadnych do samej aplikacji; agent ElevenLabs jest publiczny (id w `frontend/.env.example`).
+
+Backend (API na http://localhost:8000, dokumentacja: http://localhost:8000/docs):
 
 ```bash
+cd services/data-service
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
 cp .env.example .env
-```
-
-Backend (API na http://localhost:8000):
-
-```bash
-cd backend
-uv sync
-uv run python -m scripts.refresh --days 2   # pobiera wydarzenia do data/events.json
-uv run uvicorn app.main:app --port 8000
+python -m data_service run      # pobiera wydarzenia ze wszystkich źródeł
+python -m data_service serve    # API
+pytest                          # testy (bez sieci)
 ```
 
 Frontend (http://localhost:5173):
 
 ```bash
 cd frontend
+cp .env.example .env
 npm install
 npm run dev
 ```
 
-Aplikacje mobilne (Capacitor, ten sam kod co web; aplikacja na telefonie potrzebuje backendu pod publicznym adresem w `VITE_API_URL`):
+Aplikacje mobilne (Capacitor, ten sam kod): `npm run ios` albo `npm run android` w `frontend/`. Aplikacja na telefonie potrzebuje backendu pod publicznym adresem w `VITE_API_URL`. Wersja webowa instaluje się jako PWA („Dodaj do ekranu początkowego”).
 
-```bash
-cd frontend
-npm run ios       # otwiera projekt w Xcode
-npm run android   # otwiera projekt w Android Studio
-```
+Wydarzenie organizatora na demo: przycisk „＋ Dodaj wydarzenie”, klucz `demo` (zmienna `ORGANIZER_KEY`).
 
 ## Struktura
 
 ```
-backend/   FastAPI: /events, /landmarks, /health; scripts/refresh.py pobiera źródła
-data/      migawka wydarzeń, cache geokodowania, rozpoznawalne miejsca
-frontend/  React + Vite + MapLibre; ios/ i android/ z Capacitora
-docs/      kontrakt API i format wydarzenia
+services/data-service/   FastAPI + SQLite: adaptery źródeł, pipeline, API
+  data_service/mewa/     konto, organizatorzy, pogoda, plan dnia, dojazd, mapa
+frontend/                React + Vite + MapLibre; ios/ i android/ z Capacitora
+docs/                    architektura, model danych, źródła
 ```
