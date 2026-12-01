@@ -40,6 +40,56 @@ def split_place(rest: str) -> tuple[str | None, str | None, str | None]:
     return place, district, note or None
 
 
+# „ul. Traugutta 29”, „Ul. Dworska 27”, „ul. Grobla IV 8”, „ul. Harfowa” (bez numeru), „ul. Gomółki i Kiepury”
+_STREET = re.compile(
+    r"\b(?:[Uu]l|[Aa]l|[Pp]l)\.\s*[A-ZŁŚŻŹĆÓĄĘŃ][\w„”\"\-]*(?:\s+[A-ZŁŚŻŹĆÓĄĘŃIVX][\w„”\"\-]*)*"
+    r"(?:\s+\d+[A-Za-z]?(?:/\d+[A-Za-z]?)?|\s+i\s+[A-ZŁŚŻŹĆÓĄĘŃ]\w+)?",
+)
+# dopisek do dzielnicy w harmonogramie, np. „Jasień – Budżet Obywatelski”
+_BO = re.compile(r"\s*[–-]\s*Budżet Obywatelski\s*$", re.I)
+
+
+def clean_location(place: str | None, district: str | None) -> tuple[str | None, str | None, str | None]:
+    """Tekst miejsca z harmonogramu → (nazwa miejsca, adres, dopisek do opisu).
+
+    „Salka fitness, ul. Traugutta 29” + „Aniołki” → („Salka fitness”, „ul. Traugutta 29, Aniołki, Gdańsk”, None).
+    Bez zgadywania: brak nazwy (sama ulica) → nazwa None; brak ulicy → adres z tekstu miejsca.
+    """
+    notes: list[str] = []
+    if district:
+        if _BO.search(district):
+            notes.append("Zajęcia z Budżetu Obywatelskiego.")
+            district = _BO.sub("", district)
+        district = re.sub(r"\s*-\s+", "-", district).strip(" ,") or None
+        if district and district.isupper():  # „LOKALIZACJA ZAJĘĆ” – nagłówek kolumny, nie dzielnica
+            district = None
+    if not place:
+        return None, ", ".join(filter(None, [district, "Gdańsk"])) if district else None, " ".join(notes) or None
+    text = place.strip(" ,")
+    # „… Gdańsk. Wejście główne, zbiórka przy recepcji” → nazwa + wskazówka dojścia
+    # (przed kropką słowo z min. 3 liter, więc „ul.” i „im.” nie kończą zdania)
+    m = re.match(r"^(.{10,}?[a-ząćęłńóśźż]{3})\.\s+([A-ZŁŚŻŹĆÓĄĘŃ].*)$", text)
+    if m and not _STREET.search(m[2]):
+        text, hint = m[1], m[2]
+        notes.append(hint.rstrip(".") + ".")
+    street_m = _STREET.search(text)
+    street = street_m.group(0).strip() if street_m else None
+    name = text
+    if street:
+        name = (text[:street_m.start()] + " " + text[street_m.end():])
+        street = street[0].lower() + street[1:]  # „Ul. Dworska 27” → „ul. Dworska 27”
+    name = re.sub(r"^\s*Gdańsk\s+\w+\s*[–-]\s*", "", name.strip(" ,"))  # „Gdańsk Brzeźno – Siedziba…”
+    name = re.sub(r"\s+(?:przy|w Gdańsku przy|skrzyżowanie)\s*$", "", re.sub(r"\s{2,}", " ", name)).strip(" ,.")
+    name = name.strip(" ,.")
+    where = street or name  # bez ulicy adresem jest tekst miejsca (geokoder szuka po nazwie)
+    if re.match(r"(?i)zbiórka\b", name):  # „zbiórka przy kościele” to wskazówka, nie nazwa miejsca
+        notes.append(name[0].upper() + name[1:] + ".")
+        name = ""
+    name = (name[0].upper() + name[1:]) if name else None
+    address = ", ".join(filter(None, [where, district, "Gdańsk"]))
+    return name, address, " ".join(notes) or None
+
+
 def schedule_lines(html: str) -> list[str]:
     """Tekst treści strony jako linie (kolejne fragmenty jednej pozycji są sklejane)."""
     tree = HTMLParser(html)
@@ -108,18 +158,19 @@ class GosAdapter(SourceAdapter):
         day = today
         while day < until:
             for i, item in enumerate(schedule[day.weekday()]):
-                place = ", ".join(filter(None, [item["place"], item["district"], "Gdańsk"]))
+                venue, address, extra = clean_location(item["place"], item["district"])
                 desc = "Cykliczne zajęcia z harmonogramu „Aktywuj się w Gdańsku” 2026."
-                if item["note"]:
-                    desc += " " + item["note"]
+                for note in (extra, item["note"]):
+                    if note:
+                        desc += " " + note
                 yield RawEvent(
                     source_event_id=f"{day.isoformat()}T{item['time']:%H%M}-{slug(item['title'])[:30].replace(' ', '-')}-{i}",
                     url=URL,
                     title=f"{item['title']} (Aktywuj się w Gdańsku)",
                     start_date=day,
                     start_time=item["time"],
-                    venue_name=item["place"],
-                    address=place,
+                    venue_name=venue,
+                    address=address,
                     organizer="Gdański Ośrodek Sportu",
                     price_raw=price,
                     category_raw="ruch",
