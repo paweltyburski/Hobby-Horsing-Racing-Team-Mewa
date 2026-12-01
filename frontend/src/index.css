@@ -492,10 +492,41 @@ q { quotes: none; display: block; margin-top: 4px; font: 400 14px/1.5 var(--f); 
 .fabs--desk.fabs--low { bottom: 24px; }
 .desk .fabs .mascotpanel { position: absolute; right: 0; bottom: calc(100% + 12px); }
 
-/* karta wydarzenia w wysuwanej karcie: płasko jak w Google, tytuł jest już w nagłówku */
-.evlist { display: flex; flex-direction: column; gap: 14px; }
-.gsheet .evlist .card { border: 0; border-radius: 0; background: transparent; }
-.gsheet .evlist .card__img { height: 180px; border-radius: 16px; object-fit: cover; }
-.gsheet .evlist .card__body { padding: 12px 0 8px; }
-.gsheet .evlist--one .card__body > h2 { display: none; }
-.gsheet .evlist:not(.evlist--one) .card { border-bottom: 1px solid var(--linen); }
+/* karta wydarzenia: układ „duże zdjęcie” (Facebook Wydarzenia, Luma) */
+.evlist { display: flex; flex-direction: column; gap: 18px; }
+.evlist .evc + .evc { border-top: 1px solid var(--linen); padding-top: 14px; }
+.evc { background: transparent; }
+.evhero { position: relative; height: 190px; border-radius: 18px; overflow: hidden; background: var(--cream); }
+.evhero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.evhero__x { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,.95); color: var(--ink); font-size: 16px; display: grid; place-items: center; box-shadow: var(--sh-btn); }
+.evc__body { padding: 14px 0 6px; }
+.evc__title { display: flex; gap: 10px; align-items: flex-start; }
+.evc__title h2 { flex: 1; margin: 0; font: 700 22px/1.22 var(--f); letter-spacing: -.4px; }
+.evc__lines { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.evc__lines li { display: flex; gap: 10px; font: 400 15px/1.4 var(--f); }
+.evc__lines li > span { width: 20px; flex: none; text-align: center; }
+.evc__lines b { font-weight: 700; }
+.evc__live { color: #1f8a4c; font-weight: 700; }
+.evc__chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.tag { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--linen); background: var(--white); border-radius: var(--r-pill); padding: 5px 11px; font: 500 13px/1.2 var(--f); color: var(--graphite); }
+.tag:first-letter { text-transform: uppercase; }
+.tag--free { background: #e6f4ec; border-color: #b9dfc8; color: #17663a; font-weight: 700; }
+.tag--vis { background: #efe6fb; border-color: #d9c6f2; }
+.tag--org { background: #fff6cc; border-color: #f3dc6b; }
+.tag button { font-size: 12px; color: var(--stone); padding: 0 0 0 2px; }
+.evc__acts { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.act { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 18px; border-radius: var(--r-pill); border: 1px solid var(--linen); background: var(--white); color: var(--blue); font: 700 15px/1 var(--f); text-decoration: none; }
+.act--p { background: var(--blue); border-color: var(--blue); color: #fff; }
+.evc__desc { margin: 14px 0 0; font: 400 15px/1.5 var(--f); color: var(--graphite); }
+.evc__note { margin: 8px 0 0; font: 400 13.5px/1.45 var(--f); color: var(--graphite); }
+.evc__note q { color: var(--stone); }
+.evc__src { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; }
+.evc__src a { font: 500 13.5px/1.4 var(--f); color: var(--blue); text-decoration: none; }
+.evc__missing { margin: 10px 0 0; font: 400 12.5px/1.4 var(--f); color: var(--stone); }
+.plan__include { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 12px; }
+.plan__include small { width: 100%; font: 700 12px/1.3 var(--f); color: var(--stone); text-transform: uppercase; letter-spacing: .5px; }
+/* w wysuwanej karcie okładka na całą szerokość, uchwyt na zdjęciu */
+.gsheet--cover .gsheet__drag { padding: 0; position: relative; }
+.gsheet--cover .gsheet__grab { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); margin: 0; z-index: 2; background: rgba(255,255,255,.92); box-shadow: 0 1px 4px rgba(0,0,0,.45); }
+.gsheet--cover .evhero { border-radius: 24px 24px 0 0; height: 170px; }
+.gsheet .evc__body { padding-top: 12px; }

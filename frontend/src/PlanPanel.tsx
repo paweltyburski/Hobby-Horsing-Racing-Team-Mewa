@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from './api'
-import type { District, Plan, PlanParams } from './types'
+import type { District, Ev, Plan, PlanParams } from './types'
 import { EventCard, NO_DATA } from './EventSheet'
 
 export const INTERESTS: [string, string][] = [
@@ -28,6 +28,8 @@ type Props = {
   onClose: () => void
   onFocus: (lat: number, lng: number) => void
   defaults?: Partial<PlanParams>
+  include?: Ev[]
+  onRemoveInclude?: (id: string) => void
 }
 
 function hhmmNow(): string {
@@ -38,7 +40,8 @@ function hhmmNow(): string {
 }
 
 export default function PlanPanel(props: Props) {
-  const { day, isToday, start, setStart, onPickOnMap, plan, setPlan, simulateRain, onClose, onFocus } = props
+  const { day, isToday, start, setStart, onPickOnMap, plan, setPlan, simulateRain, onClose, onFocus, include = [], onRemoveInclude } = props
+  const includeIds = include.map(e => e.id)
   const [districts, setDistricts] = useState<District[]>([])
   const [fromTime, setFromTime] = useState(isToday ? (hhmmNow() < '22:00' ? hhmmNow() : '12:00') : '12:00')
   const [toTime, setToTime] = useState('20:00')
@@ -54,13 +57,19 @@ export default function PlanPanel(props: Props) {
     start: start ? { lat: start.lat, lng: start.lng, label: start.label } : null,
     date: day, from_time: fromTime, to_time: toTime,
     budget_pln: budget === '' ? null : Number(budget), interests, reduced_ticket: reduced,
-    simulate_rain: simulateRain,
+    simulate_rain: simulateRain, include_ids: includeIds,
   })
 
   async function run(fn: () => Promise<Plan>) {
     setBusy(true); setErr(null)
     try { setPlan(await fn()) } catch (e) { setErr((e as Error).message) } finally { setBusy(false) }
   }
+
+  // „Do planu” przy gotowym planie: przelicz z nowym wydarzeniem
+  useEffect(() => {
+    if (plan && (plan.params.include_ids ?? []).join() !== includeIds.join()) run(() => api.plan({ ...plan.params, include_ids: includeIds }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [includeIds.join()])
 
   // deszcz włączony/wyłączony przy gotowym planie: przelicz
   useEffect(() => {
@@ -84,6 +93,12 @@ export default function PlanPanel(props: Props) {
         <button className="sheet__close" onClick={onClose} aria-label="Zamknij">✕</button>
       </header>
       <div className="panel__scroll">
+        {include.length > 0 && (
+          <div className="plan__include">
+            <small>W planie na pewno:</small>
+            {include.map(e => <span key={e.id} className="tag">{e.title}{onRemoveInclude && <button onClick={() => onRemoveInclude(e.id)} aria-label={`Usuń ${e.title}`}>✕</button>}</span>)}
+          </div>
+        )}
         {!plan && (
           <form className="form" onSubmit={e => { e.preventDefault(); if (!start) { setErr('Wybierz, skąd ruszasz.'); return } run(() => api.plan(params())) }}>
             <label className="field">
@@ -181,7 +196,7 @@ export default function PlanPanel(props: Props) {
                 {plan.plan_b.map(b => (
                   <div key={b.instead_of} className="planb__item">
                     <p className="hint">Zamiast „{b.instead_of_title}”: {b.reason}</p>
-                    <EventCard ev={b.alternative} onFocus={() => b.alternative.geo && onFocus(b.alternative.geo.lat, b.alternative.geo.lng)} />
+                    <EventCard ev={b.alternative} hero={false} onFocus={() => b.alternative.geo && onFocus(b.alternative.geo.lat, b.alternative.geo.lng)} />
                   </div>
                 ))}
               </details>
