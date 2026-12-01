@@ -6,6 +6,7 @@ import PlanPanel, { type StartSel } from './PlanPanel'
 import AccountModal from './AccountModal'
 import OrganizerModal from './OrganizerModal'
 import SimpleMode from './SimpleMode'
+import ServerSettings from './ServerSettings'
 import Mascot from './Mascot'
 import { api, auth, API } from './api'
 import type { Ev, EventList, Plan, Viewer, Weather } from './types'
@@ -39,6 +40,7 @@ export default function App() {
   const [orgOpen, setOrgOpen] = useState(false)
   const [orgLoc, setOrgLoc] = useState<{ lat: number; lng: number } | null>(null)
   const [accountOpen, setAccountOpen] = useState(false)
+  const [serverOpen, setServerOpen] = useState(false)
   const [viewer, setViewer] = useState<Viewer | null>(null)
   const [simple, setSimple] = useState(false)
   const [focus, setFocus] = useState<{ lat: number; lng: number; t: number } | null>(null)
@@ -46,7 +48,7 @@ export default function App() {
   const [sources, setSources] = useState('')
   useEffect(() => { fetch(`${API}/sources`).then(r => r.json()).then((s: { display_name: string; records: number; kind: string }[]) => setSources(s.filter(x => x.kind === 'events' && x.records > 0).map(x => x.display_name.split(' – ')[0]).join(', '))).catch(() => {}) }, [reload])
   const planRef = useRef<Plan | null>(null)
-  useEffect(() => { planRef.current = plan }, [plan])
+  useEffect(() => { planRef.current = plan; if (plan) setPick(null) }, [plan])
 
   const date = todayIso(dayOffset)
   const isToday = dayOffset === 0
@@ -55,7 +57,7 @@ export default function App() {
 
   useEffect(() => {
     setError(null)
-    api.events(date).then(setData).catch(() => setError('Nie udało się pobrać wydarzeń. Czy serwis danych działa?'))
+    api.events(date).then(setData).catch(() => { setError('Brak połączenia z serwerem Mewy.'); if (!data) setServerOpen(true) })
   }, [date, viewer, reload])
 
   useEffect(() => { api.weather(date, simulateRain).then(setWeather).catch(() => setWeather(null)) }, [date, simulateRain])
@@ -116,7 +118,7 @@ export default function App() {
   }
 
   return (
-    <div className="app">
+    <div className={planOpen ? "app app--panel" : "app"}>
       <MapView events={visible} hour={hour} day={date} plan={planOpen ? plan : null} onPick={pickEvents}
         pickMode={pick !== null} onMapClick={onMapClick} focus={focus} startPoint={planOpen ? start : null} />
 
@@ -138,7 +140,7 @@ export default function App() {
           <button className="chip" onClick={() => setAccountOpen(true)}>{viewer?.student_verified ? '🎓✓' : viewer?.student ? '🎓' : 'Konto'}</button>
         </div>
         <div className="status" aria-live="polite">
-          {error ? <span className="status__err">{error}</span>
+          {error ? <><span className="status__err">{error}</span> <button className="linkbtn" onClick={() => setServerOpen(true)}>Ustaw serwer</button></>
             : !data ? 'Ładuję wydarzenia…'
             : <>{visible.filter(e => e.geo).length} na mapie z {all.length} · źródła: {sources || '…'}{noCoords ? ` · ${noCoords} bez lokalizacji` : ''}</>}
         </div>
@@ -159,13 +161,14 @@ export default function App() {
         weather={weather} plan={planOpen ? plan : null} onSimulateRain={toggleRain} />
 
       {planOpen && (
-        <PlanPanel day={date} isToday={isToday} start={start} setStart={setStart} onPickOnMap={() => setPick('start')}
+        <PlanPanel day={date} isToday={isToday} start={start} setStart={s => { setStart(s); setPick(null) }} onPickOnMap={() => { setPick('start'); setPlanOpen(false) }}
           plan={plan} setPlan={setPlan} simulateRain={simulateRain} onFocus={focusOn}
           onClose={() => { setPlanOpen(false) }} />
       )}
 
       {picked && !planOpen && <EventSheet events={picked} onClose={() => setPicked(null)} distanceOf={distanceOf} />}
-      {accountOpen && <AccountModal viewer={viewer} setViewer={setViewer} onClose={() => setAccountOpen(false)} />}
+      {accountOpen && <AccountModal viewer={viewer} setViewer={setViewer} onClose={() => setAccountOpen(false)} onServer={() => { setAccountOpen(false); setServerOpen(true) }} />}
+      {serverOpen && <ServerSettings onClose={() => setServerOpen(false)} />}
       {orgOpen && <OrganizerModal day={date} location={orgLoc} onPickOnMap={() => { setOrgOpen(false); setPick('organizer') }}
         onClose={() => setOrgOpen(false)} onAdded={() => setReload(r => r + 1)} />}
     </div>

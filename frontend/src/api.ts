@@ -1,7 +1,26 @@
 import type { District, EventList, Plan, PlanParams, Viewer, Weather } from './types'
 
-export const API = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:8000'
 const TOKEN_KEY = 'mewa.token'
+const SERVER_KEY = 'mewa.server'
+
+/** Adres backendu: zapisany w aplikacji (telefon w sieci Wi-Fi) albo z builda (VITE_API_URL). */
+export const API: string = (localStorage.getItem(SERVER_KEY) || (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:8000').replace(/\/$/, '')
+
+export const server = {
+  get url() { return API },
+  /** Zapisuje nowy adres i przeładowuje aplikację. */
+  set(url: string | null) {
+    if (url) localStorage.setItem(SERVER_KEY, url.trim().replace(/\/$/, ''))
+    else localStorage.removeItem(SERVER_KEY)
+    window.location.reload()
+  },
+  async test(url: string): Promise<boolean> {
+    try {
+      const r = await fetch(`${url.trim().replace(/\/$/, '')}/health`, { signal: AbortSignal.timeout(4000) })
+      return r.ok
+    } catch { return false }
+  },
+}
 
 export const auth = {
   get token() { return localStorage.getItem(TOKEN_KEY) },

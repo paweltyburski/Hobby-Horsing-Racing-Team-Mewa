@@ -1,9 +1,20 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { Ev, Plan } from './types'
 import { timeState, type TimeState } from './time'
 import { API } from './api'
+import workerAsset from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
+
+// Worker MapLibre podajemy jawnie: domyślnie MapLibre szuka go obok swojego modułu, czego nie ma
+// w paczce produkcyjnej ani w aplikacji Capacitora (adres capacitor:// zamiast https://).
+let workerReady: Promise<void> | null = null
+function ensureWorker(): Promise<void> {
+  workerReady ??= Promise.resolve().then(() => {
+    maplibregl.setWorkerUrl(new URL(workerAsset, window.location.href).href)
+  })
+  return workerReady
+}
 
 // Gdańsk: start i granice przesuwania mapy (zakres projektu: wyłącznie Gdańsk)
 const CENTER: [number, number] = [18.625, 54.372]
@@ -82,12 +93,15 @@ export default function MapView({ events, hour, day, plan, onPick, pickMode, onM
   const map = useRef<maplibregl.Map | null>(null)
   const markers = useRef<maplibregl.Marker[]>([])
   const startMarker = useRef<maplibregl.Marker | null>(null)
+  const [ready, setReady] = useState(false)
   const clickRef = useRef(onMapClick)
   const pickRef = useRef(pickMode)
   useEffect(() => { clickRef.current = onMapClick; pickRef.current = pickMode })
 
   useEffect(() => {
-    if (!box.current || map.current) return
+    let cancelled = false
+    ensureWorker().then(() => {
+    if (cancelled || !box.current || map.current) return
     const m = new maplibregl.Map({
       container: box.current,
       style: 'https://tiles.openfreemap.org/styles/dark',
@@ -97,6 +111,8 @@ export default function MapView({ events, hour, day, plan, onPick, pickMode, onM
       maxBounds: BOUNDS,
       attributionControl: { compact: true },
     })
+    // atrybucja zwinięta do ikony „i” (pełna treść po kliknięciu)
+    m.once('load', () => document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'))
     m.on('click', e => { if (pickRef.current) clickRef.current(e.lngLat.lat, e.lngLat.lng) })
     m.on('load', async () => {
       for (const [layer, props] of Object.entries(PAINT)) {
@@ -119,7 +135,9 @@ export default function MapView({ events, hour, day, plan, onPick, pickMode, onM
       } catch { /* bez punktów orientacyjnych mapa i tak działa */ }
     })
     map.current = m
-    return () => { m.remove(); map.current = null }
+    setReady(true)
+    })
+    return () => { cancelled = true; map.current?.remove(); map.current = null }
   }, [])
 
   // pinezki wydarzeń (w trybie planu: tylko punkty planu, ponumerowane)
@@ -134,7 +152,7 @@ export default function MapView({ events, hour, day, plan, onPick, pickMode, onM
       return new maplibregl.Marker({ element: markerEl(g, hour, day, onPick, no), anchor: 'bottom' })
         .setLngLat([g.lng, g.lat]).addTo(m)
     })
-  }, [events, hour, day, onPick, plan])
+  }, [events, hour, day, onPick, plan, ready])
 
   // trasa planu
   useEffect(() => {
@@ -154,7 +172,7 @@ export default function MapView({ events, hour, day, plan, onPick, pickMode, onM
     }
     if (m.getSource('route')) apply()
     else m.once('idle', apply)
-  }, [plan, startPoint])
+  }, [plan, startPoint, ready])
 
   // punkt startu
   useEffect(() => {
@@ -169,7 +187,7 @@ export default function MapView({ events, hour, day, plan, onPick, pickMode, onM
       el.setAttribute('aria-label', 'Punkt startu')
       startMarker.current = new maplibregl.Marker({ element: el }).setLngLat([startPoint.lng, startPoint.lat]).addTo(m)
     }
-  }, [startPoint])
+  }, [startPoint, ready])
 
   useEffect(() => {
     if (focus && map.current) map.current.flyTo({ center: [focus.lng, focus.lat], zoom: 14.5, duration: 900 })

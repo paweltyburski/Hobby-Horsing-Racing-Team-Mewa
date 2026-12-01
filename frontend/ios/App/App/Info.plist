@@ -22,6 +22,13 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Mewa łączy się z serwerem wydarzeń w Twojej sieci Wi-Fi.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Mewa pokazuje wydarzenia blisko Ciebie i liczy dojazd.</string>
 	<key>NSMicrophoneUsageDescription</key>

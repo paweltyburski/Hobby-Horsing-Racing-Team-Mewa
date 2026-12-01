@@ -3,7 +3,7 @@ import { api, auth } from './api'
 import type { Viewer } from './types'
 
 /** Konto opcjonalne: tylko do wydarzeń z ograniczoną widocznością. */
-export default function AccountModal({ viewer, setViewer, onClose }: { viewer: Viewer | null; setViewer: (v: Viewer | null) => void; onClose: () => void }) {
+export default function AccountModal({ viewer, setViewer, onClose, onServer }: { viewer: Viewer | null; setViewer: (v: Viewer | null) => void; onClose: () => void; onServer: () => void }) {
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [demoCode, setDemoCode] = useState<string | null>(null)
@@ -51,6 +51,8 @@ export default function AccountModal({ viewer, setViewer, onClose }: { viewer: V
           </form>
         )}
         {err && <p className="err" role="alert">{err}</p>}
+        <hr className="sep" />
+        <button className="linkbtn" onClick={onServer}>⚙︎ Serwer Mewy (sieć Wi-Fi)</button>
       </div>
     </div>
   )
