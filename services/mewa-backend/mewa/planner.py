@@ -71,6 +71,10 @@ class PlanIn(BaseModel):
     reduced_ticket: bool = Field(False, description="Bilet ulgowy (student, senior)")
     max_distance_km: float | None = Field(None, gt=0)
     prefer_indoor: bool = False
+    indoor_only: bool = Field(False, description="Tylko wydarzenia pod dachem wg źródła (plan B na deszcz)")
+    accessible_first: bool = Field(False, description="Wydarzenia z potwierdzoną dostępnością mają pierwszeństwo")
+    no_transfers: bool = Field(False, description="Dojazdy tylko bez przesiadek (sprawdzane w rozkładzie)")
+    routing: Literal["live", "estimate"] = Field("live", description="estimate = szybki szacunek bez sieci (głos)")
     simulate_rain: int | None = Field(None, ge=0, le=23, description="Demo: deszcz od tej godziny")
     exclude_ids: list[str] = Field(default_factory=list)
 
@@ -87,6 +91,7 @@ class PlanItem(BaseModel):
     assumed_end: bool = False
     estimated: bool = False
     rain_risk: bool = False
+    transfers: int | None = None
     lat: float | None = None
     lng: float | None = None
     steps: list[dict] = Field(default_factory=list)
@@ -176,6 +181,8 @@ def _candidates(data: DataService, p: PlanIn, day: date, viewer: Viewer,
             continue
         if ev.geo is None or ev.start is None:
             continue  # bez godziny ze źródła nie układamy (nie zgadujemy)
+        if p.indoor_only and ev.indoor.value is not True:
+            continue
         s_local = ev.start.astimezone(TZ)
         e_local = ev.end.astimezone(TZ) if ev.end else None
         multi_day = s_local.date() != day
@@ -232,7 +239,15 @@ def _score(c: Cand, p: PlanIn, rain_hours: set[int], wait_min: float, travel_min
         s -= c.dist_km
     if c.ev.added_by == "organizator":
         s += 1
+    if p.accessible_first and is_accessible(c.ev):
+        s += 6
     return s
+
+
+def is_accessible(ev: Event) -> bool:
+    """Potwierdzone ze źródła lub z tabeli miejsc: wejście bez barier albo ogólna deklaracja dostępności."""
+    a = ev.accessibility
+    return bool(a and (a.step_free or getattr(a, "declared_accessible", None)))
 
 
 def build_plan(data: DataService, p: PlanIn, viewer: Viewer, keep: list[str] | None = None) -> Plan:
@@ -270,7 +285,13 @@ def build_plan(data: DataService, p: PlanIn, viewer: Viewer, keep: list[str] | N
     total = 0.0
     unknown: list[str] = []
     for c in chosen:
-        leg = transit.route(cur_lat, cur_lng, c.ev.geo.lat, c.ev.geo.lng, arrive_by=c.start - timedelta(minutes=5))
+        arrive_by = c.start - timedelta(minutes=5)
+        if p.no_transfers:
+            leg = transit.route(cur_lat, cur_lng, c.ev.geo.lat, c.ev.geo.lng, arrive_by=arrive_by, max_transfers=0)
+        elif p.routing == "estimate":
+            leg = transit.estimate_arrive_by(cur_lat, cur_lng, c.ev.geo.lat, c.ev.geo.lng, arrive_by)
+        else:
+            leg = transit.route(cur_lat, cur_lng, c.ev.geo.lat, c.ev.geo.lng, arrive_by=arrive_by)
         gap = (leg.depart - cur_t).total_seconds() / 60
         if gap >= MIN_BREAK_MIN and items:
             meal = 12 <= cur_t.hour <= 15 or 17 <= cur_t.hour <= 19
@@ -285,7 +306,7 @@ def build_plan(data: DataService, p: PlanIn, viewer: Viewer, keep: list[str] | N
         items.append(PlanItem(kind="travel", start=leg.depart.strftime("%H:%M"), end=leg.arrive.strftime("%H:%M"),
                               title="Pieszo" if leg.mode == "walk" else "Komunikacja miejska",
                               detail=leg.summary, cost_pln=cost if cost else None, estimated=leg.estimated,
-                              steps=[s.__dict__ for s in leg.steps]))
+                              transfers=leg.transfers, steps=[s.__dict__ for s in leg.steps]))
         price_known = c.price is not None
         if price_known:
             total += c.price
