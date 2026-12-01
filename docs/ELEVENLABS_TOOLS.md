@@ -10,6 +10,16 @@ Kontrakt i scenariusze: [`specyfikacja_backend_api_smartapp_gda_sk_na_dzi.md`](.
 - Narzędzia zawsze odpowiadają `200 OK`. O wyniku mówi pole `status`: `success`, `empty`, `error`, `unauthorized`, `booked`, `conflict`, `already_booked`, `cancelled`.
 - Odpowiedzi są krótkie: najwyżej 5 wydarzeń, bez HTML-a. Czas odpowiedzi na żywych danych: ~0,2 s.
 
+## Tunel dla ElevenLabs
+
+Przy działającym backendzie (`./scripts/dev.sh`) w osobnym terminalu:
+
+```bash
+./scripts/tunnel.sh
+```
+
+Skrypt stawia tunel Cloudflare (`cloudflared`, a bez niego `npx cloudflared`) do `http://localhost:8000` i wypisuje adres `https://….trycloudflare.com` (to `BASE_URL`) oraz pełne adresy trzech narzędzi. Ctrl+C kończy tunel. Adres zmienia się przy każdym restarcie tunelu – trzeba go wtedy podmienić w panelu agenta i opublikować. Tunel wystawia publicznie całe Mewa API; serwis danych zostaje lokalnie (127.0.0.1:8001).
+
 ## Wskazówki do promptu agenta
 
 ```
