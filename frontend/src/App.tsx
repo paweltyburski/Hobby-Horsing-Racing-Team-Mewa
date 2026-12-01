@@ -7,7 +7,7 @@ import AccountModal from './AccountModal'
 import OrganizerModal from './OrganizerModal'
 import SimpleMode from './SimpleMode'
 import Mascot from './Mascot'
-import { api, auth } from './api'
+import { api, auth, API } from './api'
 import type { Ev, EventList, Plan, Viewer, Weather } from './types'
 import { nowHour, timeState, todayIso } from './time'
 
@@ -43,6 +43,8 @@ export default function App() {
   const [simple, setSimple] = useState(false)
   const [focus, setFocus] = useState<{ lat: number; lng: number; t: number } | null>(null)
   const [reload, setReload] = useState(0)
+  const [sources, setSources] = useState('')
+  useEffect(() => { fetch(`${API}/sources`).then(r => r.json()).then((s: { display_name: string; records: number; kind: string }[]) => setSources(s.filter(x => x.kind === 'events' && x.records > 0).map(x => x.display_name.split(' – ')[0]).join(', '))).catch(() => {}) }, [reload])
   const planRef = useRef<Plan | null>(null)
   useEffect(() => { planRef.current = plan }, [plan])
 
@@ -138,7 +140,7 @@ export default function App() {
         <div className="status" aria-live="polite">
           {error ? <span className="status__err">{error}</span>
             : !data ? 'Ładuję wydarzenia…'
-            : <>{visible.filter(e => e.geo).length} na mapie z {all.length} · źródła: Jestem z Gdańska, NCK, UG{noCoords ? ` · ${noCoords} bez lokalizacji` : ''}</>}
+            : <>{visible.filter(e => e.geo).length} na mapie z {all.length} · źródła: {sources || '…'}{noCoords ? ` · ${noCoords} bez lokalizacji` : ''}</>}
         </div>
       </header>
 

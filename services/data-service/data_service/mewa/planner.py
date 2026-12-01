@@ -148,6 +148,8 @@ def _interest_score(ev: Event, interests: list[str]) -> int:
         return 1
     text = fold(" ".join(filter(None, [ev.title, ev.category_raw, ev.audience_raw, ev.description_short])))
     score = 0
+    if "senior" in text and "seniorzy" not in [fold(i) for i in interests]:
+        score -= 1  # zajęcia dla seniorów tylko, gdy ktoś o nie prosi
     for key in interests:
         spec = INTERESTS.get(fold(key)) or {"cats": set(), "words": [key]}
         if ev.category in spec["cats"] and ev.category_origin == "source":
