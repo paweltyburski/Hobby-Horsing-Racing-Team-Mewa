@@ -8,6 +8,8 @@
   --sh-btn: rgba(65, 61, 69, .2) 0 2px 0 0; --sh-card: 0 1px 2px rgba(0, 0, 0, .04); --sh-float: 0 10px 30px -12px rgba(45, 44, 43, .35);
   --f: "DM Sans", Inter, "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --safe-t: env(safe-area-inset-top); --safe-b: env(safe-area-inset-bottom);
+  /* pod paskiem Windy wystarczy mniejszy zapas niż pełny margines systemowy: kreska iPhone'a ma 5 pt */
+  --safe-bar: max(4px, calc(var(--safe-b) - 14px));
   font-family: var(--f); color: var(--ink); background: var(--cream);
   letter-spacing: -.01em; -webkit-font-smoothing: antialiased;
 }
@@ -383,3 +385,117 @@ q { quotes: none; display: block; margin-top: 4px; font: 400 14px/1.5 var(--f); 
 .app--simple:not(.desk) .top { position: static; margin: calc(12px + var(--safe-t)) 12px 0; }
 .app--simple:not(.desk) .greet { max-width: 640px; width: 100%; margin: 0 auto; }
 .app--simple:not(.desk) .simplelist { position: static; overflow: visible; flex: 1; top: auto; }
+
+/* =========================================================================================
+   TELEFON: góra jak w Google Maps, karta wysuwana jak w Google, dół i menu jak w Windy
+   ========================================================================================= */
+.mob .gtop { position: absolute; top: calc(10px + var(--safe-t)); left: 12px; right: 12px; z-index: 10; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.mob .gtop > * { pointer-events: auto; }
+.gsearch {
+  display: flex; align-items: center; gap: 8px; height: 54px; padding: 0 6px 0 12px; background: var(--white);
+  border: 1px solid var(--linen); border-radius: var(--r-pill); box-shadow: 0 6px 18px -10px rgba(45,44,43,.45);
+}
+.gsearch input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: 500 17px/1.2 var(--f); color: var(--ink); }
+.gsearch__me { width: 42px; height: 42px; border-radius: 50%; background: var(--cream); border: 2px solid var(--blue); display: grid; place-items: center; flex: none; color: var(--graphite); }
+.gchips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -12px; padding: 0 12px 4px; }
+.gchips::-webkit-scrollbar { display: none; }
+.gchips .chip { box-shadow: 0 2px 8px -4px rgba(45,44,43,.35); min-height: 40px; padding: 8px 14px; }
+.chip--plan { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 700; }
+.chip--plan svg { stroke: #fff; }
+
+.fabs { position: absolute; right: 14px; z-index: 12; display: flex; flex-direction: column; align-items: center; gap: 10px; transition: bottom .28s cubic-bezier(.2,.8,.2,1); }
+.mob--full .fabs, .mob--full .mobtoast { opacity: 0; pointer-events: none; }
+.fab { width: 48px; height: 48px; border-radius: 50%; background: var(--white); border: 1px solid var(--linen); display: grid; place-items: center; box-shadow: var(--sh-float); color: var(--graphite); }
+.fab--menu { width: 56px; height: 56px; background: var(--orange); border: 0; color: #fff; }
+.fabs .mascot { position: static; }
+.fabs .mascot__bub { display: none; }
+.mob .fabs .mascotpanel { position: fixed; left: 12px; right: 12px; width: auto; bottom: calc(56px + var(--safe-bar) + 16px); max-height: 62vh; z-index: 40; }
+.mobtoast { position: absolute; left: 12px; right: 84px; z-index: 12; transition: bottom .28s cubic-bezier(.2,.8,.2,1); }
+.raintoast { display: inline-flex; align-items: center; gap: 10px; background: var(--yellow); border-radius: var(--r-card); padding: 6px 6px 6px 12px; font: 500 14px/1.3 var(--f); box-shadow: var(--sh-float); }
+.raintoast .chip { min-height: 36px; padding: 6px 12px; border-color: var(--ink); }
+
+.gsheet {
+  position: absolute; left: 0; right: 0; z-index: 11; background: var(--white); border-radius: 24px 24px 0 0;
+  box-shadow: 0 -8px 28px -14px rgba(45,44,43,.4); display: flex; flex-direction: column; transition: height .28s cubic-bezier(.2,.8,.2,1);
+}
+.gsheet.is-drag { transition: none; }
+.gsheet__drag { touch-action: none; padding: 8px 16px 8px; cursor: grab; flex: none; }
+.gsheet__grab { display: block; width: 40px; height: 5px; border-radius: 5px; background: var(--drift); margin: 0 auto 10px; }
+.gs-head { display: flex; align-items: center; gap: 12px; }
+.gs-head--browse h2 { font-size: 19px; }
+.gsheet__drag .moments { margin: 10px -16px 0; padding: 0 16px 2px; }
+.gs-head__txt { flex: 1; min-width: 0; }
+.gs-head h2 { margin: 0; font: 700 20px/1.25 var(--f); letter-spacing: -.4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.gs-head small { display: block; font: 500 13px/1.4 var(--f); color: var(--stone); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.wxchip { flex: none; background: var(--cream); border-radius: var(--r-pill); padding: 6px 12px; font: 700 15px/1.2 var(--f); white-space: nowrap; }
+.gs-head .wxchip small, .wxchip small { display: inline; font: 500 13px/1.2 var(--f); color: var(--stone); }
+.gsheet__body { flex: 1; min-height: 0; padding: 0 16px 16px; overscroll-behavior: contain; }
+.moments { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 10px; }
+.moments::-webkit-scrollbar { display: none; }
+.moments .chip { min-height: 38px; padding: 6px 14px; }
+.gsheet .panel { position: static; width: auto; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+.gsheet .panel__head { display: none; }
+.gsheet .panel__scroll { padding: 0; overflow: visible; }
+.gsheet .card { box-shadow: none; }
+
+.mobbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 13; }
+.windy { display: flex; align-items: center; gap: 10px; height: calc(56px + var(--safe-bar)); padding: 0 12px var(--safe-bar); background: var(--ink); color: #fff; }
+.windy__play { width: 40px; height: 40px; border-radius: 50%; background: #fff; color: var(--ink); font-size: 15px; flex: none; display: grid; place-items: center; }
+.windy__track { position: relative; flex: 1; height: 48px; }
+.windy__days { position: absolute; top: 2px; left: 0; right: 0; display: flex; }
+.windy__days button { flex: 1; text-align: left; font: 500 13px/1.2 var(--f); color: rgba(255,255,255,.55); padding: 2px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.windy__days button span { font-weight: 400; margin-left: 4px; }
+.windy__days button.is-on { color: #fff; font-weight: 700; }
+.windy__rail { position: absolute; left: 0; right: 0; bottom: 12px; height: 8px; display: flex; gap: 1px; border-radius: 4px; overflow: hidden; }
+.windy__rail i { flex: 1; background: rgba(255,255,255,.16); }
+.windy__rail i.rain { background: var(--celeste); }
+.windy__rail i.sim { background: repeating-linear-gradient(45deg, var(--celeste) 0 3px, rgba(0,164,255,.45) 3px 6px); }
+.windy__now { position: absolute; top: -4px; width: 2px; height: 16px; background: var(--orange); }
+.windy__split { position: absolute; top: -6px; width: 1px; height: 20px; background: rgba(255,255,255,.45); }
+.windy__range { position: absolute; left: 0; right: 0; bottom: 2px; width: 100%; height: 28px; margin: 0; background: transparent; -webkit-appearance: none; appearance: none; }
+.windy__range::-webkit-slider-runnable-track { height: 28px; background: transparent; }
+.windy__range::-webkit-slider-thumb { -webkit-appearance: none; width: 84px; height: 28px; opacity: 0; }
+.windy__range::-moz-range-thumb { width: 84px; height: 28px; opacity: 0; border: 0; }
+/* dymek z godziną leży na torze jak uchwyt suwaka, więc nie zasłania karty nad paskiem */
+.windy__bubble {
+  position: absolute; bottom: 4px; transform: translateX(-50%); background: var(--orange); color: #fff; white-space: nowrap;
+  font: 700 14px/1 var(--f); padding: 6px 10px; border-radius: var(--r-pill); pointer-events: none; box-shadow: 0 0 0 2px var(--ink);
+}
+
+/* menu jak w Windy: panel wysuwany z prawej */
+.menu { position: fixed; inset: 0; z-index: 45; background: rgba(45,44,43,.35); }
+.menu__panel {
+  position: absolute; right: 0; top: 0; bottom: 0; width: min(380px, 88vw); background: var(--cream); padding: calc(14px + var(--safe-t)) 14px 14px;
+  overflow-y: auto; box-shadow: -10px 0 30px -15px rgba(45,44,43,.5); animation: menuin .22s ease-out;
+}
+@keyframes menuin { from { transform: translateX(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+.menu__head { display: flex; justify-content: space-between; align-items: center; padding: 4px 4px 12px; }
+.menu__head b { font: 700 24px/1.2 var(--f); letter-spacing: -.5px; }
+.menu__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.menu__item { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; background: var(--white); border: 1px solid var(--linen); border-radius: var(--r-card); padding: 14px 16px; min-height: 60px; }
+.menu__item b { display: block; font: 700 16px/1.3 var(--f); }
+.menu__item small { display: block; font: 500 13px/1.4 var(--f); color: var(--stone); }
+.menu__sw { flex: none; width: 48px; height: 28px; border-radius: var(--r-pill); background: var(--linen); position: relative; }
+.menu__sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: var(--sh-btn); transition: transform .2s; }
+.menu__sw.is-on { background: var(--orange); }
+.menu__sw.is-on::after { transform: translateX(20px); }
+.menu__info { background: var(--white); border: 1px solid var(--linen); border-radius: var(--r-card); padding: 14px 16px; font: 400 14px/1.5 var(--f); }
+.menu__info b { display: block; font: 700 16px/1.3 var(--f); margin-bottom: 6px; }
+.menu__info p { margin: 0 0 8px; }
+.menu__info ul { margin: 0 0 8px; padding-left: 18px; }
+
+/* desktop: pasek Windy na dole mapy, przyciski Mewy i menu nad nim */
+.deskbar { position: absolute; left: calc(var(--left) + 16px); right: 16px; bottom: 16px; z-index: 12; }
+.deskbar .windy { height: 60px; padding-bottom: 0; border-radius: 18px; box-shadow: var(--sh-float); }
+.deskbar .raintoast { position: absolute; left: 0; bottom: calc(100% + 52px); }
+.fabs--desk { right: 24px; bottom: 132px; }
+.fabs--desk.fabs--low { bottom: 24px; }
+.desk .fabs .mascotpanel { position: absolute; right: 0; bottom: calc(100% + 12px); }
+
+/* karta wydarzenia w wysuwanej karcie: płasko jak w Google, tytuł jest już w nagłówku */
+.evlist { display: flex; flex-direction: column; gap: 14px; }
+.gsheet .evlist .card { border: 0; border-radius: 0; background: transparent; }
+.gsheet .evlist .card__img { height: 180px; border-radius: 16px; object-fit: cover; }
+.gsheet .evlist .card__body { padding: 12px 0 8px; }
+.gsheet .evlist--one .card__body > h2 { display: none; }
+.gsheet .evlist:not(.evlist--one) .card { border-bottom: 1px solid var(--linen); }
