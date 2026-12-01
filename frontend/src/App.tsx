@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import MapView from './MapView'
 import PlanPanel, { type StartSel } from './PlanPanel'
 import AccountModal from './AccountModal'
+import ProfileModal from './ProfileModal'
 import OrganizerModal from './OrganizerModal'
 import ServerSettings from './ServerSettings'
 import Mascot from './Mascot'
@@ -15,7 +16,7 @@ import BottomSheet, { type Snap } from './BottomSheet'
 import MenuDrawer, { type MenuItem } from './MenuDrawer'
 import { EventCard, EventHero } from './EventSheet'
 import { api, auth, API } from './api'
-import type { Ev, EventList, Plan, Viewer, Weather } from './types'
+import type { Ev, EventList, Plan, PlanParams, Session, Viewer, Weather } from './types'
 import { fmtHour, hourOf, nowHour, timeState, todayIso, weekday } from './time'
 
 type PickTarget = 'start' | 'organizer' | null
@@ -75,6 +76,9 @@ export default function App() {
   const [serverOpen, setServerOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [viewer, setViewer] = useState<Viewer | null>(null)
+  const [profileOpen, setProfileOpen] = useState(false)
+  // domyślne pola „Ułóż mi dzień” z profilu konta (GET /me/filters)
+  const [planDefaults, setPlanDefaults] = useState<Partial<PlanParams> | undefined>(undefined)
   const [focus, setFocus] = useState<{ lat: number; lng: number; t: number } | null>(null)
   const [reload, setReload] = useState(0)
   const [sources, setSources] = useState<{ name: string; records: number; last: string | null }[]>([])
@@ -100,7 +104,38 @@ export default function App() {
   const isToday = dayOffset === 0
   const weather = weathers[dayOffset]
 
-  useEffect(() => { if (auth.token) api.me().then(setViewer).catch(() => auth.set(null)) }, [])
+  // filtry z profilu: przełączniki na mapie + domyślne pola planu (docs/ACCOUNTS.md)
+  const applyProfile = useCallback(() => {
+    api.filters().then(f => {
+      setOnlyFree(f.app.only_free); setOnlyIndoor(f.app.only_indoor); setOnlyAccessible(f.app.only_accessible)
+      const p = f.plan
+      setPlanDefaults({
+        district: p.district, interests: p.interests, reduced_ticket: p.reduced_ticket, budget_pln: p.budget_pln,
+        max_distance_km: p.max_distance_km, prefer_indoor: p.prefer_indoor, accessible_first: p.accessible_first, no_transfers: p.no_transfers,
+        ...(p.from_time ? { from_time: p.from_time } : {}), ...(p.to_time ? { to_time: p.to_time } : {}),
+      })
+    }).catch(() => {})
+  }, [])
+  const logout = useCallback(() => {
+    auth.set(null); setViewer(null); setPlanDefaults(undefined)
+    setOnlyFree(false); setOnlyIndoor(false); setOnlyAccessible(false)
+  }, [])
+  const onSession = useCallback((s: Session) => {
+    auth.set(s.token); setViewer(s.viewer); applyProfile(); setAccountOpen(false)
+  }, [applyProfile])
+  // ikonka konta: zalogowany od razu do profilu, niezalogowany do logowania/rejestracji
+  const openAccount = () => (viewer?.user_id ? setProfileOpen(true) : setAccountOpen(true))
+  const refreshAccount = useCallback(() => { api.me().then(setViewer).catch(() => {}); applyProfile() }, [applyProfile])
+
+  useEffect(() => {
+    if (!auth.token) return
+    api.me().then(v => {
+      // token konta, którego backend już nie uznaje (zmiana hasła na innym urządzeniu, usunięte konto)
+      if (auth.isAccount && !v.user_id) { logout(); setAccountOpen(true); return }
+      setViewer(v)
+      if (v.user_id) applyProfile()
+    }).catch(() => auth.set(null))
+  }, [applyProfile, logout])
 
   useEffect(() => {
     setError(null)
@@ -278,7 +313,8 @@ export default function App() {
     { kind: 'toggle', label: 'Prosty widok', hint: 'duży tekst, lista zamiast mapy', on: simpleView, onToggle: () => setSimpleView(v => !v) },
     { kind: 'toggle', label: 'Symuluj deszcz (demo)', hint: weather?.simulated_rain_from != null ? `od ${weather.simulated_rain_from}:00` : 'pokazuje plan B pod dachem', on: weather?.simulated_rain_from != null, onToggle: () => setSimulateRain(v => (v != null ? null : Math.max(8, Math.min(21, Math.floor(hour))))) },
     { kind: 'link', label: 'Dodaj wydarzenie', hint: 'dla organizatorów', icon: 'plus', onClick: () => setOrgOpen(true) },
-    { kind: 'link', label: viewer?.student_verified ? 'Konto: student zweryfikowany' : viewer?.student ? 'Konto: student' : 'Konto', hint: 'wydarzenia tylko dla studentów', icon: 'user', onClick: () => setAccountOpen(true) },
+    { kind: 'link', label: viewer?.name ? `Konto: ${viewer.name}` : viewer?.student_verified ? 'Konto: student zweryfikowany' : viewer?.student ? 'Konto: student' : 'Konto', hint: viewer?.user_id ? 'profil i preferencje' : 'zaloguj się, preferencje, status studenta', icon: 'user', onClick: openAccount },
+    ...(viewer?.user_id ? [{ kind: 'link' as const, label: 'Wyloguj', hint: viewer.name ?? '', icon: 'logout' as const, onClick: logout }] : []),
     { kind: 'link', label: 'Serwer Mewy', hint: 'adres w sieci Wi-Fi', onClick: () => setServerOpen(true) },
     {
       kind: 'info', label: 'O danych', body: (
@@ -301,7 +337,10 @@ export default function App() {
   const modals = (
     <>
       <MenuDrawer open={menuOpen} onClose={() => setMenuOpen(false)} items={menuItems} />
-      {accountOpen && <AccountModal viewer={viewer} setViewer={setViewer} onClose={() => setAccountOpen(false)} onServer={() => { setAccountOpen(false); setServerOpen(true) }} />}
+      {accountOpen && <AccountModal viewer={viewer} setViewer={setViewer} onSession={onSession}
+        onClose={() => setAccountOpen(false)} onServer={() => { setAccountOpen(false); setServerOpen(true) }} />}
+      {profileOpen && <ProfileModal onClose={() => setProfileOpen(false)} onSaved={refreshAccount}
+        onSession={s => { auth.set(s.token); setViewer(s.viewer) }} onDeleted={() => { logout(); setProfileOpen(false) }} />}
       {serverOpen && <ServerSettings onClose={() => setServerOpen(false)} />}
       {orgOpen && <OrganizerModal day={date} location={orgLoc} onPickOnMap={() => { setOrgOpen(false); setPick('organizer'); setSnap('peek') }}
         onClose={() => setOrgOpen(false)} onAdded={() => setReload(r => r + 1)} />}
@@ -312,7 +351,7 @@ export default function App() {
     <PlanPanel day={date} isToday={isToday} start={start} setStart={s => { setStart(s); setPick(null) }}
       onPickOnMap={() => { setPick('start'); if (!isDesktop) setSnap('peek') }}
       plan={plan} setPlan={setPlan} simulateRain={simulateRain} onFocus={focusOn} onClose={backToBrowse}
-      include={include} onRemoveInclude={id => setInclude(xs => xs.filter(x => x.id !== id))} />
+      defaults={planDefaults} include={include} onRemoveInclude={id => setInclude(xs => xs.filter(x => x.id !== id))} />
   )
 
   // ======================================== DESKTOP ========================================
@@ -333,7 +372,8 @@ export default function App() {
           <button className="rail__btn" aria-pressed={simpleView} onClick={() => { setSimpleView(v => !v); setSideOpen(true) }}><Icon name="text" /><span>Prosty widok</span></button>
           <button className="rail__btn" onClick={() => setMenuOpen(true)}><Icon name="menu" /><span>Menu</span></button>
           <span className="rail__fill" />
-          <button className="rail__btn" onClick={() => setAccountOpen(true)}><Icon name="user" /><span>{viewer?.student_verified ? 'Student ✓' : viewer?.student ? 'Student' : 'Konto'}</span></button>
+          {viewer?.user_id && <button className="rail__btn" onClick={logout} aria-label="Wyloguj"><Icon name="logout" /><span>Wyloguj</span></button>}
+          <button className="rail__btn" onClick={openAccount}><Icon name="user" /><span>{viewer?.name ?? (viewer?.student_verified ? 'Student ✓' : viewer?.student ? 'Student' : 'Konto')}</span></button>
         </nav>
 
         {sideOpen && (
@@ -493,7 +533,7 @@ export default function App() {
             onKeyDown={e => { searchKeys(e); if (e.key === 'Enter') setSnap('half') }} />
           {(query || searchFocus) && <button className="iconbtn iconbtn--flat" onClick={clearSearch} aria-label="Wyczyść"><Icon name="close" size={18} /></button>}
           <button className="iconbtn iconbtn--flat" onClick={talk} aria-label="Zapytaj Mewę głosem"><Icon name="mic" size={22} /></button>
-          <button className="gsearch__me" onClick={() => setAccountOpen(true)} aria-label="Konto">{viewer?.student ? '🎓' : <Icon name="user" size={20} />}</button>
+          <button className="gsearch__me" onClick={openAccount} aria-label="Konto">{viewer?.name ? <b>{viewer.name[0].toUpperCase()}</b> : viewer?.student ? '🎓' : <Icon name="user" size={20} />}</button>
         </div>
         <div className="gchips" role="group" aria-label="Plan i filtry">
           <button className="chip chip--plan" onClick={openPlan}><Icon name="spark" size={16} /> Ułóż mi dzień</button>

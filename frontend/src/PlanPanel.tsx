@@ -40,7 +40,7 @@ function hhmmNow(): string {
 }
 
 export default function PlanPanel(props: Props) {
-  const { day, isToday, start, setStart, onPickOnMap, plan, setPlan, simulateRain, onClose, onFocus, include = [], onRemoveInclude } = props
+  const { day, isToday, start, setStart, onPickOnMap, plan, setPlan, simulateRain, onClose, onFocus, defaults, include = [], onRemoveInclude } = props
   const includeIds = include.map(e => e.id)
   const [districts, setDistricts] = useState<District[]>([])
   const [fromTime, setFromTime] = useState(isToday ? (hhmmNow() < '22:00' ? hhmmNow() : '12:00') : '12:00')
@@ -53,10 +53,29 @@ export default function PlanPanel(props: Props) {
 
   useEffect(() => { api.districts().then(setDistricts).catch(() => setDistricts([])) }, [])
 
+  // preferencje z profilu konta (GET /me/filters) jako wartości startowe formularza
+  useEffect(() => {
+    if (!defaults || plan) return
+    if (defaults.from_time) setFromTime(defaults.from_time)
+    if (defaults.to_time) setToTime(defaults.to_time)
+    if (defaults.budget_pln !== undefined) setBudget(defaults.budget_pln == null ? '' : String(defaults.budget_pln))
+    if (defaults.interests) setInterests(defaults.interests)
+    if (defaults.reduced_ticket !== undefined) setReduced(defaults.reduced_ticket)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [defaults])
+  useEffect(() => {
+    if (start || !defaults?.district) return
+    const d = districts.find(x => x.name === defaults.district)
+    if (d) setStart({ lat: d.lat, lng: d.lng, label: d.name })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [defaults, districts])
+
   const params = (): PlanParams => ({
     start: start ? { lat: start.lat, lng: start.lng, label: start.label } : null,
     date: day, from_time: fromTime, to_time: toTime,
     budget_pln: budget === '' ? null : Number(budget), interests, reduced_ticket: reduced,
+    max_distance_km: defaults?.max_distance_km ?? null, prefer_indoor: defaults?.prefer_indoor ?? false,
+    accessible_first: defaults?.accessible_first ?? false, no_transfers: defaults?.no_transfers ?? false,
     simulate_rain: simulateRain, include_ids: includeIds,
   })
 
@@ -128,6 +147,7 @@ export default function PlanPanel(props: Props) {
               </div>
             </fieldset>
             <label className="check"><input type="checkbox" checked={reduced} onChange={e => setReduced(e.target.checked)} /> Bilet ulgowy (student, senior)</label>
+            {defaults && <p className="hint">Wypełnione według Twojego profilu{defaults.no_transfers ? ' · bez przesiadek' : ''}{defaults.accessible_first ? ' · ♿ bez barier' : ''}{defaults.max_distance_km ? ` · do ${defaults.max_distance_km} km` : ''}.</p>}
             <button className="cta" disabled={busy}>{busy ? 'Układam…' : 'Ułóż mi dzień'}</button>
           </form>
         )}

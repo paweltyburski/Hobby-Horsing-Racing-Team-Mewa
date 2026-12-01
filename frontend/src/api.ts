@@ -1,4 +1,4 @@
-import type { District, EventList, Plan, PlanParams, Viewer, Weather } from './types'
+import type { District, EventList, Filters, Plan, PlanParams, Preferences, ProfileOptions, ScheduleItem, Session, StudentInfo, User, Viewer, Weather } from './types'
 
 const TOKEN_KEY = 'mewa.token'
 const SERVER_KEY = 'mewa.server'
@@ -25,6 +25,13 @@ export const server = {
 export const auth = {
   get token() { return localStorage.getItem(TOKEN_KEY) },
   set(token: string | null) { token ? localStorage.setItem(TOKEN_KEY, token) : localStorage.removeItem(TOKEN_KEY) },
+  /** Token konta (e-mail i hasło) niesie `uid`; token studenta bez konta – nie. */
+  get isAccount(): boolean {
+    try {
+      const body = (this.token ?? '').split('.')[0].replace(/-/g, '+').replace(/_/g, '/')
+      return 'uid' in JSON.parse(atob(body + '='.repeat((4 - body.length % 4) % 4)))
+    } catch { return false }
+  },
 }
 
 async function req<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -36,6 +43,7 @@ async function req<T>(path: string, init: RequestInit = {}): Promise<T> {
     try { const j = await r.json(); msg = typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail) } catch { /* */ }
     throw new Error(msg)
   }
+  if (r.status === 204) return undefined as T
   return r.json() as Promise<T>
 }
 
@@ -50,6 +58,25 @@ export const api = {
   declare: () => req<{ token: string; viewer: Viewer }>('/auth/declare', { method: 'POST', body: JSON.stringify({ student: true }) }),
   studentStart: (email: string) => req<{ sent: boolean; domain: string; demo_code: string | null }>('/auth/student/start', { method: 'POST', body: JSON.stringify({ email }) }),
   studentVerify: (email: string, code: string) => req<{ token: string; viewer: Viewer }>('/auth/student/verify', { method: 'POST', body: JSON.stringify({ email, code }) }),
+  // --- konto (docs/ACCOUNTS.md) ---
+  register: (email: string, password: string, name: string) => req<Session>('/auth/register', { method: 'POST', body: JSON.stringify({ email, password, name }) }),
+  login: (email: string, password: string) => req<Session>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
+  forgotPassword: (email: string) => req<{ sent: boolean; message: string; demo_reset_token: string | null }>('/auth/password/forgot', { method: 'POST', body: JSON.stringify({ email }) }),
+  resetPassword: (token: string, new_password: string) => req<Session>('/auth/password/reset', { method: 'POST', body: JSON.stringify({ token, new_password }) }),
+  profileOptions: () => req<ProfileOptions>('/profile/options'),
+  getMe: () => req<User>('/me'),
+  patchMe: (body: { name?: string; phone_number?: string; preferences?: Preferences }) => req<User>('/me', { method: 'PATCH', body: JSON.stringify(body) }),
+  putPreferences: (p: Preferences) => req<User>('/me/preferences', { method: 'PUT', body: JSON.stringify(p) }),
+  filters: () => req<Filters>('/me/filters'),
+  changePassword: (current_password: string, new_password: string) => req<Session>('/me/password', { method: 'PUT', body: JSON.stringify({ current_password, new_password }) }),
+  setPin: (pin: string | null) => req<User>('/me/pin', { method: 'PUT', body: JSON.stringify({ pin }) }),
+  deleteAccount: (password: string) => req<void>('/me', { method: 'DELETE', body: JSON.stringify({ password }) }),
+  schedule: (date: string) => req<ScheduleItem[]>(`/me/schedule?date=${date}`),
+  myStudent: () => req<StudentInfo>('/me/student'),
+  myStudentDeclare: () => req<StudentInfo>('/me/student/declare', { method: 'POST' }),
+  myStudentStart: (email: string) => req<{ sent: boolean; domain: string; demo_code: string | null }>('/me/student/start', { method: 'POST', body: JSON.stringify({ email }) }),
+  myStudentVerify: (email: string, code: string) => req<StudentInfo>('/me/student/verify', { method: 'POST', body: JSON.stringify({ email, code }) }),
+  myStudentClear: () => req<StudentInfo>('/me/student', { method: 'DELETE' }),
   addOrganizerEvent: (body: unknown, key: string) =>
     req('/organizer/events', { method: 'POST', body: JSON.stringify(body), headers: { 'X-Organizer-Key': key } }),
 }
