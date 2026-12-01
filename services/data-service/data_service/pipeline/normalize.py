@@ -108,12 +108,21 @@ _ACCESS_RULES: dict[str, re.Pattern[str]] = {
 }
 
 
+_NEGATION = re.compile(r"\b(?:brak\w*|bez|nie|niestety)\b")
+
+
 def parse_accessibility(raw: str | None, source_url: str) -> Accessibility | None:
     """Tylko pozytywne stwierdzenia z tekstu. Brak wzmianki = None (nie False)."""
     if not raw:
         return None
-    text = fold(raw)
-    found = {k: True for k, rx in _ACCESS_RULES.items() if rx.search(text)}
+    found: dict[str, bool] = {}
+    # zdanie po zdaniu (i po przecinku): „bez windy”, „brak PJM”, „nie będzie tłumaczone” to zaprzeczenia
+    for clause in re.split(r"[.;,\n]+", fold(raw)):
+        for k, rx in _ACCESS_RULES.items():
+            for m in rx.finditer(clause):
+                if not _NEGATION.search(clause[: m.start()]):
+                    found[k] = True
+                    break
     return Accessibility(origin="source", raw=raw, source_url=source_url, **found)
 
 
