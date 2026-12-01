@@ -9,11 +9,28 @@ import SimpleMode from './SimpleMode'
 import ServerSettings from './ServerSettings'
 import Mascot from './Mascot'
 import Gull from './Gull'
+import Icon from './Icon'
+import DiscoverList from './DiscoverList'
+import { EventCard } from './EventSheet'
 import { api, auth, API } from './api'
 import type { Ev, EventList, Plan, Viewer, Weather } from './types'
 import { nowHour, timeState, todayIso } from './time'
 
 type PickTarget = 'start' | 'organizer' | null
+
+function useMedia(q: string) {
+  const [m, setM] = useState(() => window.matchMedia(q).matches)
+  useEffect(() => {
+    const mq = window.matchMedia(q)
+    const on = () => setM(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [q])
+  return m
+}
+
+const RAIL_W = 72
+const SIDE_W = 408
 
 function haversine(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
   const R = 6371, r = Math.PI / 180
@@ -52,6 +69,10 @@ export default function App() {
   const [sources, setSources] = useState('')
   useEffect(() => { fetch(`${API}/sources`).then(r => r.json()).then((s: { display_name: string; records: number; kind: string }[]) => setSources(s.filter(x => x.kind === 'events' && x.records > 0).map(x => x.display_name.split(' – ')[0]).join(', '))).catch(() => {}) }, [reload])
   const planRef = useRef<Plan | null>(null)
+  const isDesktop = useMedia('(min-width: 1024px)')
+  const [query, setQuery] = useState('')
+  const [hoverId, setHoverId] = useState<string | null>(null)
+  const [sideOpen, setSideOpen] = useState(true)
   useEffect(() => { planRef.current = plan; if (plan) setPick(null) }, [plan])
 
   const date = todayIso(dayOffset)
@@ -80,11 +101,15 @@ export default function App() {
   const visible = useMemo(() => all.filter(e => {
     if (onlyFree && e.price.kind !== 'free') return false
     if (onlyIndoor && e.indoor.value !== true) return false
+    if (query.trim()) {
+      const q = query.trim().toLowerCase()
+      if (![e.title, e.venue_name, e.address, e.organizer, e.district, e.description_short, e.category_raw].some(x => x?.toLowerCase().includes(q))) return false
+    }
     if (onlyAccessible && !(e.accessibility && (e.accessibility.step_free || e.accessibility.declared_accessible || e.accessibility.elevator))) return false
     if (!onlyNow) return true
     const s = timeState(e, hour, date)
     return s === 'now' || s === 'soon'
-  }), [all, hour, onlyNow, onlyFree, onlyAccessible, onlyIndoor, date])
+  }), [all, hour, onlyNow, onlyFree, onlyAccessible, onlyIndoor, query, date])
 
   const noCoords = all.filter(e => !e.geo).length
   const distanceOf = useCallback((e: Ev) => (start && e.geo ? haversine(start, e.geo) : null), [start])
@@ -122,10 +147,111 @@ export default function App() {
     )
   }
 
+  const filterChips = (
+    <>
+      <button className="chip" aria-pressed={isToday} onClick={() => { setDayOffset(0); setHourRaw(Math.max(6, nowHour())); setPlan(null) }}>Dziś</button>
+      <button className="chip" aria-pressed={dayOffset === 1} onClick={() => { setDayOffset(1); setHourRaw(12); setPlan(null) }}>Jutro</button>
+      <button className="chip" aria-pressed={onlyNow} onClick={() => setOnlyNow(v => !v)}>O tej godzinie</button>
+      <button className="chip" aria-pressed={onlyFree} onClick={() => setOnlyFree(v => !v)}>Bezpłatne</button>
+      <button className="chip" aria-pressed={onlyIndoor} onClick={() => setOnlyIndoor(v => !v)}>Pod dachem</button>
+      <button className="chip" aria-pressed={onlyAccessible} onClick={() => setOnlyAccessible(v => !v)}>♿ Dostępne</button>
+    </>
+  )
+  const statusLine = error
+    ? <><span className="status__err">{error}</span> <button className="linkbtn" onClick={() => setServerOpen(true)}>Ustaw serwer</button></>
+    : !data ? 'Ładuję wydarzenia…'
+    : <>{visible.filter(e => e.geo).length} na mapie z {all.length} · źródła: {sources || '…'}{noCoords ? ` · ${noCoords} bez lokalizacji` : ''}</>
+
   const h = new Date().getHours()
   const hello = h < 12 ? 'Dzień dobry' : h < 18 ? 'Miłego popołudnia' : 'Dobry wieczór'
   const mascot = <Mascot tools={mascotTools} date={date} />
 
+
+  if (isDesktop) {
+    const sideW = sideOpen ? SIDE_W : 0
+    const view = planOpen ? 'plan' : picked ? 'event' : 'list'
+    const goList = () => { setPlanOpen(false); setPicked(null) }
+    return (
+      <div className={`app desk${big ? ' app--big' : ''}${sideOpen ? '' : ' desk--collapsed'}`}
+        style={{ ['--rail' as string]: `${RAIL_W}px`, ['--side' as string]: `${sideW}px` }}>
+        <MapView events={visible} hour={hour} day={date} plan={planOpen ? plan : null}
+          onPick={evs => { setPicked(evs); setPlanOpen(false); setSideOpen(true) }}
+          pickMode={pick !== null} onMapClick={onMapClick} focus={focus} startPoint={planOpen ? start : null}
+          padding={{ left: RAIL_W + sideW, top: 70, bottom: 250, right: 64 }} controls highlight={hoverId} />
+
+        <nav className="rail" aria-label="Nawigacja">
+          <button className="rail__logo" onClick={goList} aria-label="Mewa: odkrywaj"><Gull size={40} /></button>
+          <button className="rail__btn" aria-current={view === 'list'} onClick={() => { goList(); setSideOpen(true) }}><Icon name="compass" /><span>Odkrywaj</span></button>
+          <button className="rail__btn" aria-current={view === 'plan'} onClick={() => { setPicked(null); setPlanOpen(true); setSideOpen(true) }}><Icon name="route" /><span>Plan dnia</span></button>
+          <button className="rail__btn" aria-pressed={big} onClick={() => setBig(v => !v)}><Icon name="text" /><span>Duży tekst</span></button>
+          <button className="rail__btn" onClick={() => setSimple(true)}><Icon name="list" /><span>Tryb prosty</span></button>
+          <button className="rail__btn" onClick={() => setOrgOpen(true)}><Icon name="plus" /><span>Dodaj</span></button>
+          <span className="rail__fill" />
+          <button className="rail__btn" onClick={() => setAccountOpen(true)}><Icon name="user" /><span>{viewer?.student_verified ? 'Student ✓' : viewer?.student ? 'Student' : 'Konto'}</span></button>
+        </nav>
+
+        {sideOpen && (
+          <aside className="side" aria-label={view === 'plan' ? 'Plan dnia' : view === 'event' ? 'Wydarzenie' : 'Odkrywaj'}>
+            <div className="side__search">
+              <Icon name="search" size={20} />
+              <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Szukaj w Gdańsku: koncert, joga, wystawa…" aria-label="Szukaj wydarzeń" />
+              {query && <button className="iconbtn iconbtn--flat" onClick={() => setQuery('')} aria-label="Wyczyść"><Icon name="close" size={18} /></button>}
+            </div>
+
+            {view === 'list' && (
+              <div className="side__scroll">
+                <div className="side__hello">
+                  <small>{hello} · Gdańsk</small>
+                  <h1>Co dziś robimy?</h1>
+                  <button className="pill blue wide" onClick={() => setPlanOpen(true)}>Ułóż mi dzień</button>
+                </div>
+                <div className="side__status">{statusLine}</div>
+                <DiscoverList events={visible} hour={hour} day={date} distanceOf={distanceOf}
+                  onOpen={ev => { setPicked([ev]); if (ev.geo) focusOn(ev.geo.lat, ev.geo.lng) }} onHover={setHoverId} />
+              </div>
+            )}
+
+            {view === 'event' && picked && (
+              <div className="side__scroll">
+                <button className="side__back" onClick={goList}><Icon name="back" size={18} /> Wróć do wyników</button>
+                {picked.map(ev => <EventCard key={ev.id} ev={ev} distanceKm={distanceOf(ev)} onFocus={() => ev.geo && focusOn(ev.geo.lat, ev.geo.lng)} />)}
+              </div>
+            )}
+
+            {view === 'plan' && (
+              <PlanPanel day={date} isToday={isToday} start={start} setStart={s => { setStart(s); setPick(null) }}
+                onPickOnMap={() => setPick('start')}
+                plan={plan} setPlan={setPlan} simulateRain={simulateRain} onFocus={focusOn} onClose={goList} />
+            )}
+          </aside>
+        )}
+        <button className="side__toggle" onClick={() => setSideOpen(v => !v)} aria-label={sideOpen ? 'Zwiń panel' : 'Rozwiń panel'}>
+          <Icon name={sideOpen ? 'left' : 'right'} size={18} />
+        </button>
+
+        <div className="mapchips" role="group" aria-label="Filtry">
+          {!sideOpen && (
+            <div className="mapsearch">
+              <Icon name="search" size={18} />
+              <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Szukaj w Gdańsku" aria-label="Szukaj wydarzeń" />
+            </div>
+          )}
+          {filterChips}
+        </div>
+
+        {pick && <div className="pickbar" role="status">Kliknij na mapie: {pick === 'start' ? 'punkt, z którego ruszasz' : 'miejsce wydarzenia'} <button className="chip" onClick={() => setPick(null)}>Anuluj</button></div>}
+
+        <Timeline events={all} day={date} hour={hour} setHour={setHour} isToday={isToday} now={now}
+          weather={weather} plan={planOpen ? plan : null} onSimulateRain={toggleRain}
+          indoorOn={onlyIndoor} onIndoor={setOnlyIndoor} mascot={mascot} />
+
+        {accountOpen && <AccountModal viewer={viewer} setViewer={setViewer} onClose={() => setAccountOpen(false)} onServer={() => { setAccountOpen(false); setServerOpen(true) }} />}
+        {serverOpen && <ServerSettings onClose={() => setServerOpen(false)} />}
+        {orgOpen && <OrganizerModal day={date} location={orgLoc} onPickOnMap={() => { setOrgOpen(false); setPick('organizer') }}
+          onClose={() => setOrgOpen(false)} onAdded={() => setReload(r => r + 1)} />}
+      </div>
+    )
+  }
   return (
     <div className={`app${planOpen ? ' app--panel' : ''}${big ? ' app--big' : ''}`}>
       <MapView events={visible} hour={hour} day={date} plan={planOpen ? plan : null} onPick={pickEvents}

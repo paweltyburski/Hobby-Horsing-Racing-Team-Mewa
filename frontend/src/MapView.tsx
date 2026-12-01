@@ -96,14 +96,24 @@ type Props = {
   onMapClick: (lat: number, lng: number) => void
   focus: { lat: number; lng: number; t: number } | null
   startPoint: { lat: number; lng: number } | null
+  /** Desktop: miejsce zajęte przez kolumnę i oś czasu (środek mapy przesuwa się jak w Google Maps). */
+  padding?: { top: number; bottom: number; left: number; right: number }
+  /** Desktop: przyciski powiększania. */
+  controls?: boolean
+  /** Id wydarzenia podświetlonego z listy. */
+  highlight?: string | null
 }
 
-export default function MapView({ events, hour, day, plan, onPick, pickMode, onMapClick, focus, startPoint }: Props) {
+export default function MapView({ events, hour, day, plan, onPick, pickMode, onMapClick, focus, startPoint, padding, controls, highlight }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const map = useRef<maplibregl.Map | null>(null)
   const markers = useRef<maplibregl.Marker[]>([])
   const startMarker = useRef<maplibregl.Marker | null>(null)
   const [ready, setReady] = useState(false)
+  const markerEls = useRef<Map<string, HTMLElement>>(new Map())
+  const navCtl = useRef<maplibregl.NavigationControl | null>(null)
+  const padRef = useRef(padding)
+  useEffect(() => { padRef.current = padding })
   const clickRef = useRef(onMapClick)
   const pickRef = useRef(pickMode)
   useEffect(() => { clickRef.current = onMapClick; pickRef.current = pickMode })
@@ -152,9 +162,12 @@ export default function MapView({ events, hour, day, plan, onPick, pickMode, onM
     markers.current.forEach(x => x.remove())
     const planEvents = plan ? plan.items.filter(i => i.kind === 'event' && i.event).map(i => i.event!) : null
     const shown = planEvents ?? events
+    markerEls.current = new Map()
     markers.current = groupByPlace(shown).map(g => {
       const no = planEvents ? Math.min(...g.events.map(e => planEvents.findIndex(p => p.id === e.id) + 1).filter(n => n > 0)) : null
-      return new maplibregl.Marker({ element: markerEl(g, hour, day, onPick, no), anchor: 'bottom' })
+      const el = markerEl(g, hour, day, onPick, no)
+      g.events.forEach(e => markerEls.current.set(e.id, el))
+      return new maplibregl.Marker({ element: el, anchor: 'bottom' })
         .setLngLat([g.lng, g.lat]).addTo(m)
     })
   }, [events, hour, day, onPick, plan, ready])
@@ -172,7 +185,8 @@ export default function MapView({ events, hour, day, plan, onPick, pickMode, onM
       src.setData({ type: 'FeatureCollection', features: pts.length > 1 ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: pts } }] : [] })
       if (plan && pts.length) {
         const b = pts.reduce((acc, p) => acc.extend(p), new maplibregl.LngLatBounds(pts[0], pts[0]))
-        m.fitBounds(b, { padding: { top: 140, bottom: 380, left: 50, right: 50 }, maxZoom: 14, duration: 800 })
+        const pd = padRef.current
+        m.fitBounds(b, { padding: pd ? { top: pd.top + 40, bottom: pd.bottom + 40, left: pd.left + 40, right: pd.right + 40 } : { top: 140, bottom: 380, left: 50, right: 50 }, maxZoom: 14, duration: 800 })
       }
     }
     if (m.getSource('route')) apply()
@@ -197,6 +211,32 @@ export default function MapView({ events, hour, day, plan, onPick, pickMode, onM
   useEffect(() => {
     if (focus && map.current) map.current.flyTo({ center: [focus.lng, focus.lat], zoom: 14.5, duration: 900 })
   }, [focus])
+
+  // desktop: przesunięcie środka mapy pod kolumnę i oś czasu
+  useEffect(() => {
+    const m = map.current
+    if (!m) return
+    m.easeTo({ padding: padding ?? { top: 0, bottom: 0, left: 0, right: 0 }, duration: 300 })
+  }, [padding?.left, padding?.top, padding?.bottom, padding?.right, ready])
+
+  // desktop: przyciski powiększania
+  useEffect(() => {
+    const m = map.current
+    if (!m) return
+    if (controls && !navCtl.current) {
+      navCtl.current = new maplibregl.NavigationControl({ showCompass: false })
+      m.addControl(navCtl.current, 'top-right')
+    } else if (!controls && navCtl.current) {
+      m.removeControl(navCtl.current)
+      navCtl.current = null
+    }
+  }, [controls, ready])
+
+  // podświetlenie pinezki wydarzenia wskazanego w liście
+  useEffect(() => {
+    markerEls.current.forEach(el => el.classList.remove('pin--hl'))
+    if (highlight) markerEls.current.get(highlight)?.classList.add('pin--hl')
+  }, [highlight, events, plan])
 
   return <div ref={box} className={pickMode ? 'map map--pick' : 'map'} />
 }
