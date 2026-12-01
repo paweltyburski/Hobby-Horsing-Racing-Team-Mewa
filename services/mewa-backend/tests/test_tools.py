@@ -103,6 +103,16 @@ def test_accessible_first_then_no_data(client):
     assert "accessibility_note" in out
 
 
+
+def test_accessible_only_skips_confirmed_barriers(client, fake):
+    stairs = Accessibility(step_free=False, origin="venue", source_url="https://example.test/deklaracja")
+    fake.events.append(make_event("schody", "Wieczór poezji", 18, 54.3242, 18.6281,
+                                  district="Orunia - Święty Wojciech - Lipce", accessibility=stairs))
+    ids = [e["id"] for e in search(client, district="Orunia", time_from="16:30", accessible_only=True)["events"]]
+    assert "test:schody" not in ids
+    ids = [e["id"] for e in search(client, district="Orunia", time_from="16:30")["events"]]
+    assert "test:schody" in ids  # bez filtra dostępności nadal jest
+
 def test_budget_excludes_unknown_prices(client):
     ids = {e["id"] for e in search(client, max_budget=100, limit=5)["events"]}
     assert "test:unk" not in ids and "test:paid" not in ids

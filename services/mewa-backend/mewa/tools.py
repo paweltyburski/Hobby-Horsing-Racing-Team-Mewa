@@ -326,6 +326,8 @@ def _filter(events: list[Event], body: SearchIn, day: date, districts: list[dict
                 continue  # cena nieznana: nie obiecujemy, że zmieści się w budżecie
         if body.indoor_only and ev.indoor.value is not True:
             continue
+        if body.accessible_only and ev.accessible is False:
+            continue  # potwierdzone bariery: nie proponujemy
         out.append(ev)
 
     def key(ev: Event):
