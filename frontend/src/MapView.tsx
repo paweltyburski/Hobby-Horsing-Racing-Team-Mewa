@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { eventScore, placeholderImages } from './rank'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { Ev, Plan } from './types'
@@ -48,7 +49,7 @@ function recolor(m: maplibregl.Map) {
   }
 }
 
-type Group = { key: string; lat: number; lng: number; events: Ev[] }
+type Group = { key: string; lat: number; lng: number; events: Ev[]; score?: number }
 
 function groupByPlace(events: Ev[]): Group[] {
   const m = new Map<string, Group>()
@@ -81,6 +82,7 @@ function markerEl(g: Group, hour: number, day: string, onPick: (evs: Ev[]) => vo
     <span class="pin__time">${esc(hhmm(sorted[0].start) ?? 'cały dzień')}</span>
     ${planNo ? `<span class="pin__no">${planNo}</span>` : g.events.length > 1 ? `<span class="pin__count">${g.events.length}</span>` : ''}
     ${best === 'soon' ? '<span class="pin__soon">wkrótce</span>' : ''}
+    <span class="pin__more" hidden></span>
   `
   el.addEventListener('click', e => { e.stopPropagation(); onPick(sorted) })
   return el
@@ -111,12 +113,60 @@ export default function MapView({ events, hour, day, plan, onPick, pickMode, onM
   const startMarker = useRef<maplibregl.Marker | null>(null)
   const [ready, setReady] = useState(false)
   const markerEls = useRef<Map<string, HTMLElement>>(new Map())
+  // pinezki z wynikiem rankingu: przy każdym ruchu mapy pokazujemy tylko te, które się mieszczą
+  const placed = useRef<{ g: Group; marker: maplibregl.Marker; el: HTMLElement; score: number }[]>([])
+  const declutterOn = useRef(true)
+  const hlRef = useRef<string | null>(null)
   const navCtl = useRef<maplibregl.NavigationControl | null>(null)
   const padRef = useRef(padding)
-  useEffect(() => { padRef.current = padding })
+  useEffect(() => { padRef.current = padding; layout.current() })
   const clickRef = useRef(onMapClick)
   const pickRef = useRef(pickMode)
   useEffect(() => { clickRef.current = onMapClick; pickRef.current = pickMode })
+
+  /**
+   * Czytelność przy każdym przybliżeniu (jak punkty w Google Maps): od najwyżej ocenionych, pinezka trafia na ekran tylko,
+   * gdy nie nachodzi na już pokazane. Pozostałe dopisujemy do najbliższej pokazanej jako „+N” (dotknięcie przybliża).
+   */
+  const layout = useRef(() => {})
+  layout.current = () => {
+    const m = map.current
+    if (!m) return
+    const W = m.getContainer().clientWidth, H = m.getContainer().clientHeight
+    const BW = 74, BH = 84, GAP = 6
+    const shown: { x: number; y: number; el: HTMLElement; hidden: number; g: Group }[] = []
+    const order = [...placed.current].sort((a, b) =>
+      (b.g.events.some(e => e.id === hlRef.current) ? 1e6 : b.score) - (a.g.events.some(e => e.id === hlRef.current) ? 1e6 : a.score))
+    const hiddenOnes: { x: number; y: number; n: number }[] = []
+    for (const p of order) {
+      const pt = m.project([p.g.lng, p.g.lat])
+      const onScreen = pt.x > -BW && pt.x < W + BW && pt.y > -20 && pt.y < H + BH
+      // widoczna część mapy: bez miejsca pod wyszukiwarką, kartą i paskiem czasu (padding z App)
+      const pd = padRef.current ?? { top: 0, bottom: 0, left: 0, right: 0 }
+      const inView = pt.x > pd.left - 20 && pt.x < W - pd.right + 20 && pt.y > pd.top + BH * 0.75 && pt.y < H - pd.bottom + BH * 0.6
+      if (declutterOn.current && onScreen && !inView) { p.el.classList.add('pin--hidden'); continue }
+      const clash = declutterOn.current && shown.some(s => Math.abs(s.x - pt.x) < BW + GAP && Math.abs(s.y - pt.y) < BH + GAP)
+      if (!inView || !clash) {
+        p.el.classList.remove('pin--hidden')
+        if (inView) shown.push({ x: pt.x, y: pt.y, el: p.el, hidden: 0, g: p.g })
+      } else {
+        p.el.classList.add('pin--hidden')
+        hiddenOnes.push({ x: pt.x, y: pt.y, n: p.g.events.length })
+      }
+    }
+    for (const h of hiddenOnes) {
+      let best: (typeof shown)[number] | null = null, bd = Infinity
+      for (const s of shown) { const d = (s.x - h.x) ** 2 + (s.y - h.y) ** 2; if (d < bd) { bd = d; best = s } }
+      if (best) best.hidden += h.n
+    }
+    for (const s of shown) {
+      const more = s.el.querySelector<HTMLElement>('.pin__more')
+      if (!more) continue
+      more.hidden = s.hidden === 0
+      more.textContent = s.hidden ? `+${s.hidden}` : ''
+      more.title = s.hidden ? `${s.hidden} więcej w pobliżu: przybliż` : ''
+    }
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -149,6 +199,9 @@ export default function MapView({ events, hour, day, plan, onPick, pickMode, onM
         })
       } catch { /* bez punktów orientacyjnych mapa i tak działa */ }
     })
+    let raf = 0
+    m.on('move', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => layout.current()) })
+    m.on('resize', () => layout.current())
     map.current = m
     setReady(true)
     })
@@ -163,13 +216,25 @@ export default function MapView({ events, hour, day, plan, onPick, pickMode, onM
     const planEvents = plan ? plan.items.filter(i => i.kind === 'event' && i.event).map(i => i.event!) : null
     const shown = planEvents ?? events
     markerEls.current = new Map()
+    placed.current = []
+    declutterOn.current = !planEvents // w planie widać wszystkie punkty
+    const placeholders = placeholderImages(shown)
     markers.current = groupByPlace(shown).map(g => {
       const no = planEvents ? Math.min(...g.events.map(e => planEvents.findIndex(p => p.id === e.id) + 1).filter(n => n > 0)) : null
       const el = markerEl(g, hour, day, onPick, no)
       g.events.forEach(e => markerEls.current.set(e.id, el))
-      return new maplibregl.Marker({ element: el, anchor: 'bottom' })
-        .setLngLat([g.lng, g.lat]).addTo(m)
+      const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([g.lng, g.lat]).addTo(m)
+      // grupa w jednym miejscu: wynik najlepszego wydarzenia + trochę za każde kolejne
+      const score = Math.max(...g.events.map(e => eventScore(e, hour, day, placeholders))) + 3 * (g.events.length - 1)
+      el.style.zIndex = String(Math.round(score))
+      el.querySelector('.pin__more')?.addEventListener('click', e => {
+        e.stopPropagation()
+        m.easeTo({ center: [g.lng, g.lat], zoom: Math.min(17, m.getZoom() + 1.5), duration: 450 })
+      })
+      placed.current.push({ g, marker, el, score })
+      return marker
     })
+    layout.current()
   }, [events, hour, day, onPick, plan, ready])
 
   // trasa planu
@@ -236,6 +301,8 @@ export default function MapView({ events, hour, day, plan, onPick, pickMode, onM
   useEffect(() => {
     markerEls.current.forEach(el => el.classList.remove('pin--hl'))
     if (highlight) markerEls.current.get(highlight)?.classList.add('pin--hl')
+    hlRef.current = highlight ?? null
+    layout.current()
   }, [highlight, events, plan])
 
   return <div ref={box} className={pickMode ? 'map map--pick' : 'map'} />
