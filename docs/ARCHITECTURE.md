@@ -1,7 +1,14 @@
-# Architektura – serwis danych („data-service”)
+# Architektura
 
-Cel: **dodanie nowego źródła = jeden nowy plik adaptera + test.**
-Zero zmian w API, w bazie i w innych serwisach (planer, frontend, agent głosowy).
+Dwa serwisy backendu z wyraźną granicą:
+
+| Serwis | Port | Odpowiada za | Nie wie o |
+|---|---|---|---|
+| **data-service** (`services/data-service`) | 8001, tylko lokalnie | pobieranie źródeł, czyszczenie, wspólny format, dzielnice, baza, API wydarzeń | użytkownikach, kontach, planach |
+| **mewa-backend** (`services/mewa-backend`) | 8000 | wszystko, co dotyczy użytkownika: plan dnia, dojazd, pogoda, konto i widoczność, formularz organizatora, punkty na mapie | skąd i jak pobierane są wydarzenia |
+
+Cel po stronie danych: **dodanie nowego źródła = jeden nowy plik adaptera + test.**
+Zero zmian w API, w bazie i w innych serwisach (Mewa, frontend, agent głosowy).
 
 Model danych i ograniczenia: [DATA_MODEL.md](DATA_MODEL.md). Źródła: [SOURCES.md](SOURCES.md).
 
@@ -10,41 +17,25 @@ Model danych i ograniczenia: [DATA_MODEL.md](DATA_MODEL.md). Źródła: [SOURCES
 ## 1. Podział na serwisy (monorepo)
 
 ```
-                         ┌───────────────────────────────────────────────┐
-                         │              data-service (MY)                │
-  Strony źródłowe        │                                               │
-  ───────────────        │  ┌──────────┐   ┌────────────────────────┐    │
-  UG, NCK (JSON:API) ───►│  │ Adaptery │──►│ Pipeline (wspólny)     │    │
-  Jestem z Gdańska ─────►│  │ 1 plik = │   │ normalizacja → wzbog.  │    │
-  GAK, IKM, WBP (HTML) ─►│  │ 1 źródło │   │ → deduplikacja → zapis │    │
-  KML, CKAN (miejsca) ──►│  └──────────┘   └───────────┬────────────┘    │
-                         │       ▲ scheduler (cron)    ▼                 │
-                         │       │              ┌────────────┐           │
-                         │                      │  SQLite    │           │
-                         │                      │ raw/events/│           │
-                         │                      │ venues     │           │
-                         │                      └─────┬──────┘           │
-                         │                            ▼                  │
-                         │                 ┌─────────────────────┐       │
-                         │                 │ REST API (FastAPI)  │       │
-                         │                 │ /events /venues     │       │
-                         │                 │ /sources /health    │       │
-                         │                 └──────────┬──────────┘       │
-                         └────────────────────────────┼──────────────────┘
-                                                      │  kontrakt: OpenAPI
-                         ┌────────────────────────────┼────────────────┐
-                         ▼                            ▼                ▼
-                  ┌─────────────┐            ┌───────────────┐   ┌────────────┐
-                  │  planner    │◄───────────│  frontend     │   │ agent      │
-                  │ (plan dnia, │            │ (lista, mapa, │   │ ElevenLabs │
-                  │  dojazd,    │───────────►│  plan dnia)   │   │ (narzędzia)│
-                  │  pogoda)    │            └───────────────┘   └─────┬──────┘
-                  └──────▲──────┘                                      │
-                         └─────────────────────────────────────────────┘
+  Strony źródłowe            data-service (127.0.0.1:8001)                mewa-backend (:8000)            klienci
+  ───────────────       ┌──────────────────────────────────────┐      ┌───────────────────────┐
+  UG, NCK (JSON:API) ──►│ Adaptery ─► Pipeline ─► SQLite        │      │ plan dnia + plan B    │
+  Jestem z Gdańska  ───►│ (1 plik =   normalizacja, miejsca,    │ HTTP │ dojazd (Transitous)   │◄──── frontend
+  GAK, GOS (HTML)   ───►│  1 źródło)  GPS, dzielnica, duplikaty │◄─────│ pogoda (Open-Meteo)   │      (React, iOS,
+                        │                                       │      │ konto + widoczność    │       Android)
+                        │ GET  /events?visibility=…  /venues    │      │ organizator ──────────┼─┐
+                        │ GET  /districts  /districts/locate    │      │ proxy /events, …      │◄──── agent
+                        │ GET  /sources  /categories            │      └───────────────────────┘ │    ElevenLabs
+                        │ POST /ingest/events ◄─────────────────┼────────────────────────────────┘
+                        └──────────────────────────────────────┘   (wydarzenia organizatorów = kolejne źródło)
 ```
 
-**Zasada:** inne serwisy znają tylko **kontrakt REST** (`Event`, `Venue`, słownik kategorii).
-Nie wiedzą, ile jest źródeł ani skąd pochodzą dane. Pole `sources[]` to dla nich zwykła lista linków.
+**Zasady granicy:**
+- Mewa dostaje wydarzenia **wyłącznie** przez HTTP z serwisu danych (`mewa/datasource.py`). Nie zna bazy.
+- Serwis danych **nie zna użytkowników**. Widoczność („tylko studenci”) to cecha rekordu; które poziomy pokazać, mówi wołający w parametrze `visibility` (domyślnie tylko `public`).
+- Wydarzenia organizatorów Mewa **dosyła** do serwisu danych (`POST /ingest/events`, klucz `X-Ingest-Key`). Przechodzą ten sam pipeline co dane z adapterów, ale nie są scalane z innymi (mogą mieć ograniczoną widoczność).
+- Frontend rozmawia tylko z Mewą (port 8000). Serwis danych słucha tylko na 127.0.0.1.
+- Kontrakt: `Event`, `Venue`, słownik kategorii (OpenAPI na `/docs`). Mewa trzyma kopię modelu w `mewa/contract.py`; serwis danych zmienia kontrakt tylko przez dodawanie pól opcjonalnych.
 
 ---
 
@@ -133,50 +124,47 @@ Registry skanuje pakiet `adapters/` przy starcie. Scheduler, endpoint `/sources`
 ## 4. Struktura katalogów
 
 ```
-services/data-service/
+services/data-service/                 # serwis danych (port 8001)
 ├── data_service/
-│   ├── adapters/
-│   │   ├── base.py              # Protocol, RawEvent/RawVenue, @register
-│   │   ├── _drupal_jsonapi.py   # wspólna baza dla UG i NCK
-│   │   ├── ug.py
-│   │   ├── nck.py
-│   │   ├── jestemzgdanska.py
-│   │   ├── ikm.py
-│   │   ├── gak.py
-│   │   ├── wbp.py
-│   │   ├── domy_sasiedzkie.py   # kind = "venues"
-│   │   └── kluby_sportowe.py    # kind = "venues"
+│   ├── adapters/                      # 1 plik = 1 źródło (@register)
+│   │   ├── base.py                    # kontrakt adaptera, RawPage, rejestr
+│   │   ├── _drupal_jsonapi.py         # wspólna baza dla UG i NCK
+│   │   └── ug.py, nck.py, jestemzgdanska.py, gak.py, gos.py
 │   ├── pipeline/
-│   │   ├── normalize.py         # daty, ceny, kategorie
-│   │   ├── enrich.py            # geokodowanie, dzielnice, venue match
-│   │   ├── dedup.py
-│   │   └── run.py               # orkiestracja: adapter → … → DB
-│   ├── data/
-│   │   ├── categories.yaml      # nasz słownik kategorii
-│   │   └── venues_manual.yaml   # ręczna tabela miejsc (dostępność, indoor, godziny)
-│   ├── db.py                    # SQLite + schemat
-│   ├── api.py                   # FastAPI
-│   └── scheduler.py
-├── tests/
-│   ├── fixtures/<source>/…      # zapisane HTML/JSON
-│   └── adapters/test_<source>.py
-├── pyproject.toml
-├── .env.example
-└── README.md
+│   │   ├── normalize.py               # daty, ceny, kategorie, dostępność
+│   │   ├── enrich.py                  # miejsca, geokodowanie, dzielnica
+│   │   ├── dedup.py                   # duplikaty między źródłami
+│   │   ├── ingest.py                  # wydarzenia dosyłane przez inne serwisy
+│   │   └── run.py                     # adapter → … → baza, tylko Gdańsk
+│   ├── data/                          # słownik kategorii, tabela miejsc, granice dzielnic
+│   ├── models/                        # RawEvent (z adaptera), Event/Venue (kontrakt API)
+│   ├── db.py, api.py, scheduler.py, parsing.py, geo.py
+└── tests/                             # bez sieci, na zapisanych stronach (fixtures/)
+
+services/mewa-backend/                 # Mewa API (port 8000)
+├── mewa/
+│   ├── app.py                         # aplikacja + proxy /events, /sources, /districts…
+│   ├── datasource.py                  # JEDYNY dostęp do danych: klient HTTP serwisu danych
+│   ├── contract.py                    # kopia modelu Event z serwisu danych
+│   ├── planner.py, transit.py         # plan dnia, plan B, dojazd
+│   ├── weather.py, auth.py, organizer.py, landmarks.py
+└── tests/                             # atrapa serwisu danych, bez sieci
 ```
 
 ---
 
-## 5. API (kontrakt dla innych serwisów)
+## 5. API serwisu danych (kontrakt dla innych serwisów)
 
 | Endpoint | Opis |
 |---|---|
-| `GET /events` | filtry: `date`, `from`, `to`, `category`, `free`, `max_price`, `indoor`, `accessible`, `near=lat,lng`, `radius_km`, `district`, `q` |
-| `GET /events/{id}` | szczegóły + pełne `sources[]` |
-| `GET /venues` | filtry: `type`, `near`, `radius_km`, `open_at=ISO`, `indoor`, `accessible` |
-| `GET /venues/{id}` | |
-| `GET /categories` | słownik kategorii (z `categories.yaml`) |
-| `GET /sources` | lista z registry + ostatni run: czas, liczba rekordów, błąd |
+| `GET /events` | `date` albo `from`/`to`; `category`, `source`, `free`, `max_price`, `include_unknown_price`, `indoor`, `q`, `lat`+`lng`, `radius_km`, `sort`, `limit`, `offset`; **`visibility`** (wiele, domyślnie `public`) |
+| `GET /events/{id}` | szczegóły + pełne `sources[]`; też z `visibility` |
+| `GET /venues`, `GET /venues/{id}` | miejsca (tabela ręczna + źródła miejsc) |
+| `GET /districts` | dzielnice Gdańska z punktem środkowym |
+| `GET /districts/locate?lat&lng` | dzielnica dla punktu, `null` = poza Gdańskiem |
+| `POST /ingest/events` | dosłanie wydarzenia (nagłówek `X-Ingest-Key`), np. od organizatora |
+| `GET /categories` | słownik kategorii (PL/EN/UK) |
+| `GET /sources` | źródła i stan ostatniego pobrania |
 | `POST /sources/{name}/refresh` | ręczne odświeżenie (np. przed demo) |
 | `GET /health` | |
 
@@ -205,4 +193,5 @@ Specyfikacja OpenAPI generuje się automatycznie (`/openapi.json`). Inne serwisy
 - **Surowe odpowiedzi zapisane** (`raw_pages`) → można przeparsować bez ponownego pobierania i udowodnić pochodzenie danych.
 - **Błąd jednego adaptera nie zatrzymuje pozostałych.** Zapisuje się w `source_runs` i widać go w `/sources`.
 - **Snapshot bazy na demo** (`data/snapshot.sqlite`) jako awaryjne źródło danych.
-- **Stack:** Python 3.11+, FastAPI, httpx, selectolax, pydantic v2, SQLite, APScheduler. Playwright tylko w razie konieczności (na razie żadne źródło go nie wymaga).
+- **Stack:** Python 3.11+, FastAPI, httpx, selectolax (lexbor), pydantic v2, SQLite, prosty scheduler na wątku. Playwright tylko w razie konieczności (na razie żadne źródło go nie wymaga).
+- **Dwa serwisy, osobne środowiska Pythona.** Wspólny jest tylko kontrakt HTTP; Mewa nie importuje kodu serwisu danych (i odwrotnie).
