@@ -191,6 +191,7 @@ User-Agent użyty w testach: `Mozilla/5.0 (compatible; GdanskNaDzisHackathonBot/
 - **Pola:** tytuł ✔, data ✔, cena ✔, kategoria ✔, wolne miejsca ✔, opis ✔, link ✔. Godzina/miejsce ~ (w opisie). Brak dostępności.
 - **Wolumen:** kilka–kilkanaście nadchodzących (*dokładnie niezweryfikowane*).
 - **Rekomendacja:** sitemap (filtr po `lastmod`) → strony `/trips/`. Średnia trudność. Najpierw przeczytać regulamin PDF.
+- **Wdrożone (adapter `gr3miasto`, 2026-12-01):** sitemap → `/trips/` z `lastmod` z ostatnich 60 dni (maks. 50 stron; `lastmod` ≈ data publikacji/edycji, zwykle 1–3 tyg. przed terminem). JSON-LD ma też `departureTime`/`arrivalTime` (sama data) i `provider`. Sekcja „Mapa” = osadzona mapa Google z pinezką miejsca zbiórki → współrzędne (środek mapy z pinezką). Godzina = „Zbiórka o godz.” z opisu; godziny końca brak. Live: 5 wydarzeń w oknie 14 dni (wycieczki ze zbiórką poza Gdańskiem odrzuca filtr dzielnic). Regulaminu PDF nadal nie zweryfikowano.
 
 ## 10. Wojewódzka i Miejska Biblioteka Publiczna w Gdańsku (WBP/WiMBP)
 
