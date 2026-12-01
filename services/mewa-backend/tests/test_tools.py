@@ -284,3 +284,14 @@ def test_normalize_phone():
     assert normalize_phone("0048500600700") == "+48500600700"
     assert normalize_phone("+48 500-600-700") == "+48500600700"
     assert normalize_phone(None) is None
+
+
+def test_accessibility_label_says_what_is_missing():
+    ev = make_event("acc", "X", 10, 54.35, 18.65, accessibility=Accessibility(
+        step_free=True, elevator=False, origin="venue", source_url="https://example.test/d"))
+    label = tools.accessibility_label(ev)
+    assert label.startswith("wejście bez schodów, brak windy (wg deklaracji dostępności budynku)")
+    assert label.endswith("pozostałe: brak danych")
+    mixed = ev.model_copy(update={"accessibility": Accessibility(
+        induction_loop=True, step_free=True, origin="source", venue_fields=["step_free"])})
+    assert "część danych z deklaracji" in tools.accessibility_label(mixed)

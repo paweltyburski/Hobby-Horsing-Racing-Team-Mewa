@@ -180,28 +180,37 @@ def indoor_value(ev: Event) -> bool | str:
     return ev.indoor.value if ev.indoor.value is not None else NO_DATA
 
 
+# pole → (gdy True, gdy False)
 _ACCESS_LABELS = [
-    ("step_free", "wejście bez schodów"),
-    ("elevator", "winda"),
-    ("toilet_accessible", "toaleta dla osób z niepełnosprawnością"),
-    ("induction_loop", "pętla indukcyjna"),
-    ("sign_language", "tłumaczenie na PJM"),
-    ("audio_description", "audiodeskrypcja"),
-    ("declared_accessible", "dostępne dla osób z niepełnosprawnością (wg źródła)"),
+    ("step_free", "wejście bez schodów", "wejście ze schodami"),
+    ("elevator", "winda", "brak windy"),
+    ("toilet_accessible", "toaleta dla osób z niepełnosprawnością", "brak toalety dla osób z niepełnosprawnością"),
+    ("induction_loop", "pętla indukcyjna", "brak pętli indukcyjnej"),
+    ("sign_language", "tłumaczenie na PJM", "bez tłumaczenia na PJM"),
+    ("audio_description", "audiodeskrypcja", "bez audiodeskrypcji"),
+    ("declared_accessible", "dostępne dla osób z niepełnosprawnością (wg źródła)", None),
+    ("parking_disabled", "miejsca parkingowe dla osób z niepełnosprawnością", "brak miejsc parkingowych dla osób z niepełnosprawnością"),
 ]
 
 
 def accessibility_label(ev: Event) -> str:
+    """Tylko to, co mówi źródło albo deklaracja dostępności budynku; reszta „brak danych”."""
     a = ev.accessibility
     if a is None:
         return NO_DATA
-    known = [label for f, label in _ACCESS_LABELS if getattr(a, f, None) is True]
+    known = []
+    for f, yes, no in _ACCESS_LABELS:
+        v = getattr(a, f, None)
+        if v is True or (v is False and no):
+            known.append(yes if v else no)
     if not known:
         return NO_DATA
     text = ", ".join(known)
-    if a.origin == "venue":
-        text += " (wg deklaracji dostępności miejsca)"
-    return text + f"; pozostałe: {NO_DATA}"
+    if a.origin == "venue" or getattr(a, "venue_fields", None):
+        text += " (część danych z deklaracji dostępności budynku)" if a.origin == "source" else \
+                " (wg deklaracji dostępności budynku)"
+    missing = sum(getattr(a, f, None) is None for f, _, _ in _ACCESS_LABELS if f != "declared_accessible")
+    return text + (f"; pozostałe: {NO_DATA}" if missing else "")
 
 
 def voice_event(ev: Event, day: date) -> dict:
