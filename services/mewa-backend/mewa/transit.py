@@ -46,6 +46,7 @@ class Leg:
     steps: list[Step] = field(default_factory=list)
     estimated: bool = True  # True = szacunek, nie rozkład
     summary: str = ""
+    transfers: int | None = None  # None = nie wiemy (szacunek)
 
     @property
     def needs_ticket(self) -> bool:
@@ -68,24 +69,34 @@ def estimate(lat1, lng1, lat2, lng2, depart: datetime) -> Leg:
                summary=f"ok. {minutes} min {label} (szacunek)")
 
 
+def estimate_arrive_by(lat1, lng1, lat2, lng2, arrive_by: datetime) -> Leg:
+    """Szybki szacunek bez zapytań do sieci (np. dla asystenta głosowego)."""
+    mode, minutes, km = estimate_minutes(lat1, lng1, lat2, lng2)
+    leg = estimate(lat1, lng1, lat2, lng2, arrive_by - timedelta(minutes=minutes))
+    if mode == "walk":
+        leg.transfers = 0
+    return leg
+
+
 def _hhmm(iso: str) -> str:
     return datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(TZ).strftime("%H:%M")
 
 
-def route(lat1, lng1, lat2, lng2, arrive_by: datetime) -> Leg:
-    """Połączenie, które dowozi przed `arrive_by`. Pieszo, gdy blisko."""
+def route(lat1, lng1, lat2, lng2, arrive_by: datetime, max_transfers: int = 2) -> Leg:
+    """Połączenie, które dowozi przed `arrive_by`. Pieszo, gdy blisko.
+    `max_transfers=0`: tylko połączenia bez przesiadek (gdy brak – szacunek z `transfers=None`)."""
     mode, minutes, km = estimate_minutes(lat1, lng1, lat2, lng2)
     if mode == "walk":
         dep = arrive_by - timedelta(minutes=minutes)
         return Leg(mode="walk", minutes=minutes, depart=dep, arrive=arrive_by, distance_km=round(km, 2),
-                   estimated=True, summary=f"{minutes} min pieszo ({km:.1f} km)")
-    key = (round(lat1, 4), round(lng1, 4), round(lat2, 4), round(lng2, 4), arrive_by.isoformat())
+                   estimated=True, summary=f"{minutes} min pieszo ({km:.1f} km)", transfers=0)
+    key = (round(lat1, 4), round(lng1, 4), round(lat2, 4), round(lng2, 4), arrive_by.isoformat(), max_transfers)
     if key in _cache:
         return _cache[key]
     try:
         r = httpx.get(URL, params={
             "fromPlace": f"{lat1},{lng1}", "toPlace": f"{lat2},{lng2}",
-            "time": arrive_by.isoformat(), "arriveBy": "true", "maxTransfers": 2,
+            "time": arrive_by.isoformat(), "arriveBy": "true", "maxTransfers": max_transfers,
             "transitModes": "TRAM,BUS",  # bilet ZTM nie obejmuje SKM/PKM
         }, headers=UA, timeout=8)
         r.raise_for_status()
@@ -111,7 +122,8 @@ def route(lat1, lng1, lat2, lng2, arrive_by: datetime) -> Leg:
             lines = ", ".join(f"{s.mode.lower().replace('tram', 'tramwaj').replace('bus', 'autobus')} {s.line}" for s in rides if s.line)
             summary = f"{lines}: {first.from_name} {first.depart} → {rides[-1].to_name} {rides[-1].arrive}"
         leg = Leg(mode=leg_mode, minutes=round(it["duration"] / 60), depart=dep, arrive=arr,
-                  distance_km=round(km, 2), steps=steps, estimated=False, summary=summary)
+                  distance_km=round(km, 2), steps=steps, estimated=False, summary=summary,
+                  transfers=max(0, len(rides) - 1))
     except (httpx.HTTPError, ValueError, KeyError):
         leg = estimate(lat1, lng1, lat2, lng2, arrive_by - timedelta(minutes=minutes))
     _cache[key] = leg

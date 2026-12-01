@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import threading
 from contextlib import asynccontextmanager
 from typing import Annotated
 
@@ -15,10 +16,12 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import Settings  # najpierw: wczytuje .env, zanim inne moduły czytają zmienne
 
-from . import auth, landmarks, organizer, planner, weather  # noqa: E402
+from . import auth, landmarks, organizer, planner, tools, weather  # noqa: E402
 from .auth import Viewer, get_viewer  # noqa: E402
 from .contract import Event, EventList
 from .datasource import DataService, get_data
+from .users import UserStore
+from .util import today_local
 
 Data = Annotated[DataService, Depends(get_data)]
 ViewerDep = Annotated[Viewer, Depends(get_viewer)]
@@ -28,13 +31,18 @@ def _forward(request: Request, drop: set[str] = frozenset()) -> list[tuple[str, 
     return [(k, v) for k, v in request.query_params.multi_items() if k not in drop]
 
 
-def create_app(settings: Settings | None = None, data: DataService | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, data: DataService | None = None,
+               users: UserStore | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        app.state.users.seed_demo()
+        # pogoda do cache od razu, żeby pierwsze pytanie do asystenta nie czekało na Open-Meteo
+        threading.Thread(target=lambda: weather.get_weather(today_local()), daemon=True).start()
         yield
         app.state.data.close()
+        app.state.users.close()
 
     app = FastAPI(
         title="Mewa API",
@@ -46,8 +54,9 @@ def create_app(settings: Settings | None = None, data: DataService | None = None
     app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
     app.state.settings = settings
     app.state.data = data or DataService(settings.data_service_url, settings.ingest_key)
+    app.state.users = users or UserStore.default()
 
-    for r in (auth.router, organizer.router, weather.router, landmarks.router, planner.router):
+    for r in (auth.router, organizer.router, weather.router, landmarks.router, planner.router, tools.router):
         app.include_router(r)
 
     @app.get("/health")
