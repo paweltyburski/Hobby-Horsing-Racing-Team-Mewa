@@ -27,7 +27,9 @@ Mówisz wyłącznie o wydarzeniach zwróconych przez narzędzia. Nigdy nie wymy�
 Gdy pole ma wartość "brak danych", powiedz wprost, że źródło tego nie podaje.
 Gdy narzędzie zwróci status "empty", przeczytaj suggestion_note i zaproponuj alternatives – nie wymyślaj innych.
 Gdy jest weather_alert, powiedz o nim i zaproponuj opcje pod dachem (indoor_only / modifier "rain_plan_b").
-Do terminarza potrzebny jest 4-cyfrowy kod (user_pin). Przy rozmowie telefonicznej najpierw spróbuj z numerem dzwoniącego.
+Przy rozmowie telefonicznej użytkownik jest rozpoznawany po numerze automatycznie. Gdy narzędzie zwróci "unauthorized", poproś o 4-cyfrowy kod (user_pin).
+Kod PIN bierz wyłącznie z wypowiedzi użytkownika. Nigdy nie podawaj ani nie zgaduj kodu sam.
+Przy zapisie (book) używaj dokładnie id wydarzenia z ostatniego wyniku narzędzia.
 Przed zapisem (action "book") sprawdź wolne godziny (action "check_slots"). Przy statusie "conflict" zaproponuj inną godzinę.
 ```
 
@@ -75,8 +77,8 @@ Odpowiedź (skrót): `status`, `weather_alert`, `total_found`, `events[]` z pola
     "no_transfers": {"type": "boolean", "description": "Dojazdy bez przesiadek"},
     "modifier": {"type": "string", "enum": ["none", "closer", "no_evening", "rain_plan_b"], "description": "Zmiana planu: closer = coś bliżej, no_evening = bez wieczoru (do 18:00), rain_plan_b = pod dachem"},
     "date": {"type": "string", "description": "Dzień RRRR-MM-DD; domyślnie dziś"},
-    "user_pin": {"type": "string", "description": "Kod użytkownika: bierze z konta dzielnicę i preferencje (bez przesiadek, bez barier)"},
-    "caller_phone": {"type": "string", "description": "Numer dzwoniącego (telefon)"}
+    "user_pin": {"type": "string", "description": "4-cyfrowy kod użytkownika, tylko jeśli podał go w tej rozmowie. Nigdy nie zgaduj. Backend bierze z konta dzielnicę i preferencje (bez przesiadek, bez barier)"},
+    "caller_phone": "zmienna dynamiczna {{system__caller_id}}, nie podpowiedź LLM (zob. „Logowanie numerem dzwoniącego”)"
   }
 }
 ```
@@ -96,9 +98,9 @@ Dojazd w rozmowie to **szacunek** (`"estimated": true`, `"transfers": "brak dany
   "required": ["action"],
   "properties": {
     "action": {"type": "string", "enum": ["check_slots", "book", "cancel"]},
-    "user_pin": {"type": "string", "description": "4-cyfrowy kod użytkownika"},
-    "caller_phone": {"type": "string", "description": "Numer dzwoniącego; w rozmowie telefonicznej ustaw na zmienną systemową z numerem (np. {{system__caller_id}})"},
-    "event_id": {"type": "string", "description": "id wydarzenia z search_events albo plan_day (dla book / cancel)"},
+    "user_pin": {"type": "string", "description": "4-cyfrowy kod PIN dokładnie taki, jak podał użytkownik w tej rozmowie. Jeśli go nie podał, pomiń to pole i zapytaj o kod. Nigdy nie zgaduj ani nie używaj przykładowych kodów."},
+    "caller_phone": "zmienna dynamiczna {{system__caller_id}}, nie podpowiedź LLM (zob. „Logowanie numerem dzwoniącego”)",
+    "event_id": {"type": "string", "description": "Dokładna wartość pola id (w plan_day: event_id) z ostatniego wyniku search_events lub plan_day. Skopiuj ją bez zmian, nigdy jej nie twórz. Wymagane przy book."},
     "slot_id": {"type": "string", "description": "id wpisu z check_slots (dla cancel)"},
     "date": {"type": "string", "description": "Dzień RRRR-MM-DD; domyślnie dziś"}
   }
@@ -107,7 +109,33 @@ Dojazd w rozmowie to **szacunek** (`"estimated": true`, `"transfers": "brak dany
 
 Odpowiedzi: `check_slots` → `user_name`, `busy_slots[]`, `free_windows[]`; `book` → `booked` z `message` albo `conflict` z komunikatem o kolizji; brak użytkownika → `unauthorized`.
 
-Nazwa zmiennej z numerem dzwoniącego zależy od integracji telefonicznej w ElevenLabs; sprawdźcie w panelu agenta listę zmiennych systemowych.
+## Logowanie numerem dzwoniącego
+
+Backend rozpoznaje użytkownika najpierw po `user_pin`, a gdy go nie ma, po `caller_phone` (`UserStore.find`; numer jest normalizowany, więc `+48500600700` i `500 600 700` to ten sam numer). Po stronie backendu nic nie trzeba zmieniać.
+
+W panelu ElevenLabs pole `caller_phone` w `manage_schedule` i `plan_day` ustawiamy jako **Zmienna dynamiczna** `{{system__caller_id}}`, a nie jako „Podpowiedź LLM”:
+
+- numer pochodzi wtedy z połączenia Twilio, a nie z rozmowy, więc nikt nie zaloguje się na cudze konto, mówiąc „mój numer to …”,
+- przy rozmowie z przeglądarki numeru nie ma i agent prosi o PIN (status `unauthorized`).
+
+W „Edytuj jako JSON” panel zapisuje taką właściwość tak:
+
+```json
+{"id": "caller_phone", "type": "string", "value_type": "dynamic_variable", "dynamic_variable": "system__caller_id", "description": "", "required": false}
+```
+
+Żeby na demo zadzwonić i zostać rozpoznanym, prawdziwy numer, z którego dzwonicie, musi być przypisany do konta. Numery w kontach demo poniżej są fikcyjne. Konto z numerem zakłada `POST /api/users` (bez zmian w kodzie):
+
+```bash
+curl -X POST {BASE_URL}/api/users -H "Content-Type: application/json" \
+  -d '{"name": "Demo", "pin": "1111", "phone_number": "+48XXXXXXXXX"}'
+```
+
+Prawdziwego numeru nie commitujcie do repozytorium (np. do kont demo w `users.py`).
+
+## Format JSON w panelu ElevenLabs
+
+Schematy powyżej to zwykły JSON Schema. Edytor „Edytuj jako JSON” w panelu używa innego formatu: `properties` jest **listą** obiektów z polem `id`, a każdy ma `value_type` (`llm_prompt`, `dynamic_variable` albo `constant_value`). Pole tablicowe (`interests`) ma `items` bez `id`. Najprościej dodać parametry w formularzu albo wkleić listę w tym formacie i przełączyć na formularz: jeśli panel nie chce się przełączyć, format jest błędny.
 
 ## Konta demo (dane fikcyjne)
 
