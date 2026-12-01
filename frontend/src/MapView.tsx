@@ -47,6 +47,36 @@ function recolor(m: maplibregl.Map) {
       else { set(id, 'text-color', PAL.label); set(id, 'text-halo-color', PAL.halo) }
     }
   }
+  simplify(m)
+}
+
+/**
+ * Mapa prosta jak w Uberze (wariant 1 z makiety 13): tylko główne arterie z nazwami najważniejszych, woda, zieleń
+ * i nazwy dzielnic. Bez uliczek osiedlowych, torów, budynków, ścieżek, granic, lotniska i nazw drobnych kwartałów.
+ */
+function simplify(m: maplibregl.Map) {
+  const has = (id: string) => !!m.getLayer(id)
+  const hide = (id: string) => { if (has(id)) m.setLayoutProperty(id, 'visibility', 'none') }
+  const set = (id: string, prop: string, v: unknown) => { try { if (has(id)) (m.setPaintProperty as (l: string, p: string, v: unknown) => void).call(m, id, prop, v) } catch { /* */ } }
+  const only = (id: string, classes: string[]) => {
+    if (!has(id)) return
+    m.setFilter(id, ['all', m.getFilter(id) ?? true, ['match', ['get', 'class'], classes, true, false]] as maplibregl.FilterSpecification)
+  }
+  for (const l of m.getStyle().layers) {
+    if (/rail|aeroway|boundary|shield|airport|label_country|label_state|road_pier|road_area_pier|highway_path|highway-name-path|landuse_residential|^building$/.test(l.id)) hide(l.id)
+  }
+  hide('highway_minor'); hide('highway-name-minor')
+  for (const id of ['highway_major_casing', 'highway_major_inner', 'highway_major_subtle']) only(id, ['primary', 'trunk', 'secondary'])
+  only('highway-name-major', ['primary', 'trunk'])
+  if (has('highway-name-major')) m.setLayerZoomRange('highway-name-major', 13.5, 24)
+  // arterie wyraźne na każdym przybliżeniu
+  set('highway_major_inner', 'line-width', ['interpolate', ['exponential', 1.4], ['zoom'], 10, 1.2, 13, 3, 16, 9, 18, 16])
+  set('highway_major_casing', 'line-width', ['interpolate', ['exponential', 1.4], ['zoom'], 10, 2.2, 13, 4.6, 16, 11.5, 18, 19])
+  set('highway_major_casing', 'line-color', '#e0d6cc')
+  if (has('highway_major_inner')) m.setLayerZoomRange('highway_major_inner', 9, 24)
+  if (has('highway_major_casing')) m.setLayerZoomRange('highway_major_casing', 9, 24)
+  // nazwy: tylko dzielnice
+  if (has('label_other')) { m.setFilter('label_other', ['==', ['get', 'class'], 'suburb']); set('label_other', 'text-color', '#7a756f') }
 }
 
 type Group = { key: string; lat: number; lng: number; events: Ev[]; score?: number }
