@@ -18,16 +18,23 @@ from ..timeutil import TZ
 # --- cena ----------------------------------------------------------------------------
 
 _FREE = re.compile(
-    r"bezplatn|nieodplatn|wstep wolny|wolny wstep|wstep darmowy|darmow|\bfree\b|za darmo"
+    r"bezplatn|nieodplatn|wstep\W{0,3}(?:wolny|bezplatny|darmowy)|wolny wstep|darmow"
+    r"|\bfree\b|za darmo"
 )
-_AMOUNT = re.compile(r"(\d+(?:[.,]\d{1,2})?)\s*(?:zl|pln|zlotych)\b")
+_NUM = r"\d+(?:[.,]\d{1,2})?"
+# „20 zł", „20,00 złotych", „25-40 zł", „80/100 zł"
+_AMOUNT = re.compile(rf"({_NUM}(?:\s*[/\-–]\s*{_NUM})*)\s*(?:zl|pln|zlotych)\b")
 
 
 def parse_price(raw: str | None) -> Price:
     if not raw:
         return Price(kind="unknown")
     text = fold(raw)
-    amounts = [float(a.replace(",", ".")) for a in _AMOUNT.findall(text)]
+    amounts = [
+        float(n.replace(",", "."))
+        for group in _AMOUNT.findall(text)
+        for n in re.findall(_NUM, group)
+    ]
     free = bool(_FREE.search(text))
     if amounts:
         hi = max(amounts)
@@ -92,6 +99,8 @@ _ACCESS_RULES: dict[str, re.Pattern[str]] = {
     "elevator": re.compile(r"\bwind"),
     "toilet_accessible": re.compile(r"toalet\w* (?:dla|przystosowan)"),
     "step_free": re.compile(r"bez barier|bez schod|podjazd|dla osob na wozk|dostepn\w* dla wozk"),
+    "sign_language": re.compile(r"\bpjm\b|jezyk\w* migow|tlumacz\w* migow"),
+    "audio_description": re.compile(r"audiodeskrypc"),
 }
 
 

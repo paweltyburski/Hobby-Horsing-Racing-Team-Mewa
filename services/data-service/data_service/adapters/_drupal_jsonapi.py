@@ -50,12 +50,25 @@ class DrupalJsonApiAdapter(SourceAdapter):
             url, params = href, None
 
     def parse(self, page: RawPage) -> Iterable[RawEvent]:
-        for node in page.json().get("data", []):
-            yield from self.map_node(node, page)
+        doc = page.json()
+        for node in doc.get("data", []):
+            yield from self.map_node(node, doc)
 
     @abstractmethod
-    def map_node(self, node: dict[str, Any], page: RawPage) -> Iterable[RawEvent]:
-        """Zamienia jeden węzeł JSON:API na 0..n RawEvent (np. po jednym na termin)."""
+    def map_node(self, node: dict[str, Any], doc: dict[str, Any]) -> Iterable[RawEvent]:
+        """Zamienia jeden węzeł JSON:API na 0..n RawEvent (np. po jednym na termin).
+        `doc` to cała odpowiedź (np. do odczytu `included`)."""
+
+    @staticmethod
+    def included_index(doc: dict[str, Any]) -> dict[str, dict[str, Any]]:
+        return {item["id"]: item for item in doc.get("included") or []}
+
+    @staticmethod
+    def related(node: dict[str, Any], field: str, index: dict[str, dict[str, Any]]) -> list[dict]:
+        data = (node.get("relationships", {}).get(field) or {}).get("data") or []
+        if isinstance(data, dict):
+            data = [data]
+        return [index[r["id"]] for r in data if r.get("id") in index]
 
     def node_url(self, node: dict[str, Any]) -> str:
         attrs = node.get("attributes", {})

@@ -14,7 +14,7 @@ from typing import Any, Iterable
 from ..models.raw import RawEvent
 from ..timeutil import parse_iso_local
 from ._drupal_jsonapi import DrupalJsonApiAdapter
-from .base import RawPage, register
+from .base import register
 
 
 @register
@@ -37,7 +37,7 @@ class UgAdapter(DrupalJsonApiAdapter):
         "drupal_internal__nid",
     ]
 
-    def map_node(self, node: dict[str, Any], page: RawPage) -> Iterable[RawEvent]:
+    def map_node(self, node: dict[str, Any], doc: dict[str, Any]) -> Iterable[RawEvent]:
         attrs = node.get("attributes", {})
         nid = str(attrs.get("drupal_internal__nid") or node.get("id"))
         url = self.node_url(node)

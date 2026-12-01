@@ -123,6 +123,7 @@ User-Agent użyty w testach: `Mozilla/5.0 (compatible; GdanskNaDzisHackathonBot/
 - **Pola:** tytuł ✔, data+godzina ✔ (strukturalnie), miejsce ✔ (tekst), organizator ✔, opis ✔ (paragrafy), obraz ✔, link ✔. Brak: ceny (zwykle bezpłatne, ale nie jest to podane jako pole), kategorii, dostępności.
 - **Wolumen:** mały, ok. 5 nadchodzących.
 - **Rekomendacja:** **JSON:API, łatwa, priorytet**.
+- **Status:** ✅ zaimplementowane (`adapters/ug.py`).
 
 ## 6. Wydarzenia – Politechnika Gdańska
 
@@ -174,6 +175,7 @@ User-Agent użyty w testach: `Mozilla/5.0 (compatible; GdanskNaDzisHackathonBot/
 - **Regulamin:** w stopce tylko regulamin newslettera. Brak zakazu.
 - **Pola:** tytuł ✔, data ✔, godzina ~ (z body), miejsce ✔, cena ✔ (body „Wstęp”), kategoria ✔, dostępność ✔ (body „Udogodnienia” + relacja), opis ✔, obraz ✔, link ✔.
 - **Rekomendacja:** **JSON:API + regex na body, łatwa/średnia, priorytet**.
+- **Status:** ✅ zaimplementowane (`adapters/nck.py`). Wydarzenia spoza Gdańska i cykle bez rozpisanych dni są pomijane.
 
 ## 9. gr3miasto.pl (Grupa Rekreacyjna 3miasto)
 

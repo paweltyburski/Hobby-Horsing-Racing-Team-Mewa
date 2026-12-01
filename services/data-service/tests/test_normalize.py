@@ -16,7 +16,11 @@ from data_service.timeutil import now_utc
         ("Wstęp wolny", "free", 0, 0),
         ("Wstęp: bezpłatny", "free", 0, 0),
         ("20 zł", "paid", 20, 20),
-        ("Bilety: 25-40 zł", "paid", 40, 40),  # „25-" bez waluty nie jest parsowane
+        ("Bilety: 25-40 zł", "paid", 25, 40),
+        ("bilety 80/100 zł do nabycia online", "paid", 80, 100),
+        ("bilet pojedyncze spotkanie: 20,00 złotych", "paid", 20, 20),
+        ("Wstęp: wolny, obowiązują zapisy", "free", 0, 0),
+        ("Wstęp: zapisy online", "unknown", None, None),
         ("normalny 30 zł, ulgowy 15 zł", "paid", 15, 30),
         ("Wstęp: 20 zł / ulgowy 0 zł", "paid", 0, 20),
         ("bilety w kasie", "unknown", None, None),

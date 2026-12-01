@@ -33,6 +33,8 @@ class Accessibility(BaseModel):
     elevator: bool | None = None
     toilet_accessible: bool | None = None
     induction_loop: bool | None = None
+    sign_language: bool | None = Field(None, description="Tłumaczenie na PJM")
+    audio_description: bool | None = None
     origin: Literal["source", "venue"]
     raw: str | None = None
     source_url: str | None = None
@@ -88,6 +90,8 @@ class VenueAccessibility(BaseModel):
     elevator: bool | None = None
     toilet_accessible: bool | None = None
     induction_loop: bool | None = None
+    sign_language: bool | None = None
+    audio_description: bool | None = None
     source_url: str | None = None
 
 

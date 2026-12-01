@@ -58,6 +58,7 @@ Nie trzeba nic zmieniać w API, bazie, pipeline ani w innych serwisach. Wzór: `
 | Nazwa | Źródło | Metoda |
 |---|---|---|
 | `ug` | [Uniwersytet Gdański – wydarzenia](https://ug.edu.pl/news/pl/events) | Drupal JSON:API |
+| `nck` | [Nadbałtyckie Centrum Kultury](https://nck.org.pl/pl/kalendarium) | Drupal JSON:API + linie „Termin/Wstęp/Udogodnienia” z treści |
 | `manual` | `data/venues_manual.yaml` | ręczna tabela miejsc (dostępność, pod dachem) |
 
 Geokodowanie (opcjonalne, `GEOCODER=nominatim`): © OpenStreetMap contributors, Nominatim.

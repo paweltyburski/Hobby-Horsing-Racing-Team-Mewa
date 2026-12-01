@@ -33,3 +33,27 @@ venues:
     sources:
       - name: UG
         url: https://ug.edu.pl/news/pl/event/10894/mug-dzieje-kolejna-edycja-spotkan-z-nauka-w-muzeum-ug
+
+  - id: nck-ratusz-staromiejski
+    name: NCK – Ratusz Staromiejski
+    type: dom_kultury
+    address: ul. Korzenna 33/35, Gdańsk
+    match: ["ratusz staromiejski"]
+    indoor: true
+    opening_hours: null
+    accessibility: null  # TODO: uzupełnić z deklaracji dostępności NCK
+    sources:
+      - name: NCK
+        url: https://nck.org.pl/pl/kontakt
+
+  - id: nck-centrum-sw-jana
+    name: NCK – Centrum św. Jana
+    type: dom_kultury
+    address: ul. Świętojańska 50, Gdańsk
+    match: ["centrum sw. jana", "centrum sw jana", "centrum swietego jana"]
+    indoor: true
+    opening_hours: null
+    accessibility: null  # TODO: uzupełnić z deklaracji dostępności NCK
+    sources:
+      - name: NCK
+        url: https://nck.org.pl/pl/kontakt

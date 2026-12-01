@@ -68,24 +68,22 @@ class Enricher:
             if ev.indoor.value is None and venue.indoor is not None:
                 ev.indoor = Indoor(value=venue.indoor, origin="venue")
             if ev.accessibility is None and venue.accessibility is not None:
-                a = venue.accessibility
-                if any(v is not None for v in (a.step_free, a.elevator,
-                                                a.toilet_accessible, a.induction_loop)):
+                flags = venue.accessibility.model_dump(exclude={"source_url"})
+                if any(v is not None for v in flags.values()):
                     ev.accessibility = Accessibility(
-                        step_free=a.step_free, elevator=a.elevator,
-                        toilet_accessible=a.toilet_accessible,
-                        induction_loop=a.induction_loop,
-                        origin="venue", source_url=a.source_url,
+                        **flags, origin="venue", source_url=venue.accessibility.source_url
                     )
             if ev.geo is None and venue.geo is not None:
                 ev.geo = Geo(lat=venue.geo.lat, lng=venue.geo.lng, origin="venue")
+            ev.address = ev.address or venue.address
 
         if ev.geo is None:
-            address = ev.address or (venue.address if venue else None)
-            if address:
+            candidates = [ev.address, venue.address if venue else None]
+            for address in dict.fromkeys(a for a in candidates if a):
                 hit = self._geocoder.geocode(address)
                 if hit:
                     ev.geo = Geo(lat=hit[0], lng=hit[1], origin="derived")
+                    break
         # TODO: dzielnica z granic dzielnic (CKAN: granice-dzielnic-w-gdansku)
         return ev
 
