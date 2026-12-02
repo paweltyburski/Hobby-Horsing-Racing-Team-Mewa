@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import threading
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from . import db
 from .adapters import all_adapters
@@ -13,6 +13,9 @@ from .pipeline.run import run_source, sync_manual_venues
 from .timeutil import now_utc
 
 log = logging.getLogger(__name__)
+
+# pobieranie dłuższe niż to uznajemy za zawieszone (najdłuższe źródła trwają kilka minut)
+STALE_RUN = timedelta(hours=1)
 
 
 class Scheduler:
@@ -33,11 +36,17 @@ class Scheduler:
         if last is None:
             return True
         if last["status"] == "running":
-            return False
+            # trwa (np. ręczne odświeżenie z API); dopiero zawieszone ponad STALE_RUN puszczamy ponownie
+            return now_utc() - datetime.fromisoformat(last["started_at"]) >= STALE_RUN
+        if last["status"] == "interrupted":
+            return True  # nie dokończyło się: ponawiamy od razu, bez czekania na cały cykl
         return now_utc() - datetime.fromisoformat(last["started_at"]) >= refresh_every
 
     def _loop(self) -> None:
         conn = db.connect(self._settings.db_path)
+        # pobierania przerwane przy poprzednim zatrzymaniu serwisu blokowałyby źródło na zawsze
+        if interrupted := db.close_abandoned_runs(conn, now_utc()):
+            log.warning("Scheduler: przerwane pobierania z poprzedniego uruchomienia: %s", ", ".join(interrupted))
         sync_manual_venues(conn)
         while not self._stop.is_set():
             for name, adapter in all_adapters().items():
