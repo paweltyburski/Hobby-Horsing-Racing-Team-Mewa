@@ -631,3 +631,15 @@ q { quotes: none; display: block; margin-top: 4px; font: 400 14px/1.5 var(--f); 
 .welcome__prog { display: flex; gap: 6px; margin-right: 8px; }
 .welcome__prog i { flex: 1; height: 6px; border-radius: 6px; background: var(--linen); }
 .welcome__prog i.on { background: var(--orange); }
+
+/* Ułóż mi dzień: godziny Od → Do w siatce (iOS daje polu time własną szerokość i wysokość) i budżet jako wybór kwoty */
+.timepair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: end; }
+.timepair__dash { padding-bottom: 14px; color: var(--stone); font: 500 16px/1 var(--f); }
+.timepair + .hint, .timepair + .err { margin: -6px 0 0; font-size: 14px; }
+.field input[type="time"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; height: 48px; text-align: left; line-height: 22px; }
+.field input[type="time"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+.field input[type="time"][aria-invalid="true"] { border-color: #c0362c; }
+.budget { gap: 8px; }
+.budget__own { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--linen); border-radius: var(--r-pill); padding: 0 14px 0 4px; background: var(--white); min-height: 40px; font: 500 15px/1 var(--f); color: var(--stone); }
+.budget__own input { width: 52px; border: 0; background: transparent; font: 500 16px/1 var(--f); color: var(--ink); padding: 8px 4px 8px 10px; outline: none; }
+.budget__own:focus-within { border-color: var(--ink); }

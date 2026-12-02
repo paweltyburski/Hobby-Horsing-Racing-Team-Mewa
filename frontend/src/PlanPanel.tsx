@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from './api'
 import type { District, Ev, Plan, PlanParams } from './types'
 import { EventCard, NO_DATA } from './EventSheet'
@@ -49,6 +49,14 @@ function saveLast(l: Last) {
   try { localStorage.setItem(LAST_KEY, JSON.stringify(l)) } catch { /* tryb prywatny */ }
 }
 
+// gotowe kwoty budżetu; '' = bez limitu
+const BUDGETS: [string, string][] = [['0', 'Za darmo'], ['30', '30 zł'], ['50', '50 zł'], ['100', '100 zł'], ['', 'Bez limitu']]
+const mins = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
+function spanText(a: string, b: string) {
+  const d = mins(b) - mins(a), h = Math.floor(d / 60), m = d % 60
+  return `${h ? `${h} h` : ''}${h && m ? ' ' : ''}${m ? `${m} min` : ''}`
+}
+
 export default function PlanPanel(props: Props) {
   const { day, isToday, start, setStart, onPickOnMap, plan, setPlan, simulateRain, onClose, onFocus, defaults, include = [], onRemoveInclude } = props
   const includeIds = include.map(e => e.id)
@@ -59,6 +67,9 @@ export default function PlanPanel(props: Props) {
   const [interests, setInterests] = useState<string[]>([])
   const [reduced, setReduced] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [ownBudget, setOwnBudget] = useState(false) // pole „inna” w użyciu
+  const prevBudget = useRef('50')
+  const timeOk = !!fromTime && !!toTime && mins(toTime) > mins(fromTime)
   const [err, setErr] = useState<string | null>(null)
 
   useEffect(() => { api.districts().then(setDistricts).catch(() => setDistricts([])) }, [])
@@ -125,7 +136,7 @@ export default function PlanPanel(props: Props) {
           </div>
         )}
         {!plan && (
-          <form className="form" onSubmit={e => { e.preventDefault(); if (!start) { setErr('Wybierz, skąd ruszasz.'); return } saveLast({ to_time: toTime, budget }); run(() => api.plan(params())) }}>
+          <form className="form" onSubmit={e => { e.preventDefault(); if (!start) { setErr('Wybierz, skąd ruszasz.'); return } if (!timeOk) return; saveLast({ to_time: toTime, budget }); run(() => api.plan(params())) }}>
             <label className="field">
               <span>Skąd ruszasz?</span>
               <select value={start && districts.some(d => d.name === start.label) ? start.label : ''}
@@ -138,11 +149,28 @@ export default function PlanPanel(props: Props) {
               <button type="button" className="chip" onClick={useMyLocation}>📍 Moja lokalizacja</button>
               <button type="button" className="chip" onClick={onPickOnMap}>👆 Wskaż na mapie</button>
             </div>
-            <div className="row">
+            <div className="timepair">
               <label className="field"><span>Od</span><input type="time" value={fromTime} onChange={e => setFromTime(e.target.value)} /></label>
-              <label className="field"><span>Do</span><input type="time" value={toTime} onChange={e => setToTime(e.target.value)} /></label>
-              <label className="field"><span>Budżet (zł)</span><input type="number" min={0} inputMode="numeric" value={budget} placeholder="bez limitu" onChange={e => setBudget(e.target.value)} /></label>
+              <span className="timepair__dash" aria-hidden>→</span>
+              <label className="field"><span>Do</span><input type="time" value={toTime} onChange={e => setToTime(e.target.value)} aria-invalid={!timeOk} /></label>
             </div>
+            <p className={timeOk ? 'hint' : 'err'} role={timeOk ? undefined : 'alert'}>
+              {timeOk ? `Masz ${spanText(fromTime, toTime)}.` : 'Godzina „Do” musi być późniejsza niż „Od”.'}
+            </p>
+            <fieldset className="field">
+              <legend>Budżet</legend>
+              <div className="chips chips--wrap budget">
+                {BUDGETS.map(([v, l]) => (
+                  <button type="button" key={l} className={!ownBudget && budget === v ? 'chip chip--on' : 'chip'} aria-pressed={!ownBudget && budget === v} onClick={() => { setOwnBudget(false); setBudget(v) }}>{l}</button>
+                ))}
+                <label className="budget__own">
+                  <input type="text" inputMode="numeric" pattern="[0-9]*" maxLength={4} aria-label="Własny budżet w złotych" placeholder="inna"
+                    value={ownBudget || !BUDGETS.some(([v]) => v === budget) ? budget : ''} onFocus={() => { if (!ownBudget) { prevBudget.current = budget; setOwnBudget(true); setBudget('') } }}
+                    onBlur={() => { if (budget === '') { setOwnBudget(false); setBudget(prevBudget.current) } }} onChange={e => setBudget(e.target.value.replace(/\D/g, ''))} />
+                  <span>zł</span>
+                </label>
+              </div>
+            </fieldset>
             <fieldset className="field">
               <legend>Co lubisz?</legend>
               <div className="chips chips--wrap">
@@ -154,7 +182,7 @@ export default function PlanPanel(props: Props) {
             </fieldset>
             <label className="check"><input type="checkbox" checked={reduced} onChange={e => setReduced(e.target.checked)} /> Bilet ulgowy (student, senior)</label>
             {defaults && <p className="hint">Wypełnione według Twojego profilu{defaults.no_transfers ? ' · bez przesiadek' : ''}{defaults.accessible_first ? ' · ♿ bez barier' : ''}{defaults.max_distance_km ? ` · do ${defaults.max_distance_km} km` : ''}.</p>}
-            <button className="cta" disabled={busy}>{busy ? 'Układam…' : 'Ułóż mi dzień'}</button>
+            <button className="cta" disabled={busy || !timeOk}>{busy ? 'Układam…' : 'Ułóż mi dzień'}</button>
           </form>
         )}
 
