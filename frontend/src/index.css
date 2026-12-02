@@ -470,6 +470,7 @@ q { quotes: none; display: block; margin-top: 4px; font: 400 14px/1.5 var(--f); 
 .windy__bubble {
   position: absolute; bottom: 4px; transform: translateX(-50%); background: var(--orange); color: #fff; white-space: nowrap;
   font: 700 14px/1 var(--f); padding: 6px 10px; border-radius: var(--r-pill); pointer-events: none; box-shadow: 0 0 0 2px var(--ink);
+  font-variant-numeric: tabular-nums; min-width: 92px; text-align: center; /* stała szerokość przy przewijaniu godzin */
 }
 
 /* menu jak w Windy: panel wysuwany z prawej */
