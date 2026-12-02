@@ -1,0 +1,19 @@
+{
+ "type": "FeatureCollection",
+ "_note": "Najbardziej rozpoznawalne miejsca Gdańska, jedyne punkty miejsc na mapie (wszystkie inne POI są ukryte). Współrzędne przybliżone z OpenStreetMap.",
+ "features": [
+  {"type": "Feature", "properties": {"name": "Fontanna Neptuna", "icon": "⛲"}, "geometry": {"type": "Point", "coordinates": [18.6533, 54.3485]}},
+  {"type": "Feature", "properties": {"name": "Żuraw", "icon": "🏰"}, "geometry": {"type": "Point", "coordinates": [18.6574, 54.3504]}},
+  {"type": "Feature", "properties": {"name": "Bazylika Mariacka", "icon": "⛪"}, "geometry": {"type": "Point", "coordinates": [18.6532, 54.3497]}},
+  {"type": "Feature", "properties": {"name": "Europejskie Centrum Solidarności", "icon": "🏛"}, "geometry": {"type": "Point", "coordinates": [18.6492, 54.3611]}},
+  {"type": "Feature", "properties": {"name": "Muzeum II Wojny Światowej", "icon": "🏛"}, "geometry": {"type": "Point", "coordinates": [18.6603, 54.3561]}},
+  {"type": "Feature", "properties": {"name": "Polsat Plus Arena Gdańsk", "icon": "🏟"}, "geometry": {"type": "Point", "coordinates": [18.6403, 54.3898]}},
+  {"type": "Feature", "properties": {"name": "Westerplatte", "icon": "🗿"}, "geometry": {"type": "Point", "coordinates": [18.6705, 54.4069]}},
+  {"type": "Feature", "properties": {"name": "Katedra Oliwska", "icon": "⛪"}, "geometry": {"type": "Point", "coordinates": [18.5594, 54.4114]}},
+  {"type": "Feature", "properties": {"name": "Gdańsk Główny", "icon": "🚉"}, "geometry": {"type": "Point", "coordinates": [18.6440, 54.3557]}},
+  {"type": "Feature", "properties": {"name": "Teatr Szekspirowski", "icon": "🎭"}, "geometry": {"type": "Point", "coordinates": [18.6470, 54.3471]}},
+  {"type": "Feature", "properties": {"name": "Filharmonia Bałtycka", "icon": "🎻"}, "geometry": {"type": "Point", "coordinates": [18.6625, 54.3520]}},
+  {"type": "Feature", "properties": {"name": "Politechnika Gdańska", "icon": "🎓"}, "geometry": {"type": "Point", "coordinates": [18.6197, 54.3717]}},
+  {"type": "Feature", "properties": {"name": "Molo w Brzeźnie", "icon": "🌊"}, "geometry": {"type": "Point", "coordinates": [18.6286, 54.4122]}}
+ ]
+}

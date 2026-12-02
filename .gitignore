@@ -49,3 +49,18 @@ htmlcov/
 # OS
 .DS_Store
 Thumbs.db
+
+# Node
+node_modules/
+
+# data-service: lokalna baza i dane robocze
+var/
+*.sqlite
+*.sqlite-*
+
+# OS / IDE
+.DS_Store
+.claude/settings.local.json
+
+# lokalne pliki narzędzi (worktree agentów)
+.claude/

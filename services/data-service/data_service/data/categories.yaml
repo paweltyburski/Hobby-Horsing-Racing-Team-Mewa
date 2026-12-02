@@ -1,0 +1,44 @@
+# Słownik kategorii – część kontraktu API.
+# Zasada: tylko DODAJEMY nowe kategorie. Nie zmieniamy ani nie usuwamy istniejących `id`.
+#
+# `keywords` to początki słów (bez polskich znaków, małe litery). Służą do przypisania kategorii,
+# gdy adapter nie ma mapowania w `category_map`: najpierw na podstawie kategorii ze źródła, potem tytułu.
+# Kolejność ma znaczenie: wygrywa pierwsza pasująca kategoria.
+
+categories:
+  - id: wystawa
+    labels: { pl: Wystawa, en: Exhibition, uk: Виставка }
+    keywords: [wystaw, ekspozycj, wernisaz, galeri]
+  - id: muzyka
+    labels: { pl: Muzyka, en: Music, uk: Музика }
+    keywords: [koncert, muzyk, recital, jazz, chorał, orkiestr, opera, piosen, koled, kwartet, kwintet, trio, hip-hop, hiphop, przeboj, fortepian]
+  - id: teatr
+    labels: { pl: Teatr, en: Theatre, uk: Театр }
+    keywords: [teatr, spektakl, przedstawien, kabaret, stand-up, standup]
+  - id: film
+    labels: { pl: Film, en: Film, uk: Кіно }
+    keywords: [film, kino, seans, projekcj, metraz]
+  - id: taniec
+    labels: { pl: Taniec, en: Dance, uk: Танці }
+    keywords: [taniec, tanc, potancow, milonga, balet, ballet, dance]
+  - id: literatura
+    labels: { pl: Literatura, en: Literature, uk: Література }
+    keywords: [ksiazk, literat, autorsk, poezj, czytani, dyskusyjny klub ksiazki]
+  - id: warsztaty
+    labels: { pl: Warsztaty, en: Workshops, uk: Майстер-класи }
+    keywords: [warsztat, zajecia, kurs, rekodziel, tworcz, malowan]
+  - id: wyklad
+    labels: { pl: Wykład / nauka, en: Talk / science, uk: Лекція / наука }
+    keywords: [wyklad, seminari, konferencj, nauk, debat, prelekcj, sympozj]
+  - id: sport
+    labels: { pl: Sport i ruch, en: Sport, uk: Спорт }
+    keywords: [sport, bieg, joga, yoga, fitness, trening, mecz, gimnasty, nordic, rower, plywa, turniej]
+  - id: spacer
+    labels: { pl: Spacer / wycieczka, en: Walk / tour, uk: Прогулянка / екскурсія }
+    keywords: [spacer, wycieczk, zwiedzan, oprowadzan]
+  - id: spotkanie
+    labels: { pl: Spotkanie, en: Meetup, uk: Зустріч }
+    keywords: [spotkan, rozmow, klub, grupa wsparcia, grupy wsparcia, konsultacj, planszow, szach, bingo, quiz]
+  - id: inne
+    labels: { pl: Inne, en: Other, uk: Інше }
+    keywords: []
