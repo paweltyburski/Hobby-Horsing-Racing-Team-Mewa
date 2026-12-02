@@ -17,7 +17,7 @@ Mewa odpowiada na pytanie „Mam trochę wolnego czasu. Co ciekawego mogę dziś
 
 | Wymaganie | Jak |
 |---|---|
-| B1: dane z wielu źródeł | 5 źródeł: Jestem z Gdańska, Gdański Archipelag Kultury, Nadbałtyckie Centrum Kultury, GOS „Aktywuj się w Gdańsku”, Uniwersytet Gdański: wspólny format, deduplikacja między źródłami, odświeżanie w tle |
+| B1: dane z wielu źródeł | 10 źródeł (lista niżej), ok. 470 wydarzeń na najbliższe 14 dni: wspólny format (co, kiedy, gdzie, ile kosztuje, kategoria, link), deduplikacja między źródłami, odświeżanie w tle co 6 do 12 godzin |
 | B2: propozycje na dziś | „Ułóż mi dzień”: skąd ruszasz (dzielnica, lokalizacja albo punkt na mapie), godziny, budżet, zainteresowania |
 | B3: czytelna prezentacja | mapa z miniaturami i karta: kiedy, gdzie, ile kosztuje, jak daleko, link do źródła |
 | C1: plan całego dnia | kolejność bez nakładania, **dojazd komunikacją ZTM z prawdziwego rozkładu** (Transitous), przerwy, koszt biletów; zmiana poleceniem: „coś bliżej”, „bez wieczoru”, „taniej”, „pod dachem”, „więcej ruchu”, „wymień” |
@@ -31,6 +31,8 @@ Mewa odpowiada na pytanie „Mam trochę wolnego czasu. Co ciekawego mogę dziś
 2. **Wydarzenia od organizatorów z widocznością** (osobna funkcja, uzgodniona z jury). Problem: małe lokale i domy sąsiedzkie nie trafiają do portali miejskich. Organizator dodaje wydarzenie z linkiem do swojej strony i wybiera, kto je widzi: wszyscy, studenci albo tylko zweryfikowani studenci. W aplikacji ma znaczek „dodane przez organizatora”.
 3. **Konto opcjonalne i weryfikacja statusu studenta** mailem w domenie uczelni (PG, UG, GUMed, UMG, AWFiS, ASP, AMuz). Bez konta widać wszystko, co publiczne. Na demo kod pokazuje się na ekranie zamiast w mailu („tryb demo”).
 4. **Tryb prosty** dla osób, którym mapa przeszkadza.
+5. **Mewa przez zwykły telefon.** Problem: Pani Krystyna ma zwykłą komórkę, bez aplikacji. Dzwoni na numer Mewy (Twilio + ElevenLabs), agent rozpoznaje ją po numerze, bez kodu i hasła, szuka wydarzeń i układa plan tymi samymi narzędziami co aplikacja. Numer podajemy na prezentacji i na Discordzie (nie w repo, żeby nie zbierał przypadkowych połączeń).
+6. **Aplikacja na iOS i Androida** (Capacitor) obok wersji webowej i PWA.
 
 ## Zasada danych
 
@@ -45,12 +47,21 @@ Każde wydarzenie ma link do źródła. Pole, którego źródło nie podaje, ma 
 | [Uniwersytet Gdański](https://ug.edu.pl/news/pl/events) | wydarzenia | Drupal JSON:API |
 | [Gdański Archipelag Kultury](https://gak.gda.pl/kalendarz-wydarzen/) | wydarzenia w domach kultury, wstęp, adres, dla kogo, dostępność | HTML (WordPress) |
 | [GOS „Aktywuj się w Gdańsku”](https://sportgdansk.pl/harmonogram-zajec-aktywuj-sie-w-gdansku-w-2026-roku/) | bezpłatne zajęcia ruchowe w dzielnicach | HTML (harmonogram) |
+| [gdansk.pl: Wydarzenia](https://www.gdansk.pl/wydarzenia) | miejskie wydarzenia | HTML |
+| [Instytut Kultury Miejskiej](https://ikm.gda.pl/kalendarium/) | kalendarium IKM | HTML |
+| [Politechnika Gdańska](https://pg.edu.pl/wydarzenia) | wydarzenia uczelni | HTML |
+| [Wojewódzka i Miejska Biblioteka Publiczna w Gdańsku](https://wbpg.org.pl/nadchodzace-wydarzenia/) | spotkania i warsztaty w filiach biblioteki | HTML |
+| [Grupa Rekreacyjna 3miasto](https://gr3miasto.pl) | wycieczki piesze z Gdańska | HTML |
 | [Transitous](https://transitous.org/) (GTFS ZTM Gdańsk) | połączenia tramwajem i autobusem | API MOTIS |
 | [ZTM Gdańsk](https://ztm.gda.pl/bilety/bilety-jednorazowe,a,3019) | cena biletu 75 min: 6 zł, ulgowy 3 zł | ręcznie, z linkiem |
 | [Open-Meteo](https://open-meteo.com/) | prognoza godzinowa | API |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) / Nominatim, [OpenFreeMap](https://openfreemap.org/) | granice dzielnic, geokodowanie, mapa | API, kafelki wektorowe |
 
 Szczegóły źródeł i modelu danych: [docs/SOURCES.md](docs/SOURCES.md), [docs/DATA_MODEL.md](docs/DATA_MODEL.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Wersja online na demo
+
+Na czas prezentacji aplikacja jest dostępna przez tunel Cloudflare z komputera drużyny (adres podajemy na Discordzie; zmienia się po restarcie tunelu). Aplikacja iOS jest instalowana na telefonach testowych z Xcode (instrukcja niżej).
 
 ## Jak uruchomić
 
