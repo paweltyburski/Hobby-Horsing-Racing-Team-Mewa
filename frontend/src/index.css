@@ -624,7 +624,7 @@ q { quotes: none; display: block; margin-top: 4px; font: 400 14px/1.5 var(--f); 
 .welcome { display: flex; flex-direction: column; gap: 14px; padding: 26px 22px 22px; }
 .welcome h2, .modal__box.welcome h2 { margin: 0; font: 700 28px/1.15 var(--f); letter-spacing: -.6px; }
 .welcome__hero { background: var(--yellow); border-radius: var(--r-feat); display: grid; place-items: center; padding: 28px 0; }
-.welcome__hero .gull circle:first-child { fill: transparent; }
+.welcome__hero .gull { color: var(--ink); }
 .welcome__sub { margin: 0; color: var(--stone); font: 400 16px/1.5 var(--f); }
 .welcome__skip { align-self: center; color: var(--stone); font-weight: 500; }
 .welcome__prog { display: flex; gap: 6px; margin-right: 8px; }

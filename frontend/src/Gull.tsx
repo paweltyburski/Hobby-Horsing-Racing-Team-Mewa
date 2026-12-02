@@ -1,16 +1,33 @@
-/** Mewa: maskotka aplikacji (oryginalny rysunek SVG, styl Headspace: okrągła, łagodna). */
-export default function Gull({ size = 64, ring = '#ffce00', wing = '#c6c1b9' }: { size?: number; ring?: string; wing?: string }) {
+import { useId } from 'react'
+
+// Geometria z brand/build.py (siatka 512). Zmieniasz znak? Zmień tam i przebuduj, potem skopiuj ścieżki tutaj.
+const M = 'M83 317C99.7 290.5 135.3 254.6 175 254.6C213.7 254.6 233.1 279.6 256 314.8C278.9 279.6 298.3 254.6 337 254.6C376.7 254.6 412.3 290.5 429 317'
+const M_SIMPLE = 'M74 295.63C91.57 264.36 129.02 222 170.79 222C211.5 222 231.91 251.5 256 293.04C280.09 251.5 300.5 222 341.21 222C382.98 222 420.43 264.36 438 295.63'
+const line = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } as const
+
+/**
+ * Mewa: znak marki (brand/svg).
+ * avatar: „M” w kole w kolorze `ring` (żółty; błękitny, gdy asystentka słucha). Czytelny od 16 px.
+ * mono: wersja jednobarwna w kolorze `currentColor` (koło z wycięciem wokół „M”), np. na żółtym tle.
+ */
+export default function Gull({ size = 64, ring = '#ffce00', variant = 'avatar' }: { size?: number; ring?: string; variant?: 'avatar' | 'mono' }) {
+  const mask = 'mewa-gap-' + useId().replace(/[^\w-]/g, '')
+  if (variant === 'mono') {
+    return (
+      <svg viewBox="64 126 384 260" width={size} height={Math.round(size * 260 / 384)} aria-hidden="true" className="gull gull--mono">
+        <mask id={mask} maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+          <rect width="512" height="512" fill="#fff" />
+          <path d={M} stroke="#000" strokeWidth={78} {...line} />
+        </mask>
+        <circle cx="256" cy="256" r="128" fill="currentColor" mask={`url(#${mask})`} />
+        <path d={M} stroke="currentColor" strokeWidth={34} {...line} />
+      </svg>
+    )
+  }
   return (
-    <svg viewBox="0 0 80 80" width={size} height={size} aria-hidden="true" className="gull">
-      <circle cx="40" cy="40" r="38" fill={ring} />
-      <ellipse cx="38" cy="50" rx="21" ry="18" fill="#fff" />
-      <circle cx="42" cy="32" r="15" fill="#fff" />
-      <path d="M19 48c8-7 19-7 25 2-8 6-19 6-25-2z" fill={wing} />
-      <circle cx="47" cy="29" r="2.8" fill="#2d2c2b" />
-      <circle cx="48" cy="28" r=".9" fill="#fff" />
-      <circle cx="41" cy="36" r="3" fill="#ffa1cc" opacity=".8" />
-      <path d="M55 32l12 3.5-12 4z" fill="#f47d31" />
-      <path d="M34 67v5M44 67v5" stroke="#f47d31" strokeWidth="3" strokeLinecap="round" />
+    <svg viewBox="0 0 512 512" width={size} height={size} aria-hidden="true" className="gull">
+      <circle cx="256" cy="256" r="256" fill={ring} />
+      <path d={M_SIMPLE} stroke="#2d2c2b" strokeWidth={62} {...line} />
     </svg>
   )
 }
