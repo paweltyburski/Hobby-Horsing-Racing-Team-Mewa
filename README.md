@@ -79,6 +79,7 @@ Każde wymaganie z karty zadania, jak je spełniamy i **jak to sprawdzić w minu
 | Uruchamialne według README | ✅ ([niżej](#-jak-uruchomić)) |
 | README: jak uruchomić, opis, dla kogo, własne funkcje, źródła | ✅ |
 | Wersja online | ✅ na czas demo przez tunel (adres na Discordzie) |
+| Prezentacja dla jury | ✅ [docs/prezentacja/Mewa_prezentacja.pdf](docs/prezentacja/Mewa_prezentacja.pdf) |
 
 ---
 
