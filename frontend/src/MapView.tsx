@@ -267,6 +267,30 @@ export default function MapView({ events, hour, day, plan, onPick, pickMode, onM
     layout.current()
   }, [events, hour, day, onPick, plan, ready])
 
+  /**
+   * Cała trasa planu w widocznej części mapy (nad kartą, pod wyszukiwarką). Odstęp od krawędzi przycinamy, gdy karta
+   * zasłania prawie cały ekran: inaczej MapLibre uznaje, że trasa się nie mieści, i nie rusza widoku.
+   */
+  const routePts = useRef<[number, number][]>([])
+  const fitRoute = useRef((_duration: number) => {})
+  fitRoute.current = (duration: number) => {
+    const m = map.current, pts = routePts.current
+    if (!m || !pts.length) return
+    const b = pts.reduce((acc, p) => acc.extend(p), new maplibregl.LngLatBounds(pts[0], pts[0]))
+    const pd = padRef.current ?? { top: 0, bottom: 0, left: 0, right: 0 }
+    const W = m.getContainer().clientWidth, H = m.getContainer().clientHeight
+    const room = (size: number, a: number, b2: number) => { const free = size - a - b2; return free >= 160 ? 40 : Math.max(0, (free - 80) / 2) }
+    const ex = room(W, pd.left, pd.right), ey = room(H, pd.top, pd.bottom)
+    // u góry więcej miejsca: pinezka stoi nad swoim punktem
+    const fit = { top: pd.top + ey + 44, bottom: pd.bottom + ey, left: pd.left + ex, right: pd.right + ex }
+    if (W < 768) fit.right += 56 // telefon: po prawej kolumna przycisków (maskotka, lokalizacja, menu)
+    // widoczny pas za niski nawet bez odstępu: zmniejszamy kartę w rachunku proporcjonalnie, żeby trasa była nad nią
+    const over = fit.top + fit.bottom - (H - 80)
+    if (over > 0) { const k = (H - 80) / (fit.top + fit.bottom); fit.top *= k; fit.bottom *= k }
+    m.setPadding({ top: 0, bottom: 0, left: 0, right: 0 })
+    m.fitBounds(b, { padding: fit, maxZoom: 14, duration })
+  }
+
   // trasa planu
   useEffect(() => {
     const m = map.current
@@ -278,11 +302,9 @@ export default function MapView({ events, hour, day, plan, onPick, pickMode, onM
       if (plan && startPoint) pts.push([startPoint.lng, startPoint.lat])
       plan?.items.forEach(i => { if (i.kind === 'event' && i.lat != null && i.lng != null) pts.push([i.lng, i.lat]) })
       src.setData({ type: 'FeatureCollection', features: pts.length > 1 ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: pts } }] : [] })
-      if (plan && pts.length) {
-        const b = pts.reduce((acc, p) => acc.extend(p), new maplibregl.LngLatBounds(pts[0], pts[0]))
-        const pd = padRef.current
-        m.fitBounds(b, { padding: pd ? { top: pd.top + 40, bottom: pd.bottom + 40, left: pd.left + 40, right: pd.right + 40 } : { top: 140, bottom: 380, left: 50, right: 50 }, maxZoom: 14, duration: 800 })
-      }
+      routePts.current = plan ? pts : []
+      const H = m.getContainer().clientHeight, pd = padRef.current ?? { top: 0, bottom: 0, left: 0, right: 0 }
+      if (H - pd.top - pd.bottom >= 300) fitRoute.current(800) // inaczej dopasuje efekt paddingu, gdy karta zjedzie
     }
     if (m.getSource('route')) apply()
     else m.once('idle', apply)
@@ -311,6 +333,13 @@ export default function MapView({ events, hour, day, plan, onPick, pickMode, onM
   useEffect(() => {
     const m = map.current
     if (!m) return
+    // z planem: karta zmieniła wysokość, więc dopasowujemy całą trasę na nowo (zwykłe przesunięcie przerwałoby dopasowanie)
+    // przy wysoko podciągniętej karcie pas mapy jest za niski na całą trasę: wtedy zostawiamy widok, jak był
+    if (routePts.current.length) {
+      const H = m.getContainer().clientHeight, pd = padding ?? { top: 0, bottom: 0, left: 0, right: 0 }
+      if (H - pd.top - pd.bottom >= 300) fitRoute.current(500)
+      return
+    }
     m.easeTo({ padding: padding ?? { top: 0, bottom: 0, left: 0, right: 0 }, duration: 300 })
   }, [padding?.left, padding?.top, padding?.bottom, padding?.right, ready])
 

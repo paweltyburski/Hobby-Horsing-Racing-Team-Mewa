@@ -279,8 +279,8 @@ export default function App() {
     openPlan()
   }
 
-  // po ułożeniu planu: karta do połowy, żeby trasa była widoczna na mapie
-  useEffect(() => { if (plan && planOpen && !isDesktop) setSnap('half') }, [plan, planOpen, isDesktop])
+  // po ułożeniu planu: karta nisko (jak trasa w Google Maps), żeby cała trasa zmieściła się na mapie; szczegóły po podciągnięciu
+  useEffect(() => { if (plan && planOpen && !isDesktop) setSnap('peek') }, [plan, planOpen, isDesktop])
 
   // sterowanie widokiem przez maskotkę (narzędzia klienckie ElevenLabs)
   const mascotTools = useMemo(() => ({
