@@ -2,17 +2,18 @@
 
 from __future__ import annotations
 
+import json
 from datetime import datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 
 from fakes import DAY, FakeData, forecast, make_event
-from mewa import tools, transit, weather
+from mewa import planner, tools, transit, weather
 from mewa.app import create_app
 from mewa.config import Settings
 from mewa.contract import Accessibility
-from mewa.users import UserStore, normalize_phone
+from mewa.users import Preferences, UserStore, normalize_phone
 from mewa.util import TZ
 
 D = DAY.isoformat()
@@ -202,6 +203,42 @@ def test_plan_day_uses_user_preferences(client):
     p = plan(client, user_pin="4821", time_from="16:00", time_to="20:00")  # dzielnica z konta: Orunia
     assert p["user_name"] == "Pani Krystyna"
     assert p["start"].startswith("Orunia")
+
+
+def _legacy_user(client, pin="9999"):
+    """Konto z preferencjami zapisanymi przez starą wersję (budżet, godziny, pod dachem w profilu)."""
+    store = client.app.state.users
+    u = store.create("Ola", pin, None, Preferences(home_district="Zaspa"))
+    old = {"home_district": "Zaspa", "free_only": True, "day_budget_pln": 0, "max_price_pln": 5,
+           "indoor_preferred": True, "time_from": "10:00", "time_to": "11:00"}
+    store._conn.execute("UPDATE users SET preferences=? WHERE user_id=?", (json.dumps(old), u.user_id))
+    store._conn.commit()
+    return u
+
+
+def test_plan_day_takes_only_stable_profile_fields(client, monkeypatch):
+    """Budżet, godziny i „pod dachem” nie przychodzą z profilu, tylko z rozmowy."""
+    _legacy_user(client)
+    seen = []
+    real = planner.build_plan
+    monkeypatch.setattr(planner, "build_plan", lambda data, p, viewer, keep=None: seen.append(p) or real(data, p, viewer))
+    out = plan(client, user_pin="9999", time_from="09:00", time_to="23:00")
+    assert out["user_name"] == "Ola" and out["start"] == "Zaspa-Młyniec"
+    p = seen[-1]
+    assert p.budget_pln is None and not p.prefer_indoor and not p.indoor_only and not p.reduced_ticket
+    assert (p.from_time.hour, p.to_time.hour) == (9, 23)
+    plan(client, user_pin="9999", max_budget=20, indoor_only=True)
+    assert seen[-1].budget_pln == 20 and seen[-1].indoor_only
+
+
+def test_plan_day_student_gets_reduced_ticket(client):
+    u = _legacy_user(client)
+    fares = lambda p: [s["cost_pln"] for s in p["timeline"] if s.get("cost_pln")]  # noqa: E731
+    full = plan(client, user_pin="9999", time_from="09:00", time_to="23:00")
+    assert fares(full) and set(fares(full)) == {transit.TICKET_PLN}
+    client.app.state.users.set_student(u.user_id, "declared")
+    reduced = plan(client, user_pin="9999", time_from="09:00", time_to="23:00")
+    assert set(fares(reduced)) == {transit.TICKET_REDUCED_PLN}
 
 
 def test_plan_day_errors(client):

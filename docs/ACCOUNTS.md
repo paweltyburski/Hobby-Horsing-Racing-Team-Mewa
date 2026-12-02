@@ -6,7 +6,7 @@ Jedno konto obsługuje aplikację i agenta telefonicznego:
 - **aplikacja:** e-mail i hasło,
 - **telefon:** 4-cyfrowy PIN albo numer dzwoniącego.
 
-Preferencje ustawione w profilu działają też w rozmowie telefonicznej (dzielnica, bez barier, bez przesiadek, zainteresowania, budżet, bilet ulgowy).
+Preferencje ustawione w profilu działają też w rozmowie telefonicznej (dzielnica, bez barier, bez przesiadek, zainteresowania, bilet ulgowy). Profil opisuje tylko stałe cechy osoby; budżet, godziny i „pod dachem” ustawia się przy konkretnym wyjściu (zob. [Co zniknęło z profilu](#co-zniknęło-z-profilu-i-dlaczego)).
 
 ## Logowanie
 
@@ -32,7 +32,7 @@ Token z odpowiedzi wysyłamy w nagłówku `Authorization: Bearer <token>`, tak j
 | PUT | `/me/password` | `{current_password, new_password}` | `{token, user, viewer}` (nowy token) |
 | PUT | `/me/pin` | `{pin: "1234" \| null}` | `User` (PIN do rozmowy przez telefon) |
 | DELETE | `/me` | `{password}` | `204` (konto i terminarz usunięte) |
-| GET | `/me/schedule?date=RRRR-MM-DD` | – | terminarz (to, co agent zapisał przez telefon) |
+| GET | `/me/schedule?date=RRRR-MM-DD` | – | terminarz (to, co agent zapisał przez telefon): lista `ScheduleItem` rosnąco po `start_time`. Z `date` – tylko ten dzień; bez `date` – wszystkie wpisy. Zły format daty → `422` |
 | GET | `/profile/options` | – (bez logowania) | listy do formularza: `interests[{id,label}]`, `districts[]`, `languages[]`, `student_statuses[]` |
 
 `User`:
@@ -45,42 +45,57 @@ Token z odpowiedzi wysyłamy w nagłówku `Authorization: Bearer <token>`, tak j
 }
 ```
 
-`Preferences` (wszystko opcjonalne; puste oznacza „bez filtra”):
-
-| Pole | Typ | Znaczenie |
-|---|---|---|
-| `home_district` | string | dzielnica startu, np. „Wrzeszcz” (sprawdzana z listą dzielnic) |
-| `interests` | string[] | id z `/profile/options`: `muzyka, ruch, sztuka, teatr, film, warsztaty, nauka, rodzina, seniorzy, jedzenie` |
-| `free_only` | bool | tylko bezpłatne |
-| `max_price_pln` | number | maks. cena biletu na jedno wydarzenie |
-| `day_budget_pln` | number | budżet na plan dnia |
-| `indoor_preferred` | bool | woli pod dachem |
-| `step_free` | bool | potrzebuje miejsc bez barier |
-| `no_transfers` | bool | dojazd bez przesiadek |
-| `reduced_ticket` | bool | bilet ulgowy ZTM |
-| `max_distance_km` | number | jak daleko od domu |
-| `time_from`, `time_to` | "HH:MM" | zwykle wolny od–do |
-| `language` | `pl` \| `en` \| `uk` \| `de` | język rozmowy z Mewą |
-
-## Automatyczne wypełnianie filtrów
-
-`GET /me/filters` przekłada preferencje na gotowe ustawienia. Backend robi to w jednym miejscu, więc aplikacja nie musi tego liczyć sama:
+`Preferences` (wszystko opcjonalne; puste oznacza „bez filtra”, `null` = brak danych):
 
 ```json
 {
-  "app": {"only_free": false, "only_indoor": false, "only_accessible": true},
-  "events_query": {"max_price": 30, "category": ["muzyka", "teatr"], "lat": 54.37, "lng": 18.62, "radius_km": 3, "sort": "distance"},
-  "plan": {"district": "Wrzeszcz Górny", "from_time": "16:00", "to_time": "22:00", "budget_pln": null,
-           "interests": ["muzyka", "teatr"], "reduced_ticket": true, "max_distance_km": 3,
-           "prefer_indoor": false, "accessible_first": true, "no_transfers": false},
+  "home_district": "Wrzeszcz Górny",
+  "interests": ["muzyka", "ruch"],
+  "step_free": false,
+  "no_transfers": false,
+  "reduced_ticket": true,
+  "language": "pl"
+}
+```
+
+| Pole | Typ | Domyślnie | Znaczenie |
+|---|---|---|---|
+| `home_district` | string \| null | `null` | dzielnica startu w postaci kanonicznej, czyli nazwa z `/districts` (`/profile/options` → `districts`). Potoczne nazwy są zamieniane przy zapisie: „Wrzeszcz” → „Wrzeszcz Górny”, „Orunia” → „Orunia - Święty Wojciech - Lipce”, „Morena” → „Piecki-Migowo”, „Przymorze” → „Przymorze Wielkie”. Nieznana dzielnica → `400` |
+| `interests` | string[] | `[]` | id z `/profile/options`: `muzyka, ruch, sztuka, teatr, film, warsztaty, nauka, rodzina, seniorzy, jedzenie` |
+| `step_free` | bool | `false` | potrzebuje miejsc bez barier |
+| `no_transfers` | bool | `false` | dojazd bez przesiadek |
+| `reduced_ticket` | bool | `false` | bilet ulgowy ZTM zaznaczony w profilu (np. senior). Status studenta daje ulgę niezależnie od tego pola, zob. `plan.reduced_ticket` w `/me/filters` |
+| `language` | `pl` \| `en` \| `uk` \| `de` | `"pl"` | język rozmowy z Mewą |
+
+### Co zniknęło z profilu i dlaczego
+
+Z profilu usunęliśmy `free_only`, `max_price_pln`, `day_budget_pln`, `indoor_preferred`, `max_distance_km`, `time_from` i `time_to`. To nie są cechy osoby, tylko ustawienia jednego wyjścia: dziś ktoś ma 50 zł i wolny wieczór, jutro cały dzień i zero budżetu, a „pod dachem” zależy od pogody. Zapisane w profilu po cichu zawężały wyniki i plany, także w rozmowie telefonicznej. Teraz ustawia się je w planerze i filtrach na froncie, a agent telefoniczny pyta o nie w rozmowie.
+
+Zgodność wsteczna:
+- **Wejście:** `POST /auth/register`, `PATCH /me` i `PUT /me/preferences` nadal przyjmują stare pola (stary frontend), ale je pomijają. Nie ma błędu.
+- **Wyjście:** stare pola nigdy nie wracają w `User.preferences`.
+- **Baza:** stare pola i potoczne nazwy dzielnic są czyszczone przy odczycie, a przy starcie (`seed_demo`) preferencje wszystkich kont są zapisywane na nowo w odchudzonym kształcie.
+
+## Automatyczne wypełnianie filtrów
+
+`GET /me/filters` przekłada stałą część profilu na gotowe ustawienia. Backend robi to w jednym miejscu, więc aplikacja nie musi tego liczyć sama:
+
+```json
+{
+  "app": {"only_accessible": true, "only_free": false, "only_indoor": false},
+  "events_query": {"category": ["muzyka", "teatr"], "lat": 54.3717, "lng": 18.6197, "sort": "distance"},
+  "plan": {"district": "Wrzeszcz Górny", "interests": ["muzyka", "teatr"], "accessible_first": true,
+           "reduced_ticket": true, "no_transfers": false},
   "notes": ["…czego nie dało się przełożyć na filtr…"]
 }
 ```
 
 Pola odpowiedzi:
-- **`app`:** początkowe położenie przełączników „Bezpłatne”, „Pod dachem” i „♿ Dostępne”. Użytkownik może je potem zmienić.
-- **`events_query`:** parametry do `GET /events`; wystarczy dopisać `date`.
-- **`plan`:** domyślne pola formularza „Ułóż mi dzień”, zgodne z `POST /plan`.
+- **`app.only_accessible`:** początkowe położenie przełącznika „♿ Dostępne” (z `step_free`). Użytkownik może je potem zmienić.
+- **`app.only_free`, `app.only_indoor`:** przestarzałe, **zawsze `false`**. Zostały tylko po to, żeby stary frontend nie dostał `undefined`; nowy frontend ich nie czyta. „Bezpłatne” i „Pod dachem” ustawia użytkownik przy danym wyszukiwaniu.
+- **`events_query`:** parametry do `GET /events`; wystarczy dopisać `date`. Może zawierać tylko `category` (z zainteresowań, gdy każde ma kategorię w źródłach) oraz `lat`, `lng`, `sort: "distance"` (środek dzielnicy z profilu). Bez `radius_km`, `free`, `max_price`, `indoor`. Pusty profil → `{}`.
+- **`plan`:** domyślne pola formularza „Ułóż mi dzień”, zgodne z `POST /plan`: `district` (kanoniczna nazwa albo `null`), `interests`, `accessible_first` (z `step_free`), `reduced_ticket`, `no_transfers`. Godziny (`from_time`, `to_time`), budżet (`budget_pln`), odległość i „pod dachem” ustawia użytkownik w planerze.
+- **`plan.reduced_ticket`:** ulga efektywna = `preferences.reduced_ticket` **lub** status studenta `declared`/`verified`. Tę samą regułę stosuje `plan_day` agenta telefonicznego.
 
 Gdy zainteresowanie nie ma odpowiednika wśród kategorii w źródłach (np. `rodzina`, `seniorzy`), `events_query` nie zawęża po kategorii, a `notes` mówi dlaczego.
 
@@ -110,10 +125,10 @@ Hasło do wszystkich kont demo: `mewa-demo`.
 
 | Persona | E-mail | PIN (telefon) | Preferencje |
 |---|---|---|---|
-| Pani Krystyna | `krystyna@mewa.demo` | 4821 | Orunia, bez barier, bez przesiadek, seniorzy i warsztaty, ulga, 10–18 |
-| Kuba | `kuba@mewa.demo` | 1357 | Wrzeszcz, muzyka i ruch, do 40 zł, ulga |
-| Rodzina Nowaków | `nowakowie@mewa.demo` | 2468 | Morena, bez barier, rodzina, budżet 100 zł |
-| Olena | `olena@mewa.demo` | 3690 | Przymorze, tylko bezpłatne, język: uk |
+| Pani Krystyna | `krystyna@mewa.demo` | 4821 | Orunia - Święty Wojciech - Lipce, bez barier, bez przesiadek, seniorzy i warsztaty, ulga |
+| Kuba | `kuba@mewa.demo` | 1357 | Wrzeszcz Górny, muzyka i ruch, ulga |
+| Rodzina Nowaków | `nowakowie@mewa.demo` | 2468 | Piecki-Migowo (Morena), bez barier, rodzina |
+| Olena | `olena@mewa.demo` | 3690 | Przymorze Wielkie, język: uk |
 
 ## Bezpieczeństwo (stan na hackathon)
 
