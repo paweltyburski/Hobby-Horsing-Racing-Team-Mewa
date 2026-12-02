@@ -350,3 +350,47 @@ def test_pjm_from_venue_is_not_event_translation():
     assert "w budynku dostępny tłumacz PJM" in tools.accessibility_label(venue)
     source = venue.model_copy(update={"accessibility": Accessibility(sign_language=True, origin="source")})
     assert "tłumaczenie na PJM" in tools.accessibility_label(source)
+
+
+# --- rozpoznanie po numerze z połączenia (bez PIN-u) ---------------------------------------
+
+OURS = "+18623621248"
+
+
+def test_person_number_skips_our_twilio_number(monkeypatch):
+    monkeypatch.setenv("MEWA_AGENT_PHONE_NUMBERS", OURS)
+    assert tools.person_number(OURS, "+48 500 600 700") == "+48500600700"  # Mewa dzwoni (Outbound call)
+    assert tools.person_number("500600700", OURS) == "+48500600700"  # ktoś dzwoni na Mewę
+    assert tools.person_number("{{system__caller_id}}", "") is None  # rozmowa w przeglądarce
+    assert tools.person_number(OURS, None) is None
+
+
+def test_identify_caller_by_number_in_both_directions(client, monkeypatch):
+    monkeypatch.setenv("MEWA_AGENT_PHONE_NUMBERS", OURS)
+    out = client.post("/api/tools/identify-caller", json={"caller_phone": OURS, "called_phone": "500 600 700"}).json()
+    assert out["status"] == "success" and out["first_name"] == "Pani"
+    assert "Imię: Pani" in out["profile_text"] and "dzielnica" in out["profile_text"]
+    unknown = client.post("/api/tools/identify-caller", json={"caller_phone": "+48 111 222 333", "called_phone": OURS}).json()
+    assert unknown["status"] == "unknown"
+
+
+def test_schedule_and_plan_without_pin_when_number_known(client, monkeypatch):
+    monkeypatch.setenv("MEWA_AGENT_PHONE_NUMBERS", OURS)
+    out = sched(client, action="check_slots", caller_phone=OURS, called_phone="500600700")
+    assert out["user_name"] == "Pani Krystyna"
+    plan = client.post("/api/tools/plan-day", json={"caller_phone": OURS, "called_phone": "500600700",
+                                                    "time_from": "16:00", "time_to": "20:00", "date": D}).json()
+    assert plan.get("user_name") == "Pani Krystyna"
+    stranger = sched(client, action="check_slots", caller_phone="+48 111 222 333", called_phone=OURS)
+    assert stranger["status"] == "unknown_number"
+
+
+def test_conversation_init_webhook_greets_by_name(client, monkeypatch):
+    monkeypatch.setenv("MEWA_AGENT_PHONE_NUMBERS", OURS)
+    out = client.post("/api/elevenlabs/init", json={"caller_id": "+48500600700", "called_number": OURS,
+                                                    "agent_id": "a", "call_sid": "CA1"}).json()
+    assert out["type"] == "conversation_initiation_client_data"
+    v = out["dynamic_variables"]
+    assert v["user_greeting"] == ", Pani" and v["user_profile"].startswith("Imię: Pani")
+    empty = client.post("/api/elevenlabs/init", content=b"").json()["dynamic_variables"]
+    assert empty["user_greeting"] == "" and empty["today"]

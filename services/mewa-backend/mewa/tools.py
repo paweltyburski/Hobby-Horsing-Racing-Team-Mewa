@@ -13,6 +13,7 @@ Zasady:
 
 from __future__ import annotations
 
+import os
 import re
 import secrets
 from datetime import date, date as Date, datetime, time, timedelta
@@ -26,7 +27,7 @@ from .contract import Event
 from .datasource import DataService, get_data
 from .auth import Viewer
 from .planner import PlanIn, StartPoint, is_accessible
-from .users import Preferences, ScheduleItem, User, UserStore, effective_reduced_ticket
+from .users import Preferences, ScheduleItem, User, UserStore, effective_reduced_ticket, normalize_phone
 from .util import DISTRICT_ALIASES, TZ, fold, haversine_km, resolve_district, today_local  # noqa: F401
 
 router = APIRouter(prefix="/api", tags=["narzędzia głosowe (ElevenAgents)"])
@@ -76,6 +77,49 @@ def get_users(request: Request) -> UserStore:
 
 
 Users = Annotated[UserStore, Depends(get_users)]
+
+
+# --- rozpoznanie rozmówcy po numerze z połączenia ------------------------------------------
+#
+# ElevenLabs podaje dwa numery z połączenia (zmienne systemowe, nie z rozmowy): system__caller_id
+# i system__called_number. Przy połączeniu przychodzącym nasz numer Twilio jest wybierany, przy
+# „Outbound call” to nasz numer dzwoni. Rozmówca to ten numer, który nie jest naszym.
+# Na potrzeby demo numer z połączenia wystarcza do rozpoznania (bez PIN-u; decyzja Pawła 2026-12-02).
+
+
+def agent_numbers() -> set[str]:
+    raw = os.getenv("MEWA_AGENT_PHONE_NUMBERS", "+18623621248")
+    return {n for n in (normalize_phone(x) for x in raw.split(",")) if n}
+
+
+def person_number(*numbers: str | None) -> str | None:
+    ours = agent_numbers()
+    for raw in numbers:
+        n = normalize_phone(raw)
+        if n and n not in ours and len(n) >= 10:  # „{{system__caller_id}}” bez numeru (przeglądarka) → None
+            return n
+    return None
+
+
+def first_name(user: User) -> str:
+    return user.name.split()[0] if user.name.strip() else user.name
+
+
+def profile_text(user: User) -> str:
+    """Krótki opis profilu dla agenta: na nim opiera propozycje, nie czyta go na głos w całości."""
+    p = user.preferences
+    parts = [f"Imię: {first_name(user)}"]
+    parts.append(f"dzielnica: {p.home_district}" if p.home_district else "dzielnica: brak danych")
+    parts.append(f"zainteresowania: {', '.join(p.interests)}" if p.interests else "zainteresowania: brak danych")
+    if p.step_free:
+        parts.append("potrzebuje miejsc bez barier")
+    if p.no_transfers:
+        parts.append("dojazdy bez przesiadek")
+    if effective_reduced_ticket(user):
+        parts.append("bilet ulgowy")
+    if p.language and p.language != "pl":
+        parts.append(f"język: {p.language}")
+    return "; ".join(parts)
 
 
 # --- pomocnicze: dzielnice, czas, formatowanie --------------------------------------------
@@ -381,6 +425,7 @@ class PlanDayIn(BaseModel):
     date: Date | None = None
     user_pin: str | None = Field(None, description="Opcjonalnie: preferencje zapisane na koncie")
     caller_phone: str | None = None
+    called_phone: str | None = None
 
 
 def _step_time(start: str, end: str | None) -> str:
@@ -389,7 +434,8 @@ def _step_time(start: str, end: str | None) -> str:
 
 def plan_day(data: DataService, users: UserStore, body: PlanDayIn) -> dict:
     day = body.date or today_local()
-    user = users.find(body.user_pin, body.caller_phone) if (body.user_pin or body.caller_phone) else None
+    phone = person_number(body.caller_phone, body.called_phone)
+    user = users.find(body.user_pin, phone) if (body.user_pin or phone) else None
     prefs = user.preferences if user else Preferences()
     try:
         t_from, t_to = _parse_hhmm(body.time_from), _parse_hhmm(body.time_to)
@@ -492,6 +538,7 @@ class ScheduleIn(BaseModel):
     action: Literal["check_slots", "book", "cancel"]
     user_pin: str | None = None
     caller_phone: str | None = None
+    called_phone: str | None = None
     event_id: str | None = None
     slot_id: str | None = None
     date: Date | None = None
@@ -533,8 +580,13 @@ def occurrence(ev: Event, day: date | None) -> tuple[datetime, datetime, bool] |
 
 
 def manage(data: DataService, users: UserStore, body: ScheduleIn) -> dict:
-    user = users.find(body.user_pin, body.caller_phone)
+    phone = person_number(body.caller_phone, body.called_phone)
+    user = users.find(body.user_pin, phone)
     if user is None:
+        if phone:  # telefon z numerem, którego nie ma w żadnym koncie
+            return {"status": "unknown_number",
+                    "message": "Ten numer nie jest przypisany do konta Mewy. Terminarz działa po dodaniu "
+                               "numeru telefonu w profilu w aplikacji."}
         return {"status": "unauthorized",
                 "message": "Nie rozpoznaję numeru ani kodu. Podaj proszę swój 4-cyfrowy kod."}
 
@@ -600,6 +652,57 @@ def manage_schedule(body: ScheduleIn, data: Data, users: Users) -> dict:
     """Terminarz: wolne godziny (check_slots), zapis z kontrolą kolizji (book), usunięcie (cancel).
     Logowanie PIN-em albo numerem dzwoniącego (Twilio Caller ID)."""
     return manage(data, users, body)
+
+
+class IdentifyIn(BaseModel):
+    caller_phone: str | None = None
+    called_phone: str | None = None
+
+
+def identify(users: UserStore, caller: str | None, called: str | None) -> dict:
+    phone = person_number(caller, called)
+    user = users.find(None, phone) if phone else None
+    if user is None:
+        return {"status": "unknown",
+                "message": "Nie znam tego rozmówcy (brak numeru albo numer bez konta). Rozmawiaj bez profilu."}
+    p = user.preferences
+    return {"status": "success", "first_name": first_name(user), "user_name": user.name,
+            "home_district": p.home_district or NO_DATA, "interests": p.interests,
+            "step_free": p.step_free, "no_transfers": p.no_transfers,
+            "reduced_ticket": effective_reduced_ticket(user), "language": p.language,
+            "profile_text": profile_text(user)}
+
+
+@router.post("/tools/identify-caller")
+def identify_caller(body: IdentifyIn, users: Users) -> dict:
+    """Kto dzwoni: imię i preferencje z konta przypisanego do numeru z połączenia (bez PIN-u)."""
+    return identify(users, body.caller_phone, body.called_phone)
+
+
+@router.post("/elevenlabs/init", tags=["narzędzia głosowe (ElevenAgents)"])
+async def conversation_init(request: Request, users: Users) -> dict:
+    """Webhook startu rozmowy telefonicznej (ElevenLabs „conversation initiation client data”).
+    ElevenLabs wysyła caller_id, called_number, agent_id i call_sid; odpowiadamy zmiennymi do pierwszego
+    zdania i promptu, żeby Mewa od razu przywitała rozmówcę po imieniu."""
+    try:
+        body = await request.json()
+    except Exception:  # noqa: BLE001 – pusty albo zły JSON: rozmowa i tak ma ruszyć
+        body = {}
+    info = identify(users, body.get("caller_id"), body.get("called_number"))
+    n = now()
+    known = info["status"] == "success"
+    return {
+        "type": "conversation_initiation_client_data",
+        "dynamic_variables": {
+            "user_greeting": f", {info['first_name']}" if known else "",
+            "user_name": info["first_name"] if known else "",
+            "user_profile": info["profile_text"] if known else "nieznany rozmówca (bez konta)",
+            "today": n.date().isoformat(),
+            "weekday": ["poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota", "niedziela"][n.weekday()],
+            "now_time": n.strftime("%H:%M"),
+            "profile": "telefon",
+        },
+    }
 
 
 # --- dla aplikacji -------------------------------------------------------------------------
