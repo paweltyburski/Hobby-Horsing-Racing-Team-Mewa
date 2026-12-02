@@ -29,6 +29,8 @@ Gdy narzędzie zwróci status "empty", przeczytaj suggestion_note i zaproponuj a
 Gdy jest weather_alert, powiedz o nim i zaproponuj opcje pod dachem (indoor_only / modifier "rain_plan_b").
 Do terminarza potrzebny jest 4-cyfrowy kod (user_pin). Przy rozmowie telefonicznej najpierw spróbuj z numerem dzwoniącego.
 Przed zapisem (action "book") sprawdź wolne godziny (action "check_slots"). Przy statusie "conflict" zaproponuj inną godzinę.
+Profil konta zna tylko stałe rzeczy: dzielnicę, zainteresowania, „bez barier”, „bez przesiadek” i ulgę. Budżetu, godzin ani „pod dachem” w profilu nie ma.
+Zanim ułożysz plan dnia (plan_day), zapytaj, w jakich godzinach rozmówca ma czas i czy ma budżet, jeśli sam tego nie powiedział. Nie zakładaj budżetu ani godzin. Gdy nie chce podać budżetu, nie wysyłaj max_budget.
 ```
 
 ## Narzędzie 1: `search_events`
@@ -59,23 +61,23 @@ Odpowiedź (skrót): `status`, `weather_alert`, `total_found`, `events[]` z pola
 ## Narzędzie 2: `plan_day`
 
 - **Metoda / URL:** `POST {BASE_URL}/api/tools/plan-day`
-- **Opis dla agenta:** Układa plan całego dnia: kolejność wydarzeń bez nakładania się, dojazd, przerwy, koszt. Przy deszczu sam przechodzi na plan B (pod dachem). Użyj ponownie z `modifier`, gdy użytkownik chce zmiany („coś bliżej”, „bez wieczoru”, „pod dachem”).
+- **Opis dla agenta:** Układa plan całego dnia: kolejność wydarzeń bez nakładania się, dojazd, przerwy, koszt. Przy deszczu sam przechodzi na plan B (pod dachem). Użyj ponownie z `modifier`, gdy użytkownik chce zmiany („coś bliżej”, „bez wieczoru”, „pod dachem”). Godziny (`time_from`, `time_to`) i budżet (`max_budget`) podaj z rozmowy; jeśli rozmówca ich nie powiedział, najpierw zapytaj. Konto ich nie uzupełnia.
 
 ```json
 {
   "type": "object",
   "properties": {
     "start_district": {"type": "string", "description": "Skąd rusza użytkownik: dzielnica Gdańska"},
-    "time_from": {"type": "string", "description": "Początek wolnego czasu HH:MM, np. 12:00"},
-    "time_to": {"type": "string", "description": "Koniec wolnego czasu HH:MM, np. 20:00"},
-    "max_budget": {"type": "number", "description": "Budżet w zł na cały dzień (z biletami)"},
+    "time_from": {"type": "string", "description": "Początek wolnego czasu HH:MM, np. 12:00. Zapytaj rozmówcę; bez podania 12:00"},
+    "time_to": {"type": "string", "description": "Koniec wolnego czasu HH:MM, np. 20:00. Zapytaj rozmówcę; bez podania 20:00"},
+    "max_budget": {"type": "number", "description": "Budżet w zł na cały dzień (z biletami), tylko gdy rozmówca go podał; brak = bez limitu"},
     "interests": {"type": "array", "items": {"type": "string"}, "description": "Np. muzyka, sport, kultura, edukacja, kulinaria, rodzina"},
     "indoor_only": {"type": "boolean", "description": "Tylko pod dachem"},
     "accessible_only": {"type": "boolean", "description": "Pierwszeństwo dla miejsc bez barier"},
     "no_transfers": {"type": "boolean", "description": "Dojazdy bez przesiadek"},
     "modifier": {"type": "string", "enum": ["none", "closer", "no_evening", "rain_plan_b"], "description": "Zmiana planu: closer = coś bliżej, no_evening = bez wieczoru (do 18:00), rain_plan_b = pod dachem"},
     "date": {"type": "string", "description": "Dzień RRRR-MM-DD; domyślnie dziś"},
-    "user_pin": {"type": "string", "description": "Kod użytkownika: bierze z konta dzielnicę i preferencje (bez przesiadek, bez barier)"},
+    "user_pin": {"type": "string", "description": "Kod użytkownika: bierze z konta dzielnicę, zainteresowania, bez barier, bez przesiadek i ulgę (też ze statusu studenta)"},
     "caller_phone": {"type": "string", "description": "Numer dzwoniącego (telefon)"}
   }
 }
@@ -113,14 +115,14 @@ Nazwa zmiennej z numerem dzwoniącego zależy od integracji telefonicznej w Elev
 
 | Persona | PIN | Telefon (testowy) | Preferencje |
 |---|---|---|---|
-| Pani Krystyna | 4821 | +48500600700 | Orunia, bez przesiadek, bez barier |
-| Kuba | 1357 | – | Wrzeszcz |
-| Rodzina Nowaków | 2468 | – | Morena, bez barier (wózek) |
-| Olena | 3690 | – | Przymorze, język: uk |
+| Pani Krystyna | 4821 | +48500600700 | Orunia - Święty Wojciech - Lipce, bez przesiadek, bez barier, ulga |
+| Kuba | 1357 | – | Wrzeszcz Górny, ulga |
+| Rodzina Nowaków | 2468 | – | Piecki-Migowo (Morena), bez barier (wózek) |
+| Olena | 3690 | – | Przymorze Wielkie, język: uk |
 
 Nowe konto: `POST /api/users` z `{"name", "pin" (4 cyfry), "phone_number"?, "preferences"?}`.
 
-To te same konta co w aplikacji (e-mail i hasło, zob. [`ACCOUNTS.md`](ACCOUNTS.md)). Gdy rozmówca nie poda zainteresowań, budżetu albo ulgi, `plan_day` bierze je z profilu.
+To te same konta co w aplikacji (e-mail i hasło, zob. [`ACCOUNTS.md`](ACCOUNTS.md)). Z profilu `plan_day` bierze tylko stałe rzeczy: dzielnicę startu (gdy rozmówca jej nie podał), zainteresowania (gdy ich nie podał), „bez barier”, „bez przesiadek” i ulgę na bilet (`reduced_ticket` z profilu albo status studenta). Budżetu, godzin i „pod dachem” profil nie zawiera; przychodzą wyłącznie z rozmowy.
 
 ## Podgląd na żywo w aplikacji
 

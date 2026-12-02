@@ -26,8 +26,8 @@ from .contract import Event
 from .datasource import DataService, get_data
 from .auth import Viewer
 from .planner import PlanIn, StartPoint, is_accessible
-from .users import Preferences, ScheduleItem, User, UserStore
-from .util import TZ, fold, haversine_km, today_local
+from .users import Preferences, ScheduleItem, User, UserStore, effective_reduced_ticket
+from .util import DISTRICT_ALIASES, TZ, fold, haversine_km, resolve_district, today_local  # noqa: F401
 
 router = APIRouter(prefix="/api", tags=["narzędzia głosowe (ElevenAgents)"])
 
@@ -36,28 +36,6 @@ MAX_RESULTS = 5
 NEAR_KM = 2.0  # „blisko dzielnicy”: w dzielnicy albo do 2 km od jej środka
 ASSUMED_MIN = 90
 RAIN_PROB = 50  # % – od tego prawdopodobieństwa godzina liczy się jako deszczowa
-
-# Potoczne nazwy dzielnic → oficjalne dzielnice Gdańska (OSM)
-DISTRICT_ALIASES: dict[str, list[str]] = {
-    "wrzeszcz": ["Wrzeszcz Górny", "Wrzeszcz Dolny"],
-    "zaspa": ["Zaspa-Młyniec", "Zaspa-Rozstaje"],
-    "orunia": ["Orunia - Święty Wojciech - Lipce", "Orunia Górna - Gdańsk Południe"],
-    "morena": ["Piecki-Migowo"],
-    "przymorze": ["Przymorze Wielkie", "Przymorze Małe"],
-    "srodmiescie": ["Śródmieście"],
-    "centrum": ["Śródmieście"],
-    "stare miasto": ["Śródmieście"],
-    "glowne miasto": ["Śródmieście"],
-    "zabianka": ["Żabianka-Wejhera-Jelitkowo-Tysiąclecia"],
-    "jelitkowo": ["Żabianka-Wejhera-Jelitkowo-Tysiąclecia"],
-    "ujescisko": ["Ujeścisko - Łostowice"],
-    "lostowice": ["Ujeścisko - Łostowice"],
-    "gdansk poludnie": ["Orunia Górna - Gdańsk Południe", "Ujeścisko - Łostowice"],
-    "migowo": ["Piecki-Migowo"],
-    "piecki": ["Piecki-Migowo"],
-    "sobieszewo": ["Wyspa Sobieszewska"],
-    "gorki zachodnie": ["Krakowiec - Górki Zachodnie"],
-}
 
 # Kategorie ze specyfikacji → nasze kategorie i słowa kluczowe
 CATEGORIES: dict[str, dict] = {
@@ -101,15 +79,6 @@ Users = Annotated[UserStore, Depends(get_users)]
 
 
 # --- pomocnicze: dzielnice, czas, formatowanie --------------------------------------------
-
-
-def resolve_district(name: str, districts: list[dict]) -> list[str]:
-    """„Zaspa” → [„Zaspa-Młyniec”, „Zaspa-Rozstaje”]; nieznana → []."""
-    key = fold(name).strip()
-    if key in DISTRICT_ALIASES:
-        return DISTRICT_ALIASES[key]
-    exact = [d["name"] for d in districts if fold(d["name"]) == key]
-    return exact or [d["name"] for d in districts if key and key in fold(d["name"])]
 
 
 def _parse_hhmm(value: str | None) -> time | None:
@@ -448,14 +417,15 @@ def plan_day(data: DataService, users: UserStore, body: PlanDayIn) -> dict:
     if body.modifier == "no_evening":
         t_to = min(t_to, time(18, 0))
 
-    # czego rozmówca nie powiedział, bierzemy z profilu konta (zainteresowania, budżet, ulga)
+    # Z profilu bierzemy tylko stałe cechy: zainteresowania (gdy rozmówca ich nie podał), dzielnicę,
+    # bez barier, bez przesiadek i ulgę (też ze statusu studenta). Budżet, godziny i „pod dachem”
+    # pochodzą wyłącznie z rozmowy / zapytania.
     asked = body.interests or prefs.interests
     interests = list(dict.fromkeys(i for x in asked for i in PLAN_INTERESTS.get(fold(x), [x])))
-    budget = body.max_budget if body.max_budget is not None else (0 if prefs.free_only else prefs.day_budget_pln)
     p = PlanIn(
         start=start, district=district, date=day, from_time=t_from, to_time=t_to,
-        budget_pln=budget, interests=interests, reduced_ticket=prefs.reduced_ticket,
-        indoor_only=indoor_only, prefer_indoor=indoor_only or prefs.indoor_preferred,
+        budget_pln=body.max_budget, interests=interests, reduced_ticket=effective_reduced_ticket(user),
+        indoor_only=indoor_only, prefer_indoor=indoor_only,
         accessible_first=body.accessible_only or prefs.step_free,
         no_transfers=body.no_transfers or prefs.no_transfers,
         routing="estimate",

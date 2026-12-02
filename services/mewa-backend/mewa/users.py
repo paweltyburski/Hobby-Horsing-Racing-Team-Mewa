@@ -21,13 +21,14 @@ import re
 import secrets
 import sqlite3
 import time as _time
-from datetime import date, datetime, time
+from datetime import date, datetime
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from .config import SERVICE_DIR
+from .util import canonical_district
 
 SECRET = (os.getenv("AUTH_SECRET") or "mewa-dev-secret-zmien-w-produkcji").encode()
 RESET_TTL_S = 30 * 60
@@ -73,22 +74,25 @@ StudentStatus = Literal["none", "declared", "verified"]
 
 
 class Preferences(BaseModel):
-    """Upodobania z profilu. Służą do automatycznego wypełniania filtrów (`GET /me/filters`),
-    planu dnia i odpowiedzi agenta telefonicznego. Puste = brak preferencji (bez filtra)."""
+    """Stałe cechy osoby z profilu. Służą do wypełniania filtrów (`GET /me/filters`), planu dnia
+    i odpowiedzi agenta telefonicznego. Puste = brak preferencji (bez filtra).
 
-    home_district: str | None = Field(None, description="Dzielnica, z której zwykle rusza, np. „Wrzeszcz”")
+    Ustawienia jednego wyjścia (budżet, cena, pod dachem, odległość, godziny) nie należą do profilu:
+    podaje się je w planerze / filtrach albo w rozmowie. Stare pola (`free_only`, `max_price_pln`,
+    `day_budget_pln`, `indoor_preferred`, `max_distance_km`, `time_from`, `time_to`) są przyjmowane
+    na wejściu dla zgodności ze starym frontendem i po cichu pomijane (`extra="ignore"`); tak samo przy
+    odczycie starych danych z bazy."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    home_district: str | None = Field(None, description="Dzielnica, z której zwykle rusza, w postaci kanonicznej "
+                                                        "z `/districts`, np. „Wrzeszcz Górny” (potoczne nazwy są zamieniane)")
     interests: list[str] = Field(default_factory=list, examples=[["muzyka", "ruch"]],
-                                 description="Klucze z `GET /me/options` (muzyka, ruch, sztuka…)")
-    free_only: bool = Field(False, description="Tylko bezpłatne wydarzenia")
-    max_price_pln: float | None = Field(None, ge=0, description="Maks. cena biletu na jedno wydarzenie")
-    day_budget_pln: float | None = Field(None, ge=0, description="Budżet na cały plan dnia")
-    indoor_preferred: bool = Field(False, description="Woli wydarzenia pod dachem")
+                                 description="Klucze z `GET /profile/options` (muzyka, ruch, sztuka…)")
     step_free: bool = Field(False, description="Potrzebuje miejsc bez barier (wózek, laska, bez schodów)")
     no_transfers: bool = Field(False, description="Dojazdy bez przesiadek")
-    reduced_ticket: bool = Field(False, description="Bilet ulgowy ZTM (student, senior)")
-    max_distance_km: float | None = Field(None, gt=0, description="Jak daleko od domu najwyżej")
-    time_from: time | None = Field(None, description="Zwykle wolny od (HH:MM)")
-    time_to: time | None = Field(None, description="Zwykle wolny do (HH:MM)")
+    reduced_ticket: bool = Field(False, description="Bilet ulgowy ZTM (np. senior). Status studenta daje ulgę "
+                                                    "niezależnie od tego pola")
     language: str = Field("pl", description="Język rozmowy z Mewą (pl, en, uk…)")
 
 
@@ -102,6 +106,23 @@ class User(BaseModel):
     student_email_domain: str | None = None
     preferences: Preferences
     created_at: datetime | None = None
+
+
+def effective_reduced_ticket(user: User | None) -> bool:
+    """Ulga ZTM: zaznaczona w profilu albo status studenta (zadeklarowany lub zweryfikowany)."""
+    if user is None:
+        return False
+    return user.preferences.reduced_ticket or user.student_status in ("declared", "verified")
+
+
+def _canonical(prefs: Preferences) -> Preferences:
+    """Potoczna nazwa dzielnicy → kanoniczna („Orunia” → „Orunia - Święty Wojciech - Lipce”)."""
+    return prefs.model_copy(update={"home_district": canonical_district(prefs.home_district)})
+
+
+def _stored_preferences(raw: str) -> Preferences:
+    """Preferencje z bazy: stare pola wypadają, dzielnica w postaci kanonicznej."""
+    return _canonical(Preferences(**json.loads(raw or "{}")))
 
 
 class ScheduleItem(BaseModel):
@@ -121,14 +142,14 @@ class ScheduleItem(BaseModel):
 DEMO_PASSWORD = "mewa-demo"
 DEMO_USERS = [
     ("usr_krystyna", "Pani Krystyna", "krystyna@mewa.demo", "4821", "+48500600700",
-     Preferences(no_transfers=True, step_free=True, home_district="Orunia", interests=["seniorzy", "warsztaty"],
-                 reduced_ticket=True, time_from=time(10), time_to=time(18))),
+     Preferences(no_transfers=True, step_free=True, home_district="Orunia - Święty Wojciech - Lipce",
+                 interests=["seniorzy", "warsztaty"], reduced_ticket=True)),
     ("usr_kuba", "Kuba", "kuba@mewa.demo", "1357", None,
-     Preferences(home_district="Wrzeszcz", interests=["muzyka", "ruch"], max_price_pln=40, reduced_ticket=True)),
+     Preferences(home_district="Wrzeszcz Górny", interests=["muzyka", "ruch"], reduced_ticket=True)),
     ("usr_nowakowie", "Rodzina Nowaków", "nowakowie@mewa.demo", "2468", None,
-     Preferences(step_free=True, home_district="Morena", interests=["rodzina"], day_budget_pln=100)),
+     Preferences(step_free=True, home_district="Piecki-Migowo", interests=["rodzina"])),
     ("usr_olena", "Olena", "olena@mewa.demo", "3690", None,
-     Preferences(language="uk", home_district="Przymorze", free_only=True)),
+     Preferences(language="uk", home_district="Przymorze Wielkie")),
 ]
 
 
@@ -216,7 +237,19 @@ class UserStore:
                 self._conn.execute(
                     "UPDATE users SET email=?, password_hash=?, preferences=? WHERE user_id=?",
                     (email, hash_password(DEMO_PASSWORD), prefs.model_dump_json(), user_id))
+        self._clean_stored_preferences()
         self._conn.commit()
+
+    def _clean_stored_preferences(self) -> None:
+        """Zapisuje na nowo preferencje w odchudzonym kształcie: bez starych pól (budżet, godziny…)
+        i z kanoniczną nazwą dzielnicy. Zmiany użytkowników zostają; odczyt i tak czyści to samo."""
+        for row in self._conn.execute("SELECT user_id, preferences FROM users").fetchall():
+            try:
+                clean = _stored_preferences(row["preferences"]).model_dump_json()
+            except ValueError:
+                continue  # uszkodzony wpis zostawiamy bez zmian
+            if clean != row["preferences"]:
+                self._conn.execute("UPDATE users SET preferences=? WHERE user_id=?", (clean, row["user_id"]))
 
     def _insert(self, user_id: str, name: str, pin: str | None, phone: str | None, prefs: Preferences,
                 email: str | None = None, password: str | None = None) -> None:
@@ -224,7 +257,7 @@ class UserStore:
             "INSERT INTO users(user_id, name, email, password_hash, pin_hash, phone_number, preferences, created_at)"
             " VALUES (?,?,?,?,?,?,?,?)",
             (user_id, name, email, hash_password(password) if password else None,
-             pin_hash(pin) if pin else None, normalize_phone(phone), prefs.model_dump_json(),
+             pin_hash(pin) if pin else None, normalize_phone(phone), _canonical(prefs).model_dump_json(),
              datetime.now().isoformat(timespec="seconds")),
         )
 
@@ -256,7 +289,7 @@ class UserStore:
                     phone_number=row["phone_number"], has_pin=row["pin_hash"] is not None,
                     student_status=row["student_status"],
                     student_email_domain=se.split("@", 1)[1] if se else None,
-                    preferences=Preferences(**json.loads(row["preferences"])),
+                    preferences=_stored_preferences(row["preferences"]),
                     created_at=row["created_at"])
 
     def get(self, user_id: str) -> User | None:
@@ -346,7 +379,7 @@ class UserStore:
             args.append(phone_n)
         if preferences is not None:
             sets.append("preferences=?")
-            args.append(preferences.model_dump_json())
+            args.append(_canonical(preferences).model_dump_json())
         if sets:
             self._conn.execute(f"UPDATE users SET {', '.join(sets)} WHERE user_id=?", (*args, user_id))
             self._conn.commit()

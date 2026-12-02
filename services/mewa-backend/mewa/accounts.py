@@ -23,7 +23,7 @@ from .auth import DEMO_CODES, StartIn, StartOut, VerifyIn, Viewer, _domain, chec
 from .datasource import DataService, DataServiceError, get_data
 from .planner import INTERESTS
 from .tools import resolve_district
-from .users import Preferences, ScheduleItem, User, UserStore
+from .users import Preferences, ScheduleItem, User, UserStore, effective_reduced_ticket
 from .util import fold
 
 router = APIRouter(tags=["konto"])
@@ -131,28 +131,25 @@ class ProfileOptions(BaseModel):
 
 
 class AppFilters(BaseModel):
-    only_free: bool
-    only_indoor: bool
-    only_accessible: bool
+    only_accessible: bool = Field(description="„♿ Dostępne” z `step_free` w profilu")
+    only_free: Literal[False] = Field(False, description="Przestarzałe, zawsze false: budżet/cena to ustawienie "
+                                                         "jednego wyjścia, nie profilu. Zostaje dla starego frontendu")
+    only_indoor: Literal[False] = Field(False, description="Przestarzałe, zawsze false (jak `only_free`)")
 
 
 class PlanDefaults(BaseModel):
-    district: str | None
-    from_time: str | None
-    to_time: str | None
-    budget_pln: float | None
+    district: str | None = Field(description="Kanoniczna nazwa dzielnicy z profilu; null = brak danych")
     interests: list[str]
-    reduced_ticket: bool
-    max_distance_km: float | None
-    prefer_indoor: bool
-    accessible_first: bool
-    no_transfers: bool
+    accessible_first: bool = Field(description="Z `step_free`")
+    reduced_ticket: bool = Field(description="`reduced_ticket` z profilu LUB status studenta (declared/verified)")
+    no_transfers: bool = Field(description="Z `no_transfers`")
 
 
 class Filters(BaseModel):
-    app: AppFilters = Field(description="Przełączniki filtrów w aplikacji (Bezpłatne, Pod dachem, ♿ Dostępne)")
+    app: AppFilters = Field(description="Przełączniki filtrów w aplikacji (z profilu wynika tylko ♿ Dostępne)")
     events_query: dict = Field(description="Gotowe parametry do `GET /events` (bez daty)")
-    plan: PlanDefaults = Field(description="Domyślne pola formularza „Ułóż mi dzień” (`POST /plan`)")
+    plan: PlanDefaults = Field(description="Domyślne pola formularza „Ułóż mi dzień” (`POST /plan`); "
+                                           "godziny, budżet i „pod dachem” ustawia się w planerze")
     notes: list[str] = Field(description="Czego nie dało się przełożyć na filtr i dlaczego")
 
 
@@ -186,30 +183,25 @@ def validate_preferences(prefs: Preferences, data: DataService) -> Preferences:
     unknown = [i for i in prefs.interests if fold(i) not in INTERESTS]
     if unknown:
         raise HTTPException(400, f"Nieznane zainteresowania: {', '.join(unknown)}. Dozwolone: {', '.join(INTERESTS)}")
-    if prefs.time_from and prefs.time_to and prefs.time_from >= prefs.time_to:
-        raise HTTPException(400, "Godzina „od” musi być wcześniejsza niż „do”")
     if prefs.language not in LANGUAGES:
         raise HTTPException(400, f"Nieznany język: {prefs.language}")
-    if prefs.home_district:
+    home = prefs.home_district.strip() if prefs.home_district and prefs.home_district.strip() else None
+    if home:
         districts = _districts(data)
-        if districts is not None and not resolve_district(prefs.home_district, districts):
-            raise HTTPException(400, f"Nie znam dzielnicy „{prefs.home_district}” w Gdańsku")
-    return prefs.model_copy(update={"interests": list(dict.fromkeys(fold(i) for i in prefs.interests))})
+        # serwis danych niedostępny: zostają potoczne nazwy z listy aliasów, reszta bez zmian
+        names = resolve_district(home, districts or [])
+        if districts is not None and not names:
+            raise HTTPException(400, f"Nie znam dzielnicy „{home}” w Gdańsku")
+        home = names[0] if names else home
+    return prefs.model_copy(update={"home_district": home,
+                                    "interests": list(dict.fromkeys(fold(i) for i in prefs.interests))})
 
 
-def _hhmm(t) -> str | None:
-    return t.strftime("%H:%M") if t else None
-
-
-def build_filters(prefs: Preferences, data: DataService) -> Filters:
+def build_filters(user: User, data: DataService) -> Filters:
+    """Filtry wynikające wyłącznie ze stałej części profilu (dzielnica, zainteresowania, dostępność, ulga)."""
+    prefs = user.preferences
     notes: list[str] = []
     query: dict = {}
-    if prefs.free_only:
-        query["free"] = True
-    elif prefs.max_price_pln is not None:
-        query["max_price"] = prefs.max_price_pln
-    if prefs.indoor_preferred:
-        query["indoor"] = True
     cats = [INTERESTS[i]["cats"] for i in prefs.interests if i in INTERESTS]
     if cats and all(cats):
         query["category"] = sorted(set().union(*cats))
@@ -224,22 +216,15 @@ def build_filters(prefs: Preferences, data: DataService) -> Filters:
         if center:
             district = center["name"]
             query.update(lat=center["lat"], lng=center["lng"], sort="distance")
-            if prefs.max_distance_km:
-                query["radius_km"] = prefs.max_distance_km
         else:
             notes.append(f"Nie udało się ustalić środka dzielnicy „{prefs.home_district}”.")
     if prefs.step_free:
         notes.append("„♿ Dostępne” pokazuje tylko wydarzenia z potwierdzoną dostępnością (pole `accessible`).")
     return Filters(
-        app=AppFilters(only_free=prefs.free_only, only_indoor=prefs.indoor_preferred, only_accessible=prefs.step_free),
+        app=AppFilters(only_accessible=prefs.step_free),
         events_query=query,
-        plan=PlanDefaults(
-            district=district, from_time=_hhmm(prefs.time_from), to_time=_hhmm(prefs.time_to),
-            budget_pln=0 if prefs.free_only else prefs.day_budget_pln, interests=prefs.interests,
-            reduced_ticket=prefs.reduced_ticket, max_distance_km=prefs.max_distance_km,
-            prefer_indoor=prefs.indoor_preferred, accessible_first=prefs.step_free,
-            no_transfers=prefs.no_transfers,
-        ),
+        plan=PlanDefaults(district=district, interests=prefs.interests, accessible_first=prefs.step_free,
+                          reduced_ticket=effective_reduced_ticket(user), no_transfers=prefs.no_transfers),
         notes=notes,
     )
 
@@ -334,7 +319,7 @@ def set_preferences(body: Preferences, me: Me, users: Users, data: Data) -> User
 @router.get("/me/filters", response_model=Filters)
 def my_filters(me: Me, data: Data) -> Filters:
     """Filtry wyszukiwania i plan dnia wypełnione z preferencji profilu."""
-    return build_filters(me.preferences, data)
+    return build_filters(me, data)
 
 
 @router.put("/me/password", response_model=SessionOut)
@@ -366,7 +351,8 @@ def delete_me(body: DeleteIn, me: Me, users: Users) -> Response:
 
 @router.get("/me/schedule", response_model=list[ScheduleItem], tags=["terminarz"])
 def my_schedule(me: Me, users: Users, date: Date | None = None) -> list[ScheduleItem]:
-    """Terminarz zalogowanego konta (to samo, co agent zapisuje przez telefon)."""
+    """Terminarz zalogowanego konta (to samo, co agent zapisuje przez telefon).
+    `?date=RRRR-MM-DD` – tylko ten dzień; bez parametru – wszystkie wpisy (rosnąco po starcie)."""
     return users.schedule(me.user_id, date)
 
 
