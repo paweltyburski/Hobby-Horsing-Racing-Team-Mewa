@@ -186,7 +186,7 @@ function MascotInner({ tools, date }: { tools: MascotTools; date: string }) {
       <button id="mascot-btn" className={`mascot${connected ? ' mascot--live' : ''}${conv.isSpeaking ? ' mascot--speaking' : ''}`}
         aria-label="Zapytaj Mewę" aria-expanded={open} onClick={() => setOpen(o => !o)}>
         {!open && !connected && <span className="mascot__bub">Zapytaj mnie</span>}
-        <Gull size={64} ring={connected ? '#00a4ff' : '#ffce00'} />
+        <Gull size={64} ring={connected ? '#00a4ff' : undefined} />
       </button>
       {open && (
         <section className="mascotpanel" aria-label="Rozmowa z Mewą">
