@@ -36,7 +36,7 @@ export default function WelcomeModal({ name, onDone }: Props) {
 
         {step === 0 && (
           <>
-            <div className="welcome__hero"><Gull size={120} /></div>
+            <div className="welcome__hero"><Gull size={150} variant="mono" /></div>
             <h2>Cześć, {name}!</h2>
             <p className="welcome__sub">Konto założone. Dwa krótkie pytania i Mewa ustawi podpowiedzi pod Ciebie.</p>
             <button className="cta" onClick={() => setStep(1)}>Zaczynamy</button>
