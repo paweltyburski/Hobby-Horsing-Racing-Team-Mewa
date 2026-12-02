@@ -416,7 +416,7 @@ q { quotes: none; display: block; margin-top: 4px; font: 400 14px/1.5 var(--f); 
 .fabs { position: absolute; right: 14px; z-index: 12; display: flex; flex-direction: column; align-items: center; gap: 10px; transition: bottom .28s cubic-bezier(.2,.8,.2,1); }
 .mob--full .fabs, .mob--full .mobtoast { opacity: 0; pointer-events: none; }
 .fab { width: 48px; height: 48px; border-radius: 50%; background: var(--white); border: 1px solid var(--linen); display: grid; place-items: center; box-shadow: var(--sh-float); color: var(--graphite); }
-.fab--menu { width: 56px; height: 56px; background: var(--orange); border: 0; color: #fff; }
+.fab--menu { width: 56px; height: 56px; background: #ff5a00; /* dolny kolor gradientu logo */ border: 0; color: #fff; }
 .fabs .mascot { position: static; }
 .fabs .mascot__bub { display: none; }
 .mob .fabs .mascotpanel { position: fixed; left: 12px; right: 12px; width: auto; bottom: calc(56px + var(--safe-bar) + 16px); max-height: 62vh; z-index: 40; }
