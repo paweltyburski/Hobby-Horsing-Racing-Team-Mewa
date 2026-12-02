@@ -19,6 +19,7 @@ import { EventCard, EventHero } from './EventSheet'
 import { api, auth, API } from './api'
 import type { Ev, EventList, Plan, PlanParams, Session, Viewer, Weather } from './types'
 import { fmtHour, hourOf, nowHour, timeState, todayIso, weekday } from './time'
+import { getPosition } from './geo'
 
 type PickTarget = 'start' | 'organizer' | null
 
@@ -268,10 +269,10 @@ export default function App() {
   }
 
   function locateMe() {
-    navigator.geolocation?.getCurrentPosition(
-      pos => { const s = { lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'Moja lokalizacja' }; setStart(s); focusOn(s.lat, s.lng) },
-      () => setError('Nie udało się pobrać lokalizacji.'),
-    )
+    getPosition().then(p => {
+      if (!p) { setError('Nie udało się pobrać lokalizacji. Sprawdź, czy Mewa ma zgodę na lokalizację.'); return }
+      const s = { ...p, label: 'Moja lokalizacja' }; setStart(s); focusOn(s.lat, s.lng)
+    })
   }
 
   const openEvents = useCallback((evs: Ev[]) => {
