@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Iterator
 
@@ -64,7 +64,7 @@ CREATE TABLE IF NOT EXISTS source_runs (
     source TEXT NOT NULL,
     started_at TEXT NOT NULL,
     finished_at TEXT,
-    status TEXT NOT NULL,          -- running | ok | error
+    status TEXT NOT NULL,          -- running | ok | error | interrupted
     pages INTEGER DEFAULT 0,
     records INTEGER DEFAULT 0,
     skipped INTEGER DEFAULT 0,
@@ -123,6 +123,25 @@ def finish_run(
         (status, finished_at.isoformat(), pages, records, skipped, error, run_id),
     )
     conn.commit()
+
+
+def close_abandoned_runs(conn: sqlite3.Connection, now: datetime, older_than: timedelta | None = None) -> list[str]:
+    """Pobierania, które zostały w stanie „running” (serwis zatrzymany w trakcie), oznacza jako „interrupted”.
+
+    Bez `older_than`: wszystkie (przy starcie serwisu nic jeszcze nie pobiera).
+    Z `older_than`: tylko starsze niż podany czas (zawieszone pobieranie).
+    Zwraca nazwy źródeł, których to dotyczyło.
+    """
+    rows = conn.execute("SELECT id, source, started_at FROM source_runs WHERE status='running'").fetchall()
+    stale = [r for r in rows
+             if older_than is None or now - datetime.fromisoformat(r["started_at"]) >= older_than]
+    for r in stale:
+        conn.execute(
+            "UPDATE source_runs SET status='interrupted', finished_at=?, error=? WHERE id=?",
+            (now.isoformat(), "Pobieranie przerwane (serwis zatrzymany albo zawieszony w trakcie)", r["id"]),
+        )
+    conn.commit()
+    return sorted({r["source"] for r in stale})
 
 
 def last_run(conn: sqlite3.Connection, source: str) -> sqlite3.Row | None:
