@@ -171,6 +171,11 @@ function MascotInner({ tools, date }: { tools: MascotTools; date: string }) {
           weekday: now.toLocaleDateString('pl-PL', { weekday: 'long', timeZone: 'Europe/Warsaw' }),
           now_time: now.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Warsaw' }),
           profile: pr.profile,
+          // Agent ma w pierwszym zdaniu i prompcie zmienne z webhooka telefonicznego; w aplikacji
+          // nie znamy rozmówcy, a bez nich ElevenLabs odrzuca rozmowę („Missing required dynamic variables”).
+          user_greeting: '',
+          user_name: '',
+          user_profile: 'nieznany rozmówca (bez konta)',
         },
         overrides: {
           agent: { language: pr.lang as 'pl' },
