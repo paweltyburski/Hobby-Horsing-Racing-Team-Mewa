@@ -8,7 +8,7 @@ type Props = {
   viewer: Viewer | null
   setViewer: (v: Viewer | null) => void
   /** Zalogowanie / rejestracja / reset hasła: App zapisuje token i ustawia filtry z profilu. */
-  onSession: (s: Session) => void
+  onSession: (s: Session, isNew?: boolean) => void
   onClose: () => void
   onServer: () => void
 }
@@ -54,7 +54,7 @@ export default function AccountModal({ viewer, setViewer, onSession, onClose, on
             {mode === 'register' && (
               <form className="form" onSubmit={e => { e.preventDefault()
                 if (password !== password2) { setErr('Hasła się różnią'); return }
-                go(async () => onSession(await api.register(email, password, name.trim())))
+                go(async () => onSession(await api.register(email, password, name.trim()), true))
               }}>
                 <label className="field"><span>Imię</span><input autoComplete="given-name" required minLength={2} value={name} onChange={e => setName(e.target.value)} /></label>
                 <label className="field"><span>E-mail</span><input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>

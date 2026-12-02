@@ -39,13 +39,23 @@ function hhmmNow(): string {
   return d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Warsaw' })
 }
 
+// ustawienia wyjścia (godziny, budżet) nie są w profilu: pamiętamy ostatnio użyte na tym urządzeniu
+const LAST_KEY = 'mewa.planLast'
+type Last = { to_time?: string; budget?: string }
+function readLast(): Last {
+  try { return JSON.parse(localStorage.getItem(LAST_KEY) ?? '{}') as Last } catch { return {} }
+}
+function saveLast(l: Last) {
+  try { localStorage.setItem(LAST_KEY, JSON.stringify(l)) } catch { /* tryb prywatny */ }
+}
+
 export default function PlanPanel(props: Props) {
   const { day, isToday, start, setStart, onPickOnMap, plan, setPlan, simulateRain, onClose, onFocus, defaults, include = [], onRemoveInclude } = props
   const includeIds = include.map(e => e.id)
   const [districts, setDistricts] = useState<District[]>([])
   const [fromTime, setFromTime] = useState(isToday ? (hhmmNow() < '22:00' ? hhmmNow() : '12:00') : '12:00')
-  const [toTime, setToTime] = useState('20:00')
-  const [budget, setBudget] = useState<string>('50')
+  const [toTime, setToTime] = useState(() => readLast().to_time ?? '20:00')
+  const [budget, setBudget] = useState<string>(() => readLast().budget ?? '50')
   const [interests, setInterests] = useState<string[]>([])
   const [reduced, setReduced] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -53,12 +63,9 @@ export default function PlanPanel(props: Props) {
 
   useEffect(() => { api.districts().then(setDistricts).catch(() => setDistricts([])) }, [])
 
-  // preferencje z profilu konta (GET /me/filters) jako wartości startowe formularza
+  // stałe preferencje z profilu konta (GET /me/filters) jako wartości startowe formularza
   useEffect(() => {
     if (!defaults || plan) return
-    if (defaults.from_time) setFromTime(defaults.from_time)
-    if (defaults.to_time) setToTime(defaults.to_time)
-    if (defaults.budget_pln !== undefined) setBudget(defaults.budget_pln == null ? '' : String(defaults.budget_pln))
     if (defaults.interests) setInterests(defaults.interests)
     if (defaults.reduced_ticket !== undefined) setReduced(defaults.reduced_ticket)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -74,7 +81,6 @@ export default function PlanPanel(props: Props) {
     start: start ? { lat: start.lat, lng: start.lng, label: start.label } : null,
     date: day, from_time: fromTime, to_time: toTime,
     budget_pln: budget === '' ? null : Number(budget), interests, reduced_ticket: reduced,
-    max_distance_km: defaults?.max_distance_km ?? null, prefer_indoor: defaults?.prefer_indoor ?? false,
     accessible_first: defaults?.accessible_first ?? false, no_transfers: defaults?.no_transfers ?? false,
     simulate_rain: simulateRain, include_ids: includeIds,
   })
@@ -119,7 +125,7 @@ export default function PlanPanel(props: Props) {
           </div>
         )}
         {!plan && (
-          <form className="form" onSubmit={e => { e.preventDefault(); if (!start) { setErr('Wybierz, skąd ruszasz.'); return } run(() => api.plan(params())) }}>
+          <form className="form" onSubmit={e => { e.preventDefault(); if (!start) { setErr('Wybierz, skąd ruszasz.'); return } saveLast({ to_time: toTime, budget }); run(() => api.plan(params())) }}>
             <label className="field">
               <span>Skąd ruszasz?</span>
               <select value={start && districts.some(d => d.name === start.label) ? start.label : ''}

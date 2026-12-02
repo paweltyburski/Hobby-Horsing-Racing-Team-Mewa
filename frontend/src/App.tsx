@@ -3,6 +3,7 @@ import MapView from './MapView'
 import PlanPanel, { type StartSel } from './PlanPanel'
 import AccountModal from './AccountModal'
 import ProfileModal from './ProfileModal'
+import WelcomeModal from './WelcomeModal'
 import OrganizerModal from './OrganizerModal'
 import ServerSettings from './ServerSettings'
 import Mascot from './Mascot'
@@ -77,6 +78,10 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [viewer, setViewer] = useState<Viewer | null>(null)
   const [profileOpen, setProfileOpen] = useState(false)
+  // powitanie po rejestracji (imię nowego konta)
+  const [welcome, setWelcome] = useState<string | null>(null)
+  const [appToast, setAppToast] = useState<string | null>(null)
+  useEffect(() => { if (!appToast) return; const t = window.setTimeout(() => setAppToast(null), 2600); return () => window.clearTimeout(t) }, [appToast])
   // domyślne pola „Ułóż mi dzień” z profilu konta (GET /me/filters)
   const [planDefaults, setPlanDefaults] = useState<Partial<PlanParams> | undefined>(undefined)
   const [focus, setFocus] = useState<{ lat: number; lng: number; t: number } | null>(null)
@@ -104,15 +109,15 @@ export default function App() {
   const isToday = dayOffset === 0
   const weather = weathers[dayOffset]
 
-  // filtry z profilu: przełączniki na mapie + domyślne pola planu (docs/ACCOUNTS.md)
+  // stałe preferencje z profilu: „bez barier” na mapie + domyślne pola planu (docs/ACCOUNTS.md).
+  // „Tylko darmowe” i „Pod dachem” zależą od dnia, więc zostają takie, jak ustawił użytkownik.
   const applyProfile = useCallback(() => {
     api.filters().then(f => {
-      setOnlyFree(f.app.only_free); setOnlyIndoor(f.app.only_indoor); setOnlyAccessible(f.app.only_accessible)
+      setOnlyAccessible(f.app.only_accessible)
       const p = f.plan
       setPlanDefaults({
-        district: p.district, interests: p.interests, reduced_ticket: p.reduced_ticket, budget_pln: p.budget_pln,
-        max_distance_km: p.max_distance_km, prefer_indoor: p.prefer_indoor, accessible_first: p.accessible_first, no_transfers: p.no_transfers,
-        ...(p.from_time ? { from_time: p.from_time } : {}), ...(p.to_time ? { to_time: p.to_time } : {}),
+        district: p.district, interests: p.interests, reduced_ticket: p.reduced_ticket,
+        accessible_first: p.accessible_first, no_transfers: p.no_transfers,
       })
     }).catch(() => {})
   }, [])
@@ -120,8 +125,10 @@ export default function App() {
     auth.set(null); setViewer(null); setPlanDefaults(undefined)
     setOnlyFree(false); setOnlyIndoor(false); setOnlyAccessible(false)
   }, [])
-  const onSession = useCallback((s: Session) => {
+  const onSession = useCallback((s: Session, isNew = false) => {
     auth.set(s.token); setViewer(s.viewer); applyProfile(); setAccountOpen(false)
+    if (isNew) setWelcome(s.user.name)
+    else setAppToast(`Witaj, ${s.user.name}!`)
   }, [applyProfile])
   // ikonka konta: zalogowany od razu do profilu, niezalogowany do logowania/rejestracji
   const openAccount = () => (viewer?.user_id ? setProfileOpen(true) : setAccountOpen(true))
@@ -340,7 +347,10 @@ export default function App() {
       {accountOpen && <AccountModal viewer={viewer} setViewer={setViewer} onSession={onSession}
         onClose={() => setAccountOpen(false)} onServer={() => { setAccountOpen(false); setServerOpen(true) }} />}
       {profileOpen && <ProfileModal onClose={() => setProfileOpen(false)} onSaved={refreshAccount}
-        onSession={s => { auth.set(s.token); setViewer(s.viewer) }} onDeleted={() => { logout(); setProfileOpen(false) }} />}
+        onSession={s => { auth.set(s.token); setViewer(s.viewer) }} onLogout={() => { logout(); setProfileOpen(false); setAppToast('Wylogowano') }}
+        onDeleted={() => { logout(); setProfileOpen(false); setAppToast('Konto usunięte') }} />}
+      {welcome && <WelcomeModal name={welcome} onDone={saved => { setWelcome(null); if (saved) applyProfile(); setAppToast(saved ? 'Gotowe! Podpowiedzi ustawione pod Ciebie.' : 'Konto gotowe. Preferencje ustawisz w profilu.') }} />}
+      {appToast && <div className="apptoast" role="status">{appToast}</div>}
       {serverOpen && <ServerSettings onClose={() => setServerOpen(false)} />}
       {orgOpen && <OrganizerModal day={date} location={orgLoc} onPickOnMap={() => { setOrgOpen(false); setPick('organizer'); setSnap('peek') }}
         onClose={() => setOrgOpen(false)} onAdded={() => setReload(r => r + 1)} />}
