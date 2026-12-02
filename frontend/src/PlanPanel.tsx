@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from './api'
 import type { District, Ev, Plan, PlanParams } from './types'
 import { EventCard, NO_DATA } from './EventSheet'
+import { getPosition } from './geo'
 
 export const INTERESTS: [string, string][] = [
   ['muzyka', '🎵 muzyka'], ['ruch', '🏃 ruch'], ['sztuka', '🖼 sztuka'], ['teatr', '🎭 teatr'],
@@ -114,10 +115,10 @@ export default function PlanPanel(props: Props) {
   }, [simulateRain])
 
   function useMyLocation() {
-    navigator.geolocation?.getCurrentPosition(
-      pos => setStart({ lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'Moja lokalizacja' }),
-      () => setErr('Nie udało się pobrać lokalizacji. Wybierz dzielnicę albo punkt na mapie.'),
-    )
+    getPosition().then(p => {
+      if (p) setStart({ ...p, label: 'Moja lokalizacja' })
+      else setErr('Nie udało się pobrać lokalizacji. Wybierz dzielnicę albo punkt na mapie.')
+    })
   }
 
   const events = plan?.items.filter(i => i.kind === 'event') ?? []

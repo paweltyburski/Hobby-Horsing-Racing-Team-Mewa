@@ -4,6 +4,7 @@ import { api, API } from './api'
 import type { District, Ev, Plan } from './types'
 import { hhmm, hourOf, nowHour, todayIso } from './time'
 import Gull from './Gull'
+import { getPosition } from './geo'
 
 const AGENT_ID = (import.meta.env.VITE_ELEVENLABS_AGENT_ID as string | undefined) ?? ''
 
@@ -108,8 +109,8 @@ function MascotInner({ tools, date }: { tools: MascotTools; date: string }) {
     build_plan: async (p: { start: string; day?: string; from_time: string; to_time: string; budget_pln?: number; interests?: string[]; reduced_ticket?: boolean }) => {
       let start: { lat: number; lng: number; label: string } | null = null
       if (/moja|my location|моя/i.test(p.start)) {
-        start = await new Promise(resolve => navigator.geolocation?.getCurrentPosition(
-          pos => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'Moja lokalizacja' }), () => resolve(null)))
+        const p = await getPosition()
+        start = p ? { ...p, label: 'Moja lokalizacja' } : null
       } else {
         const d = findDistrict(p.start)
         if (d) start = { lat: d.lat, lng: d.lng, label: d.name }
