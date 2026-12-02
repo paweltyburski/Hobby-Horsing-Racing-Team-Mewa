@@ -33,13 +33,14 @@ WHITE = '#FFFFFF'
 CELESTE = '#00A4FF'
 
 # --- geometria znaku, siatka 512 × 512 ---
-# Znak: mewa w locie, obrysowana z brand/reference/mewa-gull-source.webp (trace_gull.py → gull.path).
+# Znak: biała mewa w locie z ciemnym obrysem na pomarańczowym gradiencie, obrysowana z brand/reference/mewa-gull-source.webp (trace_gull.py → gull.path).
 # Ścieżka jest w układzie ikony 512 × 512, w tym samym miejscu co na obrazie źródłowym.
-GULL = (ROOT / 'gull.path').read_text().strip()
-GULL_BOX = (60, 100, 380, 290)  # obszar samej mewy (x, y, w, h) z marginesem
+GULL = (ROOT / 'gull.path').read_text().strip()            # sylwetka (obrys), kolor Ink
+GULL_FILL = (ROOT / 'gull-fill.path').read_text().strip()  # białe wnętrze
+GULL_BOX = (48, 88, 410, 316)  # obszar samej mewy (x, y, w, h) z marginesem
 ICON_RADIUS = 115               # zaokrąglenie rogu ikony (~22,5%)
-GRAD = ('#FFD60A', '#FFB000')   # gradient tła ikony z góry na dół, jak w źródle
-SMALL_STROKE = 14               # pogrubienie linii w wersji na 16–48 px
+GRAD = ('#FFD000', '#FF5A00')   # gradient tła ikony, od lewego górnego rogu do prawego dolnego
+BG_SOLID = '#FF9A00'            # jednolite tło, gdzie gradient nie wchodzi w grę (Android)
 # Obszar znaku w logotypie: kwadrat z ikoną
 MARK_BOX = (64, 126, 260, 260)  # x, y, w, h
 
@@ -67,9 +68,12 @@ def svg(view: tuple, body: str, title: str = 'Mewa') -> str:
             f'role="img" aria-label="{title}">{body}</svg>\n')
 
 
-def gull(color: str = INK, thick: float = 0, scale: float = 1.0) -> str:
+def gull(color: str = INK, thick: float = 0, scale: float = 1.0, fill: str | None = WHITE) -> str:
+    """Mewa: sylwetka w kolorze `color`, na niej białe wnętrze (fill=None: sama sylwetka, wersja jednobarwna)."""
     extra = (f' stroke="{color}" stroke-width="{fmt(thick)}" stroke-linejoin="round"') if thick else ''
     g = f'<path d="{GULL}" fill="{color}" fill-rule="evenodd"{extra}/>'
+    if fill:
+        g += f'<path d="{GULL_FILL}" fill="{fill}" fill-rule="evenodd"/>'
     if scale != 1:
         g = f'<g transform="translate(256 256) scale({scale}) translate(-256 -256)">{g}</g>'
     return g
@@ -81,7 +85,7 @@ def grad(gid: str = 'mewa-bg') -> str:
 
 
 def icon(shape: str = 'rounded', scale: float = 1.0, thick: float = 0, flat: bool = False) -> str:
-    fill = YELLOW if flat else 'url(#mewa-bg)'
+    fill = BG_SOLID if flat else 'url(#mewa-bg)'
     back = '' if flat else grad()
     if shape == 'rounded':
         back += f'<rect width="512" height="512" rx="{ICON_RADIUS}" fill="{fill}"/>'
@@ -101,7 +105,7 @@ def mark_color() -> str:
 def mark_mono(color: str) -> str:
     """Sama mewa w jednym kolorze, wpisana w MARK_BOX."""
     x, y, w, _ = MARK_BOX
-    return f'<g transform="translate({x} {y}) scale({w / 512})">{gull(color, 0, 1.2)}</g>'
+    return f'<g transform="translate({x} {y}) scale({w / 512})">{gull(color, 0, 1.2, None)}</g>'
 
 
 # --- logotyp ---
@@ -154,10 +158,10 @@ def build_svgs() -> dict[str, str]:
     word_d, right = word_path()
     out = {
         'mewa-mark': svg(MARK_BOX, mark_color()),
-        'mewa-mark-simple': svg((0, 0, 512, 512), icon('rounded', 1.15, SMALL_STROKE * 1.6, flat=True)),
+        'mewa-mark-simple': svg((0, 0, 512, 512), icon('rounded', 1.15)),
         'mewa-gull': svg(GULL_BOX, gull(INK)),
-        'mewa-mark-mono-ink': svg(GULL_BOX, gull(INK)),
-        'mewa-mark-mono-white': svg(GULL_BOX, gull(WHITE)),
+        'mewa-mark-mono-ink': svg(GULL_BOX, gull(INK, fill=None)),
+        'mewa-mark-mono-white': svg(GULL_BOX, gull(WHITE, fill=None)),
         'mewa-icon': svg((0, 0, 512, 512), icon('rounded')),
         'mewa-icon-circle': svg((0, 0, 512, 512), icon('circle', 0.86)),
         'mewa-icon-square': svg((0, 0, 512, 512), icon('square')),
@@ -175,7 +179,7 @@ def build_svgs() -> dict[str, str]:
     (FRONT / 'public' / 'logo.svg').write_text(out['mewa-logo'], encoding='utf-8')
     (FRONT / 'src' / 'gullPath.ts').write_text(
         '// Wygenerowane przez brand/build.py z brand/gull.path. Nie edytuj ręcznie.\n'
-        f"export const GULL = '{GULL}'\n", encoding='utf-8')
+        f"export const GULL = '{GULL}'\nexport const GULL_FILL = '{GULL_FILL}'\n", encoding='utf-8')
     return out
 
 

@@ -1,6 +1,6 @@
 # Mewa: marka
 
-Znak (od 2.12, decyzja Pawła): ciemna mewa w locie na żółtym zaokrąglonym kwadracie z gradientem. Źródło: `reference/mewa-gull-source.webp`, obrys do wektora: `trace_gull.py` → `gull.path`. Poprzedni znak („M” w kole) został w `reference/mewa-logo-sheet.png` tylko jako historia.
+Znak (od 2.12, decyzja Pawła): biała mewa w locie z ciemnym obrysem na zaokrąglonym kwadracie z gradientem od żółtego do pomarańczowego (`#FFD000` → `#FF5A00`). Źródło: `reference/mewa-gull-source.webp`, obrys do wektora: `trace_gull.py` → `gull.path` (sylwetka) i `gull-fill.path` (białe wnętrze). Poprzedni znak („M” w kole) został w `reference/mewa-logo-sheet.png` tylko jako historia.
 
 ## Do prezentacji i filmu (gotowe pliki)
 
@@ -20,7 +20,7 @@ PNG mają przezroczyste tło. W Keynote/PowerPoint/Figma najlepiej wstawiać SVG
 
 | Nazwa | Hex | Użycie |
 |---|---|---|
-| Yellow | `#FFCE00` | tło ikony (gradient `#FFD60A` → `#FFB000`), awatar |
+| Yellow | `#FFCE00` | awatar asystentki w aplikacji |
 | Ink | `#2D2C2B` | mewa, napis, tekst |
 | Cream | `#F9F4F2` | tło aplikacji i slajdów |
 | Orange | `#F47D31` | akcent: „teraz”, oś czasu |
@@ -34,7 +34,7 @@ Font: **DM Sans** (Google Fonts), nagłówki Bold 700 z odstępem liter −0,02 
 - Nie rozciągaj, nie obracaj, nie dodawaj cienia, gradientu ani obrysu.
 - Na żółtym tle: wersja mono w kolorze Ink. Na ciemnym: wersja biała.
 - Wokół logo zostaw margines co najmniej połowy wysokości koła.
-- Poniżej 48 px używaj `mewa-mark-simple` (mewa powiększona i pogrubiona na płaskim żółtym tle).
+- Poniżej 48 px używaj `mewa-mark-simple` (mewa powiększona na płaskim pomarańczowym tle).
 
 ## Przebudowa
 
