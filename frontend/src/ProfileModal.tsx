@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from './api'
 import { todayIso } from './time'
-import type { Preferences, ProfileOptions, ScheduleItem, Session, StudentInfo, User } from './types'
+import type { Preferences, ProfileOptions, ScheduleItem, Session, StudentInfo, StudentStatus, User } from './types'
 
 type Props = {
   onClose: () => void
@@ -9,56 +9,83 @@ type Props = {
   onSaved: () => void
   /** Zmiana hasła zwraca nowy token. */
   onSession: (s: Session) => void
+  onLogout: () => void
   onDeleted: () => void
 }
 
-const hhmm = (t: string | null | undefined) => (t ? t.slice(0, 5) : '')
-const num = (s: string) => (s.trim() === '' ? null : Number(s))
-const str = (n: number | null | undefined) => (n == null ? '' : String(n))
+type Tab = 'prefs' | 'phone' | 'account'
+const TABS: [Tab, string][] = [['prefs', 'Upodobania'], ['phone', 'Telefon'], ['account', 'Konto']]
+const STUDENT_LABEL: Record<StudentStatus, string | null> = { none: null, declared: 'Student (zadeklarowany)', verified: 'Student zweryfikowany' }
 
-/** Profil konta: dane, preferencje (filtry), status studenta, terminarz z telefonu, PIN, hasło. */
-export default function ProfileModal({ onClose, onSaved, onSession, onDeleted }: Props) {
+/** Krótki komunikat na dole okna: „Zapisano ✓” po każdej zmianie albo błąd z serwera. */
+function useToast() {
+  const [msg, setMsg] = useState<{ text: string; err: boolean } | null>(null)
+  const timer = useRef<number | undefined>(undefined)
+  function show(text: string, err = false) {
+    setMsg({ text, err }); window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => setMsg(null), err ? 4000 : 1600)
+  }
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  const node = msg && <div className={msg.err ? 'ptoast ptoast--err' : 'ptoast'} role={msg.err ? 'alert' : 'status'}>{msg.text}</div>
+  return { show, node }
+}
+
+/** Profil konta w trzech zakładkach. Zmiany zapisują się od razu, osobne przyciski tylko przy haśle, PIN-ie i usuwaniu konta. */
+export default function ProfileModal({ onClose, onSaved, onSession, onLogout, onDeleted }: Props) {
   const [user, setUser] = useState<User | null>(null)
   const [opts, setOpts] = useState<ProfileOptions | null>(null)
   const [err, setErr] = useState<string | null>(null)
-  const save = useAction()
+  const [tab, setTab] = useState<Tab>('prefs')
+  const toast = useToast()
+  const prefsRef = useRef<Preferences>({})
 
   useEffect(() => {
-    api.getMe().then(setUser).catch(e => setErr((e as Error).message))
+    api.getMe().then(u => { prefsRef.current = u.preferences; setUser(u) }).catch(e => setErr((e as Error).message))
     api.profileOptions().then(setOpts).catch(() => {})
   }, [])
 
+  function applied(u: User) { prefsRef.current = u.preferences; setUser(u); onSaved(); toast.show('Zapisano ✓') }
+
+  /** Zapis jednej preferencji: od razu w widoku, potem na serwerze (cofnięcie przy błędzie). */
+  async function setPref(patch: Preferences) {
+    if (!user) return
+    const before = prefsRef.current
+    const next = { ...before, ...patch }
+    prefsRef.current = next
+    setUser(u => (u ? { ...u, preferences: next } : u))
+    try { applied(await api.putPreferences(next)) } catch (e) {
+      prefsRef.current = before; setUser(u => (u ? { ...u, preferences: before } : u)); toast.show((e as Error).message, true)
+    }
+  }
+  async function patch(body: { name?: string; phone_number?: string }) {
+    try { applied(await api.patchMe(body)); return true } catch (e) { toast.show((e as Error).message, true); return false }
+  }
+
   return (
     <div className="modal" role="dialog" aria-label="Profil">
-      <div className="modal__box">
+      <div className="modal__box profile">
         <button className="sheet__close" onClick={onClose} aria-label="Zamknij">✕</button>
-        <h2>Profil i preferencje</h2>
         {err && <p className="err" role="alert">{err}</p>}
-        {!user ? <p className="hint">Ładuję…</p> : (
+        {!user ? (!err && <p className="hint">Ładuję…</p>) : (
           <>
-            <ProfileForm user={user} opts={opts} go={save.go} setUser={u => { setUser(u); onSaved() }} />
-            <hr className="sep" />
-            <StudentSection onChanged={onSaved} />
-            <hr className="sep" />
-            <PhoneSchedule />
-            <hr className="sep" />
-            <details>
-              <summary className="linkbtn">PIN do rozmowy przez telefon {user.has_pin ? '(ustawiony)' : '(brak)'}</summary>
-              <PinForm user={user} setUser={setUser} />
-            </details>
-            <details>
-              <summary className="linkbtn">Zmiana hasła</summary>
-              <PasswordForm onSession={onSession} />
-            </details>
-            <details>
-              <summary className="linkbtn">Usuń konto</summary>
-              <DeleteForm onDeleted={onDeleted} />
-            </details>
-            {/* jeden przycisk dla danych i preferencji, zawsze widoczny na dole okna */}
-            <div className="modal__footer">
-              {save.status}
-              <button className="cta" form={PROFILE_FORM} disabled={save.busy}>{save.busy ? 'Zapisuję…' : 'Zapisz'}</button>
+            <header className="profile__head">
+              <span className="avatar" aria-hidden="true">{user.name.trim().charAt(0).toUpperCase()}</span>
+              <div>
+                <h2>{user.name}</h2>
+                <small>{STUDENT_LABEL[user.student_status] ?? user.email}</small>
+              </div>
+            </header>
+            <div className="seg" role="tablist" aria-label="Sekcje profilu">
+              {TABS.map(([id, label]) => (
+                <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'seg__on' : ''} onClick={() => setTab(id)}>{label}</button>
+              ))}
             </div>
+            {tab === 'prefs' && <PrefsTab user={user} opts={opts} setPref={setPref} />}
+            {tab === 'phone' && <PhoneTab user={user} opts={opts} setPref={setPref} patch={patch} setUser={applied} toast={toast.show} />}
+            {tab === 'account' && <AccountTab user={user} patch={patch} onSession={onSession}
+              onSaved={() => { onSaved(); api.getMe().then(u => { prefsRef.current = u.preferences; setUser(u) }).catch(() => {}) }}
+              onLogout={onLogout} onDeleted={onDeleted} toast={toast.show} />}
+            {toast.node}
           </>
         )}
       </div>
@@ -66,154 +93,117 @@ export default function ProfileModal({ onClose, onSaved, onSession, onDeleted }:
   )
 }
 
-function useAction() {
-  const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState<string | null>(null)
-  const [ok, setOk] = useState<string | null>(null)
-  async function go(fn: () => Promise<string | void>) {
-    setBusy(true); setErr(null); setOk(null)
-    try { const m = await fn(); if (m) setOk(m) } catch (e) { setErr((e as Error).message) } finally { setBusy(false) }
-  }
-  const status = <>{ok && <p className="ok" role="status">{ok}</p>}{err && <p className="err" role="alert">{err}</p>}</>
-  return { busy, go, status }
+type SetPref = (p: Preferences) => void
+type ToastFn = (text: string, err?: boolean) => void
+
+function Toggle({ on, label, hint, onChange }: { on: boolean; label: string; hint?: string; onChange: (v: boolean) => void }) {
+  return (
+    <button type="button" className="tgl" role="switch" aria-checked={on} onClick={() => onChange(!on)}>
+      <span><b>{label}</b>{hint && <small>{hint}</small>}</span>
+      <span className="tgl__sw" aria-hidden="true" />
+    </button>
+  )
 }
 
-const PROFILE_FORM = 'profile-form'
-
-/** Dane i preferencje: zapisywane razem (PATCH /me) przyciskiem „Zapisz” na dole okna. */
-function ProfileForm({ user, opts, go, setUser }: { user: User; opts: ProfileOptions | null; go: (fn: () => Promise<string | void>) => Promise<void>; setUser: (u: User) => void }) {
+function PrefsTab({ user, opts, setPref }: { user: User; opts: ProfileOptions | null; setPref: SetPref }) {
   const p = user.preferences
-  const [name, setName] = useState(user.name)
-  const [phone, setPhone] = useState(user.phone_number ?? '')
-  const [district, setDistrict] = useState(p.home_district ?? '')
-  const [interests, setInterests] = useState<string[]>(p.interests ?? [])
-  const [flags, setFlags] = useState({
-    free_only: !!p.free_only, indoor_preferred: !!p.indoor_preferred, step_free: !!p.step_free,
-    no_transfers: !!p.no_transfers, reduced_ticket: !!p.reduced_ticket,
-  })
-  const [maxPrice, setMaxPrice] = useState(str(p.max_price_pln))
-  const [budget, setBudget] = useState(str(p.day_budget_pln))
-  const [distance, setDistance] = useState(str(p.max_distance_km))
-  const [from, setFrom] = useState(hhmm(p.time_from))
-  const [to, setTo] = useState(hhmm(p.time_to))
-  const [language, setLanguage] = useState(p.language ?? 'pl')
-
-  const FLAGS: [keyof typeof flags, string][] = [
-    ['free_only', 'Tylko bezpłatne'], ['indoor_preferred', 'Wolę pod dachem'], ['step_free', '♿ Bez barier'],
-    ['no_transfers', 'Dojazd bez przesiadek'], ['reduced_ticket', 'Bilet ulgowy (student, senior)'],
-  ]
-
-  function save() {
-    const prefs: Preferences = {
-      home_district: district || null, interests, ...flags,
-      max_price_pln: num(maxPrice), day_budget_pln: num(budget), max_distance_km: num(distance),
-      time_from: from || null, time_to: to || null, language,
-    }
-    return go(async () => {
-      setUser(await api.patchMe({ name: name.trim(), phone_number: phone.trim(), preferences: prefs }))
-      return 'Zapisano. Filtry i „Ułóż mi dzień” ustawione według profilu.'
-    })
-  }
-
+  const interests = p.interests ?? []
+  const district = p.home_district ?? ''
+  const districts = opts?.districts ?? []
   return (
-    <form id={PROFILE_FORM} className="form" onSubmit={e => { e.preventDefault(); save() }}>
-      <h3>Dane</h3>
-      <div className="row">
-        <label className="field"><span>Imię</span><input required minLength={2} value={name} onChange={e => setName(e.target.value)} /></label>
-        <label className="field"><span>Telefon (rozpozna Cię Mewa przez telefon)</span><input type="tel" placeholder="+48…" value={phone} onChange={e => setPhone(e.target.value)} /></label>
-      </div>
-      {/* e-mail to login: tylko do odczytu */}
-      <label className="field"><span>E-mail</span><input type="email" value={user.email ?? ''} readOnly disabled /></label>
-      <h3>Preferencje</h3>
-      <label className="field"><span>Skąd zwykle ruszasz?</span>
-        <select value={district} onChange={e => setDistrict(e.target.value)}>
+    <>
+      <section className="pcard">
+        <h3>Skąd zwykle ruszasz?</h3>
+        <select className="pselect" value={district} aria-label="Dzielnica" onChange={e => setPref({ home_district: e.target.value || null })}>
           <option value="">— bez dzielnicy —</option>
-          {/* zapisana nazwa spoza listy (np. „Orunia” u person demo) zostaje do wyboru, żeby zapis jej nie skasował */}
-          {[...(district && !opts?.districts.includes(district) ? [district] : []), ...(opts?.districts ?? [])].map(d => <option key={d} value={d}>{d}</option>)}
+          {district && !districts.includes(district) && <option value={district}>{district}</option>}
+          {districts.map(d => <option key={d} value={d}>{d}</option>)}
         </select>
-      </label>
-      <fieldset className="field">
-        <legend>Co lubisz?</legend>
+        <p className="hint">Plan dnia zacznie się stąd, a lista pokaże najpierw to, co blisko.</p>
+      </section>
+      <section className="pcard">
+        <h3>Co lubisz?</h3>
         <div className="chips chips--wrap">
-          {(opts?.interests ?? []).map(o => (
-            <button type="button" key={o.id} className={interests.includes(o.id) ? 'chip chip--on' : 'chip'} aria-pressed={interests.includes(o.id)}
-              onClick={() => setInterests(v => v.includes(o.id) ? v.filter(x => x !== o.id) : [...v, o.id])}>{o.label}</button>
-          ))}
+          {(opts?.interests ?? []).map(o => {
+            const on = interests.includes(o.id)
+            return <button type="button" key={o.id} className={on ? 'chip chip--on' : 'chip'} aria-pressed={on}
+              onClick={() => setPref({ interests: on ? interests.filter(x => x !== o.id) : [...interests, o.id] })}>{o.label}</button>
+          })}
         </div>
-      </fieldset>
-      {FLAGS.map(([k, l]) => (
-        <label key={k} className="check"><input type="checkbox" checked={flags[k]} onChange={e => setFlags(f => ({ ...f, [k]: e.target.checked }))} /> {l}</label>
-      ))}
-      <div className="row">
-        <label className="field"><span>Maks. cena biletu (zł)</span><input type="number" min={0} inputMode="numeric" placeholder="bez limitu" value={maxPrice} onChange={e => setMaxPrice(e.target.value)} /></label>
-        <label className="field"><span>Budżet dnia (zł)</span><input type="number" min={0} inputMode="numeric" placeholder="bez limitu" value={budget} onChange={e => setBudget(e.target.value)} /></label>
-        <label className="field"><span>Jak daleko (km)</span><input type="number" min={0.5} step={0.5} inputMode="decimal" placeholder="bez limitu" value={distance} onChange={e => setDistance(e.target.value)} /></label>
-      </div>
-      <div className="row">
-        <label className="field"><span>Zwykle wolny od</span><input type="time" value={from} onChange={e => setFrom(e.target.value)} /></label>
-        <label className="field"><span>do</span><input type="time" value={to} onChange={e => setTo(e.target.value)} /></label>
-        <label className="field"><span>Język rozmowy z Mewą</span>
-          <select value={language} onChange={e => setLanguage(e.target.value)}>
+      </section>
+      <section className="pcard">
+        <h3>Potrzeby</h3>
+        <Toggle on={!!p.step_free} label="♿ Bez barier" hint="windy, podjazdy, bez schodów" onChange={v => setPref({ step_free: v })} />
+        <Toggle on={!!p.no_transfers} label="Unikam przesiadek" onChange={v => setPref({ no_transfers: v })} />
+        <Toggle on={!!p.reduced_ticket} label="Bilet ulgowy" hint={user.student_status !== 'none' ? 'jako student masz ulgę i tak' : 'senior albo inna ulga'} onChange={v => setPref({ reduced_ticket: v })} />
+      </section>
+      <p className="hint profile__note">Godziny, budżet i odległość ustawiasz przy „Ułóż mi dzień”, bo zależą od dnia.</p>
+    </>
+  )
+}
+
+function PhoneTab({ user, opts, setPref, patch, setUser, toast }: {
+  user: User; opts: ProfileOptions | null; setPref: SetPref; patch: (b: { phone_number?: string }) => Promise<boolean>
+  setUser: (u: User) => void; toast: ToastFn
+}) {
+  const [phone, setPhone] = useState(user.phone_number ?? '')
+  const [pin, setPin] = useState('')
+  const [pinOpen, setPinOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  async function savePhone() {
+    if (phone.trim() === (user.phone_number ?? '')) return
+    if (!(await patch({ phone_number: phone.trim() }))) setPhone(user.phone_number ?? '')
+  }
+  async function pinAction(value: string | null) {
+    setBusy(true)
+    try { setUser(await api.setPin(value)); setPin(''); setPinOpen(false) } catch (e) { toast((e as Error).message, true) } finally { setBusy(false) }
+  }
+  return (
+    <>
+      <section className="pcard">
+        <h3>Mewa przez telefon</h3>
+        <label className="field"><span>Twój numer (Mewa Cię rozpozna, gdy zadzwonisz)</span>
+          <input type="tel" placeholder="+48…" value={phone} onChange={e => setPhone(e.target.value)}
+            onBlur={savePhone} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />
+        </label>
+        <div className="prow">
+          <span><b>PIN</b><small>{user.has_pin ? 'ustawiony' : 'brak'}, do rozmowy z innego numeru</small></span>
+          <button type="button" className="linkbtn" onClick={() => setPinOpen(v => !v)}>{pinOpen ? 'Anuluj' : user.has_pin ? 'Zmień' : 'Ustaw'}</button>
+        </div>
+        {pinOpen && (
+          <form className="row" onSubmit={e => { e.preventDefault(); pinAction(pin) }}>
+            <label className="field"><span>Nowy PIN (4 cyfry)</span>
+              <input inputMode="numeric" pattern="\d{4}" maxLength={4} required autoFocus value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, ''))} />
+            </label>
+            <button className="chip" disabled={busy}>Zapisz PIN</button>
+            {user.has_pin && <button type="button" className="chip" disabled={busy} onClick={() => pinAction(null)}>Usuń PIN</button>}
+          </form>
+        )}
+        <label className="field"><span>Język rozmowy</span>
+          <select value={user.preferences.language ?? 'pl'} onChange={e => setPref({ language: e.target.value })}>
             {(opts?.languages ?? [{ id: 'pl', label: 'polski' }]).map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
           </select>
         </label>
-      </div>
-    </form>
+      </section>
+      <PhoneSchedule />
+    </>
   )
 }
 
-function StudentSection({ onChanged }: { onChanged: () => void }) {
-  const [info, setInfo] = useState<StudentInfo | null>(null)
-  const [email, setEmail] = useState('')
-  const [code, setCode] = useState('')
-  const [demoCode, setDemoCode] = useState<string | null>(null)
-  const [step, setStep] = useState<'idle' | 'email' | 'code'>('idle')
-  const { busy, go, status } = useAction()
-  useEffect(() => { api.myStudent().then(setInfo).catch(() => {}) }, [])
-  const update = (i: StudentInfo) => { setInfo(i); onChanged() }
-
-  return (
-    <div className="form">
-      <h3>Status studenta</h3>
-      <p className={info?.status === 'none' ? 'hint' : 'ok'}>
-        {info?.status === 'verified' ? `✓ Zweryfikowany (${info.email_domain})` : info?.status === 'declared' ? 'Zadeklarowany (bez weryfikacji)' : 'Nie jestem studentem'}
-      </p>
-      <div className="row">
-        {info?.status === 'none' && <button className="chip" disabled={busy} onClick={() => go(async () => update(await api.myStudentDeclare()))}>Jestem studentem</button>}
-        {info?.status !== 'verified' && step === 'idle' && <button className="chip" onClick={() => setStep('email')}>Zweryfikuj status studenta</button>}
-        {info && info.status !== 'none' && <button className="chip" disabled={busy} onClick={() => go(async () => update(await api.myStudentClear()))}>Usuń status</button>}
-      </div>
-      {step !== 'idle' && (
-        <form className="form" onSubmit={e => { e.preventDefault(); go(async () => {
-          if (step === 'email') { const r = await api.myStudentStart(email); setDemoCode(r.demo_code); setStep('code') }
-          else { update(await api.myStudentVerify(email, code)); setStep('idle'); return 'Status zweryfikowany' }
-        }) }}>
-          <label className="field"><span>Mail uczelniany</span>
-            <input type="email" required value={email} placeholder="s123456@student.pg.edu.pl" onChange={e => setEmail(e.target.value)} disabled={step === 'code'} />
-          </label>
-          {step === 'code' && (
-            <>
-              {demoCode && <p className="demo">Tryb demo: kod, który przyszedłby mailem, to <b>{demoCode}</b></p>}
-              <label className="field"><span>Kod z maila</span><input inputMode="numeric" required value={code} onChange={e => setCode(e.target.value)} /></label>
-            </>
-          )}
-          <button className="chip" disabled={busy}>{step === 'email' ? 'Wyślij kod' : 'Potwierdź'}</button>
-        </form>
-      )}
-      {status}
-    </div>
-  )
-}
-
+/** Terminarz zapisany w rozmowie telefonicznej, z wyborem dnia. */
 function PhoneSchedule() {
+  const [offset, setOffset] = useState(0)
   const [items, setItems] = useState<ScheduleItem[] | null>(null)
-  useEffect(() => { api.schedule(todayIso(0)).then(setItems).catch(() => setItems([])) }, [])
+  useEffect(() => { setItems(null); api.schedule(todayIso(offset)).then(setItems).catch(() => setItems([])) }, [offset])
   const t = (iso: string) => new Date(iso).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })
+  const days: [number, string][] = [[0, 'Dziś'], [1, 'Jutro'], [2, 'Pojutrze']]
   return (
-    <div className="form">
-      <h3>Terminarz na dziś</h3>
-      <p className="hint">To, co zapisałeś w rozmowie z Mewą przez telefon.</p>
-      {items == null ? <p className="hint">Ładuję…</p> : items.length === 0 ? <p className="hint">Nic na dziś.</p> : (
+    <section className="pcard">
+      <h3>Mój plan z telefonu</h3>
+      <div className="chips">
+        {days.map(([o, l]) => <button type="button" key={o} className={offset === o ? 'chip chip--on' : 'chip'} aria-pressed={offset === o} onClick={() => setOffset(o)}>{l}</button>)}
+      </div>
+      {items == null ? <p className="hint">Ładuję…</p> : items.length === 0 ? <p className="hint">Nic zapisanego. Zadzwoń do Mewy i poproś: „zapisz mi to”.</p> : (
         <ul className="rows">
           {items.map(i => (
             <li key={i.slot_id} className="rowc">
@@ -225,49 +215,120 @@ function PhoneSchedule() {
           ))}
         </ul>
       )}
-    </div>
+    </section>
   )
 }
 
-function PinForm({ user, setUser }: { user: User; setUser: (u: User) => void }) {
-  const [pin, setPin] = useState('')
-  const { busy, go, status } = useAction()
+function AccountTab({ user, patch, onSaved, onSession, onLogout, onDeleted, toast }: {
+  user: User; patch: (b: { name?: string }) => Promise<boolean>; onSaved: () => void; onSession: (s: Session) => void
+  onLogout: () => void; onDeleted: () => void; toast: ToastFn
+}) {
+  const [name, setName] = useState(user.name)
+  const [open, setOpen] = useState<'password' | 'delete' | null>(null)
+  async function saveName() {
+    const n = name.trim()
+    if (n === user.name) return
+    if (n.length < 2) { toast('Imię musi mieć co najmniej 2 znaki', true); setName(user.name); return }
+    if (!(await patch({ name: n }))) setName(user.name)
+  }
   return (
-    <form className="form" onSubmit={e => { e.preventDefault(); go(async () => { setUser(await api.setPin(pin)); setPin(''); return 'PIN zapisany' }) }}>
-      <p className="hint">4 cyfry. Podajesz go Mewie, gdy dzwonisz z innego numeru.</p>
-      <div className="row">
-        <label className="field"><span>Nowy PIN</span><input inputMode="numeric" pattern="\d{4}" maxLength={4} required value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, ''))} /></label>
-        <button className="chip" disabled={busy}>Zapisz PIN</button>
-        {user.has_pin && <button type="button" className="chip" disabled={busy} onClick={() => go(async () => { setUser(await api.setPin(null)); return 'PIN usunięty' })}>Usuń PIN</button>}
-      </div>
-      {status}
-    </form>
+    <>
+      <section className="pcard">
+        <h3>Dane</h3>
+        <label className="field"><span>Imię</span>
+          <input value={name} onChange={e => setName(e.target.value)} onBlur={saveName} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />
+        </label>
+        <label className="field"><span>E-mail (login)</span><input type="email" value={user.email ?? ''} readOnly disabled /></label>
+      </section>
+      <StudentSection onChanged={onSaved} toast={toast} />
+      <section className="pcard">
+        <button type="button" className="prow prow--btn" onClick={() => setOpen(o => (o === 'password' ? null : 'password'))}><b>Zmień hasło</b><span aria-hidden="true">{open === 'password' ? '–' : '›'}</span></button>
+        {open === 'password' && <PasswordForm onSession={s => { onSession(s); setOpen(null) }} toast={toast} />}
+        <button type="button" className="prow prow--btn" onClick={onLogout}><b>Wyloguj</b><span aria-hidden="true">›</span></button>
+        <button type="button" className="prow prow--btn" onClick={() => setOpen(o => (o === 'delete' ? null : 'delete'))}><b className="danger">Usuń konto</b><span aria-hidden="true">{open === 'delete' ? '–' : '›'}</span></button>
+        {open === 'delete' && <DeleteForm onDeleted={onDeleted} toast={toast} />}
+      </section>
+    </>
   )
 }
 
-function PasswordForm({ onSession }: { onSession: (s: Session) => void }) {
+function StudentSection({ onChanged, toast }: { onChanged: () => void; toast: ToastFn }) {
+  const [info, setInfo] = useState<StudentInfo | null>(null)
+  const [email, setEmail] = useState('')
+  const [code, setCode] = useState('')
+  const [demoCode, setDemoCode] = useState<string | null>(null)
+  const [step, setStep] = useState<'idle' | 'email' | 'code'>('idle')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { api.myStudent().then(setInfo).catch(() => {}) }, [])
+  async function go(fn: () => Promise<StudentInfo | void>, ok?: string) {
+    setBusy(true)
+    try { const i = await fn(); if (i) { setInfo(i); onChanged() } if (ok) toast(ok) } catch (e) { toast((e as Error).message, true) } finally { setBusy(false) }
+  }
+  const status = info?.status ?? 'none'
+  return (
+    <section className="pcard">
+      <h3>Student {status !== 'none' && <span className={status === 'verified' ? 'badge badge--okk' : 'badge badge--vis'}>{status === 'verified' ? `✓ ${info?.email_domain ?? ''}` : 'zadeklarowany'}</span>}</h3>
+      {status === 'none' && <p className="hint">Studenci widzą też wydarzenia tylko dla studentów i mają ulgowe ceny w planie.</p>}
+      {step === 'idle' && (
+        <div className="row">
+          {status === 'none' && <button className="chip" disabled={busy} onClick={() => go(() => api.myStudentDeclare(), 'Zapisano ✓')}>Jestem studentem</button>}
+          {status !== 'verified' && <button className="chip" onClick={() => setStep('email')}>Zweryfikuj mailem uczelnianym</button>}
+          {status !== 'none' && <button className="chip" disabled={busy} onClick={() => go(() => api.myStudentClear(), 'Status usunięty')}>Usuń status</button>}
+        </div>
+      )}
+      {step !== 'idle' && (
+        <form className="form" onSubmit={e => { e.preventDefault(); go(async () => {
+          if (step === 'email') { const r = await api.myStudentStart(email); setDemoCode(r.demo_code); setStep('code'); return }
+          const i = await api.myStudentVerify(email, code); setStep('idle'); return i
+        }, step === 'code' ? 'Status zweryfikowany ✓' : undefined) }}>
+          <label className="field"><span>Mail uczelniany</span>
+            <input type="email" required value={email} placeholder="s123456@student.pg.edu.pl" onChange={e => setEmail(e.target.value)} disabled={step === 'code'} />
+          </label>
+          {step === 'code' && (
+            <>
+              {demoCode && <p className="demo">Tryb demo: kod, który przyszedłby mailem, to <b>{demoCode}</b></p>}
+              <label className="field"><span>Kod z maila</span><input inputMode="numeric" required value={code} onChange={e => setCode(e.target.value)} /></label>
+            </>
+          )}
+          <div className="row">
+            <button className="chip chip--on" disabled={busy}>{step === 'email' ? 'Wyślij kod' : 'Potwierdź'}</button>
+            <button type="button" className="chip" onClick={() => { setStep('idle'); setCode('') }}>Anuluj</button>
+          </div>
+        </form>
+      )}
+    </section>
+  )
+}
+
+function PasswordForm({ onSession, toast }: { onSession: (s: Session) => void; toast: ToastFn }) {
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
-  const { busy, go, status } = useAction()
+  const [busy, setBusy] = useState(false)
   return (
-    <form className="form" onSubmit={e => { e.preventDefault(); go(async () => { onSession(await api.changePassword(current, next)); setCurrent(''); setNext(''); return 'Hasło zmienione. Inne urządzenia zostały wylogowane.' }) }}>
+    <form className="form pform" onSubmit={async e => {
+      e.preventDefault(); setBusy(true)
+      try { onSession(await api.changePassword(current, next)); toast('Hasło zmienione. Inne urządzenia wylogowane.') } catch (er) { toast((er as Error).message, true) } finally { setBusy(false) }
+    }}>
       <label className="field"><span>Obecne hasło</span><input type="password" autoComplete="current-password" required value={current} onChange={e => setCurrent(e.target.value)} /></label>
       <label className="field"><span>Nowe hasło (min. 8 znaków)</span><input type="password" autoComplete="new-password" required minLength={8} value={next} onChange={e => setNext(e.target.value)} /></label>
-      <button className="chip" disabled={busy}>Zmień hasło</button>
-      {status}
+      <button className="cta" disabled={busy}>{busy ? 'Zmieniam…' : 'Zmień hasło'}</button>
     </form>
   )
 }
 
-function DeleteForm({ onDeleted }: { onDeleted: () => void }) {
+function DeleteForm({ onDeleted, toast }: { onDeleted: () => void; toast: ToastFn }) {
   const [password, setPassword] = useState('')
-  const { busy, go, status } = useAction()
+  const [sure, setSure] = useState(false)
+  const [busy, setBusy] = useState(false)
   return (
-    <form className="form" onSubmit={e => { e.preventDefault(); if (!confirm('Na pewno usunąć konto i terminarz? Tego nie da się cofnąć.')) return; go(async () => { await api.deleteAccount(password); onDeleted() }) }}>
-      <p className="hint">Usuwa konto, preferencje i terminarz.</p>
+    <form className="form pform" onSubmit={async e => {
+      e.preventDefault(); setBusy(true)
+      try { await api.deleteAccount(password); onDeleted() } catch (er) { toast((er as Error).message, true) } finally { setBusy(false) }
+    }}>
+      <p className="hint">Usuwa konto, preferencje i terminarz. Tego nie da się cofnąć.</p>
       <label className="field"><span>Hasło</span><input type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} /></label>
-      <button className="chip" disabled={busy}>Usuń konto</button>
-      {status}
+      <label className="check"><input type="checkbox" checked={sure} onChange={e => setSure(e.target.checked)} /> Rozumiem, usuń moje konto</label>
+      <button className="cta cta--danger" disabled={busy || !sure}>{busy ? 'Usuwam…' : 'Usuń konto'}</button>
     </form>
   )
 }

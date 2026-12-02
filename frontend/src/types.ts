@@ -103,21 +103,16 @@ export type District = { name: string; lat: number; lng: number }
 export type Viewer = { student: boolean; student_verified: boolean; email_domain: string | null; user_id?: string | null; name?: string | null }
 
 // --- konto (docs/ACCOUNTS.md) ---
+/** Stałe rzeczy o osobie (docs/ACCOUNTS.md). Budżet, godziny, cena, odległość są ustawieniami wyjścia: planer i filtry. */
 export type Preferences = {
   home_district?: string | null
   interests?: string[]
-  free_only?: boolean
-  max_price_pln?: number | null
-  day_budget_pln?: number | null
-  indoor_preferred?: boolean
   step_free?: boolean
   no_transfers?: boolean
   reduced_ticket?: boolean
-  max_distance_km?: number | null
-  time_from?: string | null
-  time_to?: string | null
   language?: string
 }
+
 export type StudentStatus = 'none' | 'declared' | 'verified'
 export type User = {
   user_id: string
@@ -134,13 +129,10 @@ export type Session = { token: string; user: User; viewer: Viewer }
 export type Option = { id: string; label: string }
 export type ProfileOptions = { interests: Option[]; districts: string[]; languages: Option[]; student_statuses: Option[] }
 export type Filters = {
-  app: { only_free: boolean; only_indoor: boolean; only_accessible: boolean }
+  /** only_free / only_indoor zostają w odpowiedzi dla starszych wersji aplikacji, zawsze false */
+  app: { only_accessible: boolean; only_free?: boolean; only_indoor?: boolean }
   events_query: Record<string, unknown>
-  plan: {
-    district: string | null; from_time: string | null; to_time: string | null; budget_pln: number | null
-    interests: string[]; reduced_ticket: boolean; max_distance_km: number | null
-    prefer_indoor: boolean; accessible_first: boolean; no_transfers: boolean
-  }
+  plan: { district: string | null; interests: string[]; reduced_ticket: boolean; accessible_first: boolean; no_transfers: boolean }
   notes: string[]
 }
 export type StudentInfo = { status: StudentStatus; email_domain: string | null; can_verify: boolean; demo_mode: boolean }
