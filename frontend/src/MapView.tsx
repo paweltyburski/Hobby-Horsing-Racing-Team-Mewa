@@ -99,23 +99,39 @@ function esc(s: string) {
   return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
 }
 
-function markerEl(g: Group, hour: number, day: string, onPick: (evs: Ev[]) => void, planNo: number | null): HTMLElement {
+/** Pinezka powstaje raz na miejsce; przy zmianie godziny tylko ją aktualizujemy (nowe elementy i obrazki migały). */
+function createPin(onClick: (el: HTMLElement) => void): HTMLElement {
+  const el = document.createElement('button')
+  el.className = 'pin'
+  el.innerHTML = `<span class="pin__thumb"></span><span class="pin__time"></span><span class="pin__badge" hidden></span><span class="pin__more" hidden></span>`
+  el.addEventListener('click', e => { e.stopPropagation(); onClick(el) })
+  return el
+}
+
+function updatePin(el: HTMLElement, g: Group, hour: number, day: string, planNo: number | null): Ev[] {
   const sorted = [...g.events].sort((a, b) => RANK[timeState(a, hour, day)] - RANK[timeState(b, hour, day)])
   const best = planNo ? 'now' : timeState(sorted[0], hour, day)
-  const el = document.createElement('button')
-  const org = sorted.some(e => e.added_by === 'organizator')
-  el.className = `pin pin--${best}${planNo ? ' pin--plan' : ''}${org ? ' pin--org' : ''}`
-  el.setAttribute('aria-label', `${sorted[0].title}${g.events.length > 1 ? ` i ${g.events.length - 1} więcej` : ''}`)
-  const img = sorted.find(e => e.image_url)?.image_url
-  el.innerHTML = `
-    <span class="pin__thumb">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer"/>` : '<span class="pin__noimg">🎫</span>'}</span>
-    <span class="pin__time">${esc(hhmm(sorted[0].start) ?? 'cały dzień')}</span>
-    ${planNo ? `<span class="pin__no">${planNo}</span>` : g.events.length > 1 ? `<span class="pin__count">${g.events.length}</span>` : ''}
-    ${best === 'soon' ? '<span class="pin__soon">wkrótce</span>' : ''}
-    <span class="pin__more" hidden></span>
-  `
-  el.addEventListener('click', e => { e.stopPropagation(); onPick(sorted) })
-  return el
+  for (const st of ['now', 'soon', 'off', 'unknown'] as TimeState[]) el.classList.toggle(`pin--${st}`, st === best)
+  el.classList.toggle('pin--plan', !!planNo)
+  el.classList.toggle('pin--org', sorted.some(e => e.added_by === 'organizator'))
+  const label = `${sorted[0].title}${g.events.length > 1 ? ` i ${g.events.length - 1} więcej` : ''}`
+  if (el.getAttribute('aria-label') !== label) el.setAttribute('aria-label', label)
+  // obrazek podmieniamy tylko, gdy zmienia się jego adres
+  const img = sorted.find(e => e.image_url)?.image_url ?? ''
+  const thumb = el.querySelector<HTMLElement>('.pin__thumb')!
+  if (thumb.dataset.img !== img || !thumb.firstChild) {
+    thumb.dataset.img = img
+    thumb.innerHTML = img ? `<img src="${esc(img)}" alt="" referrerpolicy="no-referrer"/>` : '<span class="pin__noimg">🎫</span>'
+  }
+  const time = el.querySelector<HTMLElement>('.pin__time')!
+  const t = hhmm(sorted[0].start) ?? 'cały dzień'
+  if (time.textContent !== t) time.textContent = t
+  const badge = el.querySelector<HTMLElement>('.pin__badge')!
+  const n = planNo ? String(planNo) : g.events.length > 1 ? String(g.events.length) : ''
+  badge.hidden = !n
+  badge.className = `pin__badge ${planNo ? 'pin__no' : 'pin__count'}`
+  if (badge.textContent !== n) badge.textContent = n
+  return sorted
 }
 
 type Props = {
@@ -139,7 +155,10 @@ type Props = {
 export default function MapView({ events, hour, day, plan, onPick, pickMode, onMapClick, focus, startPoint, padding, controls, highlight }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const map = useRef<maplibregl.Map | null>(null)
-  const markers = useRef<maplibregl.Marker[]>([])
+  // pinezki według miejsca: przy zmianie godziny te same elementy, tylko zaktualizowane
+  const pins = useRef<Map<string, { marker: maplibregl.Marker; el: HTMLElement; g: Group; sorted: Ev[] }>>(new Map())
+  const onPickRef = useRef(onPick)
+  onPickRef.current = onPick
   const startMarker = useRef<maplibregl.Marker | null>(null)
   const [ready, setReady] = useState(false)
   const markerEls = useRef<Map<string, HTMLElement>>(new Map())
@@ -242,30 +261,38 @@ export default function MapView({ events, hour, day, plan, onPick, pickMode, onM
   useEffect(() => {
     const m = map.current
     if (!m) return
-    markers.current.forEach(x => x.remove())
     const planEvents = plan ? plan.items.filter(i => i.kind === 'event' && i.event).map(i => i.event!) : null
     const shown = planEvents ?? events
     markerEls.current = new Map()
     placed.current = []
     declutterOn.current = !planEvents // w planie widać wszystkie punkty
     const placeholders = placeholderImages(shown)
-    markers.current = groupByPlace(shown).map(g => {
+    const groups = groupByPlace(shown)
+    const keep = new Set(groups.map(g => g.key))
+    for (const [key, p] of pins.current) if (!keep.has(key)) { p.marker.remove(); pins.current.delete(key) }
+    for (const g of groups) {
       const no = planEvents ? Math.min(...g.events.map(e => planEvents.findIndex(p => p.id === e.id) + 1).filter(n => n > 0)) : null
-      const el = markerEl(g, hour, day, onPick, no)
-      g.events.forEach(e => markerEls.current.set(e.id, el))
-      const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([g.lng, g.lat]).addTo(m)
+      let p = pins.current.get(g.key)
+      if (!p) {
+        const el = createPin(target => { const cur = [...pins.current.values()].find(x => x.el === target); if (cur) onPickRef.current(cur.sorted) })
+        const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([g.lng, g.lat]).addTo(m)
+        el.querySelector('.pin__more')?.addEventListener('click', e => {
+          e.stopPropagation()
+          m.easeTo({ center: [g.lng, g.lat], zoom: Math.min(17, m.getZoom() + 1.5), duration: 450 })
+        })
+        p = { marker, el, g, sorted: [] }
+        pins.current.set(g.key, p)
+      }
+      p.g = g
+      p.sorted = updatePin(p.el, g, hour, day, no)
+      g.events.forEach(e => markerEls.current.set(e.id, p.el))
       // grupa w jednym miejscu: wynik najlepszego wydarzenia + trochę za każde kolejne
       const score = Math.max(...g.events.map(e => eventScore(e, hour, day, placeholders))) + 3 * (g.events.length - 1)
-      el.style.zIndex = String(Math.round(score))
-      el.querySelector('.pin__more')?.addEventListener('click', e => {
-        e.stopPropagation()
-        m.easeTo({ center: [g.lng, g.lat], zoom: Math.min(17, m.getZoom() + 1.5), duration: 450 })
-      })
-      placed.current.push({ g, marker, el, score })
-      return marker
-    })
+      p.el.style.zIndex = String(Math.round(score))
+      placed.current.push({ g, marker: p.marker, el: p.el, score })
+    }
     layout.current()
-  }, [events, hour, day, onPick, plan, ready])
+  }, [events, hour, day, plan, ready])
 
   /**
    * Cała trasa planu w widocznej części mapy (nad kartą, pod wyszukiwarką). Odstęp od krawędzi przycinamy, gdy karta
