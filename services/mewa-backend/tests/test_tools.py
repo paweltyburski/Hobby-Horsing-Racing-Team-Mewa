@@ -394,3 +394,33 @@ def test_conversation_init_webhook_greets_by_name(client, monkeypatch):
     assert v["user_greeting"] == ", Pani" and v["user_profile"].startswith("Imię: Pani")
     empty = client.post("/api/elevenlabs/init", content=b"").json()["dynamic_variables"]
     assert empty["user_greeting"] == "" and empty["today"]
+
+
+def test_route_without_transfers_keeps_only_direct(monkeypatch):
+    """Transitous dla maxTransfers=0 oddaje pustą listę, więc pytamy o 1 i sami odrzucamy przesiadki."""
+    from datetime import datetime, timedelta
+
+    from mewa import transit as real
+    arrive = datetime(2026, 12, 30, 18, 0, tzinfo=real.TZ)
+
+    def itinerary(line, transfers, start):
+        t = lambda m: (start + timedelta(minutes=m)).isoformat()  # noqa: E731
+        leg = {"mode": "TRAM", "routeShortName": line, "from": {"name": "Oliwa"}, "to": {"name": "Hucisko"},
+               "startTime": t(0), "endTime": t(30)}
+        return {"legs": [leg], "transfers": transfers, "duration": 1800, "startTime": t(0), "endTime": t(30)}
+
+    asked = {}
+
+    class Reply:
+        def raise_for_status(self): ...
+        def json(self):
+            return {"itineraries": [itinerary("99", 1, arrive - timedelta(minutes=31)),
+                                    itinerary("6", 0, arrive - timedelta(minutes=40))]}
+
+    monkeypatch.undo()
+    monkeypatch.setattr(real.httpx, "get", lambda url, params, **kw: asked.update(params) or Reply())
+    real._cache.clear()
+    leg = real.route(54.41, 18.56, 54.35, 18.65, arrive_by=arrive, max_transfers=0)
+    assert asked["maxTransfers"] == 1
+    assert (leg.estimated, leg.transfers) == (False, 0) and "tramwaj 6" in leg.summary
+    real._cache.clear()

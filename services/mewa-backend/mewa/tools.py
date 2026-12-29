@@ -474,7 +474,6 @@ def plan_day(data: DataService, users: UserStore, body: PlanDayIn) -> dict:
         indoor_only=indoor_only, prefer_indoor=indoor_only,
         accessible_first=body.accessible_only or prefs.step_free,
         no_transfers=body.no_transfers or prefs.no_transfers,
-        routing="estimate",
         max_distance_km=2.5 if body.modifier == "closer" else None,
     )
     viewer = Viewer()  # narzędzia głosowe: tylko wydarzenia publiczne
@@ -527,7 +526,7 @@ def plan_day(data: DataService, users: UserStore, body: PlanDayIn) -> dict:
 
 @router.post("/tools/plan-day")
 def plan_day_tool(body: PlanDayIn, data: Data, users: Users) -> dict:
-    """Plan dnia: kolejność bez nakładania, dojazd (szacunek; „bez przesiadek” wg rozkładu), przerwy, plan B."""
+    """Plan dnia: kolejność bez nakładania, dojazd z rozkładu ZTM (szacunek, gdy rozkład nie odpowie), przerwy, plan B."""
     return plan_day(data, users, body)
 
 
