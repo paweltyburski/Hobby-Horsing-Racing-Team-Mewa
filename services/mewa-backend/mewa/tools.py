@@ -20,7 +20,7 @@ from datetime import date, date as Date, datetime, time, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
 
 from . import planner, weather
 from .contract import Event
@@ -65,6 +65,23 @@ _WEEKDAYS = ["pon.", "wt.", "śr.", "czw.", "pt.", "sob.", "niedz."]
 
 def now() -> datetime:
     return datetime.now(TZ)
+
+
+def _coming(d: date | None) -> date | None:
+    """Model głosowy myli rok na przełomie: „ósmego stycznia” powiedziane w grudniu to styczeń następnego roku.
+    Data sprzed ponad 60 dni wraca jako najbliższy taki dzień w przyszłości."""
+    if d is None or d >= today_local() - timedelta(days=60):
+        return d
+    for year in range(today_local().year, today_local().year + 5):
+        try:
+            if (c := d.replace(year=year)) >= today_local():
+                return c
+        except ValueError:  # 29 lutego
+            continue
+    return d
+
+
+VoiceDate = Annotated[Date | None, AfterValidator(_coming)]
 
 
 # --- zależności ----------------------------------------------------------------------
@@ -279,7 +296,7 @@ class SearchIn(BaseModel):
     indoor_only: bool = False
     accessible_only: bool = False
     limit: int = Field(4, ge=1)
-    date: Date | None = Field(None, description="Domyślnie dziś")
+    date: VoiceDate = Field(None, description="Domyślnie dziś")
 
 
 def _text(ev: Event) -> str:
@@ -422,7 +439,8 @@ class PlanDayIn(BaseModel):
     accessible_only: bool = False
     no_transfers: bool = False
     modifier: Literal["none", "closer", "no_evening", "rain_plan_b"] = "none"
-    date: Date | None = None
+    event_id: str | None = Field(None, description="Dojazd na jedno wybrane wydarzenie (id z find_events)")
+    date: VoiceDate = None
     user_pin: str | None = Field(None, description="Opcjonalnie: preferencje zapisane na koncie")
     caller_phone: str | None = None
     called_phone: str | None = None
@@ -474,9 +492,12 @@ def plan_day(data: DataService, users: UserStore, body: PlanDayIn) -> dict:
         indoor_only=indoor_only, prefer_indoor=indoor_only,
         accessible_first=body.accessible_only or prefs.step_free,
         no_transfers=body.no_transfers or prefs.no_transfers,
-        routing="estimate",
         max_distance_km=2.5 if body.modifier == "closer" else None,
     )
+    if body.event_id:  # rozmówca już wybrał: liczy się dojazd, a nie godziny, budżet i zainteresowania
+        p = p.model_copy(update={"only_ids": [body.event_id], "include_ids": [body.event_id],
+                                 "from_time": time(0, 0), "to_time": time(23, 59),
+                                 "budget_pln": None, "interests": [], "indoor_only": False, "max_distance_km": None})
     viewer = Viewer()  # narzędzia głosowe: tylko wydarzenia publiczne
     try:
         plan = planner.build_plan(data, p, viewer)
@@ -512,8 +533,8 @@ def plan_day(data: DataService, users: UserStore, body: PlanDayIn) -> dict:
         "total_cost_pln": plan.total_cost_pln,
         "unknown_prices": plan.unknown_cost_titles,
         "weather_plan_b_active": plan_b_active,
-        "weather_alert": (f"Prognozowany deszcz od {rainy[0]}:00 — plan zawiera tylko miejsca pod dachem."
-                          if rainy else None),
+        "weather_alert": (None if not rainy else f"Prognozowany deszcz od {rainy[0]}:00." if body.event_id
+                          else f"Prognozowany deszcz od {rainy[0]}:00 — plan zawiera tylko miejsca pod dachem."),
         "summary": plan.summary,
         "timeline": timeline,
         "warnings": plan.warnings,
@@ -527,7 +548,7 @@ def plan_day(data: DataService, users: UserStore, body: PlanDayIn) -> dict:
 
 @router.post("/tools/plan-day")
 def plan_day_tool(body: PlanDayIn, data: Data, users: Users) -> dict:
-    """Plan dnia: kolejność bez nakładania, dojazd (szacunek; „bez przesiadek” wg rozkładu), przerwy, plan B."""
+    """Plan dnia: kolejność bez nakładania, dojazd z rozkładu ZTM (szacunek, gdy rozkład nie odpowie), przerwy, plan B."""
     return plan_day(data, users, body)
 
 
@@ -541,7 +562,7 @@ class ScheduleIn(BaseModel):
     called_phone: str | None = None
     event_id: str | None = None
     slot_id: str | None = None
-    date: Date | None = None
+    date: VoiceDate = None
     day_from: str = Field("08:00", description="Okno dnia dla wolnych godzin")
     day_to: str = Field("22:00")
 

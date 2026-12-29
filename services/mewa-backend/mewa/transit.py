@@ -96,11 +96,13 @@ def route(lat1, lng1, lat2, lng2, arrive_by: datetime, max_transfers: int = 2) -
     try:
         r = httpx.get(URL, params={
             "fromPlace": f"{lat1},{lng1}", "toPlace": f"{lat2},{lng2}",
-            "time": arrive_by.isoformat(), "arriveBy": "true", "maxTransfers": max_transfers,
+            "time": arrive_by.isoformat(), "arriveBy": "true",
+            "maxTransfers": max(1, max_transfers),  # 0 zwraca pustą listę; połączenia bezpośrednie wybieramy niżej
             "transitModes": "TRAM,BUS",  # bilet ZTM nie obejmuje SKM/PKM
         }, headers=UA, timeout=8)
         r.raise_for_status()
-        its = [i for i in r.json().get("itineraries", []) if i.get("legs")]
+        its = [i for i in r.json().get("itineraries", [])
+               if i.get("legs") and i.get("transfers", 0) <= max_transfers]
         if not its:
             raise ValueError("brak połączeń")
         # najpóźniejszy odjazd, który zdąży; przy remisie mniej przesiadek
@@ -125,6 +127,7 @@ def route(lat1, lng1, lat2, lng2, arrive_by: datetime, max_transfers: int = 2) -
                   distance_km=round(km, 2), steps=steps, estimated=False, summary=summary,
                   transfers=max(0, len(rides) - 1))
     except (httpx.HTTPError, ValueError, KeyError):
-        leg = estimate(lat1, lng1, lat2, lng2, arrive_by - timedelta(minutes=minutes))
+        # szacunku nie zapamiętujemy: chwilowy błąd (np. 429) nie może zostać do końca życia procesu
+        return estimate(lat1, lng1, lat2, lng2, arrive_by - timedelta(minutes=minutes))
     _cache[key] = leg
     return leg

@@ -78,6 +78,7 @@ class PlanIn(BaseModel):
     simulate_rain: int | None = Field(None, ge=0, le=23, description="Demo: deszcz od tej godziny")
     exclude_ids: list[str] = Field(default_factory=list)
     include_ids: list[str] = Field(default_factory=list, description="Wydarzenia, które użytkownik chce mieć w planie („Do planu”)")
+    only_ids: list[str] = Field(default_factory=list, description="Plan tylko z tych wydarzeń (np. sam dojazd na wybrane)")
 
 
 class PlanItem(BaseModel):
@@ -180,6 +181,8 @@ def _candidates(data: DataService, p: PlanIn, day: date, viewer: Viewer,
     for ev in data.events_for_day(day, viewer.allowed()):
         if ev.id in p.exclude_ids or not viewer.can_see(ev.visibility):
             continue
+        if p.only_ids and ev.id not in p.only_ids:
+            continue
         if ev.geo is None or ev.start is None:
             continue  # bez godziny ze źródła nie układamy (nie zgadujemy)
         if p.indoor_only and ev.indoor.value is not True:
@@ -252,6 +255,17 @@ def is_accessible(ev: Event) -> bool:
     return ev.accessible is True
 
 
+# Środek dzielnicy bywa w lesie albo w porcie, daleko od przystanku, i rozkład nie znajduje wtedy trasy.
+# Dla tych dzielnic ruszamy z głównego przystanku (współrzędne z rozkładu ZTM przez Transitous).
+START_STOPS = {
+    "Oliwa": (54.41001, 18.56712),                             # Oliwa (pętla)
+    "Orunia - Święty Wojciech - Lipce": (54.32327, 18.63179),  # Gościnna
+    "Młyniska": (54.37456, 18.63132),                          # Twarda
+    "Przeróbka": (54.35746, 18.68345),                         # Przeróbka
+    "Krakowiec - Górki Zachodnie": (54.35477, 18.78216),       # Górki Zachodnie
+}
+
+
 def build_plan(data: DataService, p: PlanIn, viewer: Viewer, keep: list[str] | None = None) -> Plan:
     day = p.date or today_local()
     if p.start:
@@ -261,7 +275,8 @@ def build_plan(data: DataService, p: PlanIn, viewer: Viewer, keep: list[str] | N
                   or fold(p.district) in fold(x["name"])), None)
         if d is None:
             raise HTTPException(400, f"Nie znam dzielnicy „{p.district}”")
-        s_lat, s_lng, label = d["lat"], d["lng"], d["name"]
+        s_lat, s_lng = START_STOPS.get(d["name"], (d["lat"], d["lng"]))
+        label = d["name"]
     else:
         raise HTTPException(400, "Podaj, skąd ruszasz: `start` albo `district`")
     if data.locate(s_lat, s_lng) is None:
@@ -491,7 +506,7 @@ def _start(plan: Plan, data: DataService) -> tuple[float, float]:
     if p.start:
         return p.start.lat, p.start.lng
     d = next(x for x in data.districts() if x["name"] == plan.start_label)
-    return d["lat"], d["lng"]
+    return START_STOPS.get(d["name"], (d["lat"], d["lng"]))
 
 
 # --- API ------------------------------------------------------------------------------
