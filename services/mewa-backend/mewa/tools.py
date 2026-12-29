@@ -422,6 +422,7 @@ class PlanDayIn(BaseModel):
     accessible_only: bool = False
     no_transfers: bool = False
     modifier: Literal["none", "closer", "no_evening", "rain_plan_b"] = "none"
+    event_id: str | None = Field(None, description="Dojazd na jedno wybrane wydarzenie (id z find_events)")
     date: Date | None = None
     user_pin: str | None = Field(None, description="Opcjonalnie: preferencje zapisane na koncie")
     caller_phone: str | None = None
@@ -476,6 +477,10 @@ def plan_day(data: DataService, users: UserStore, body: PlanDayIn) -> dict:
         no_transfers=body.no_transfers or prefs.no_transfers,
         max_distance_km=2.5 if body.modifier == "closer" else None,
     )
+    if body.event_id:  # rozmówca już wybrał: liczy się dojazd, a nie godziny, budżet i zainteresowania
+        p = p.model_copy(update={"only_ids": [body.event_id], "include_ids": [body.event_id],
+                                 "from_time": time(0, 0), "to_time": time(23, 59),
+                                 "budget_pln": None, "interests": [], "indoor_only": False, "max_distance_km": None})
     viewer = Viewer()  # narzędzia głosowe: tylko wydarzenia publiczne
     try:
         plan = planner.build_plan(data, p, viewer)

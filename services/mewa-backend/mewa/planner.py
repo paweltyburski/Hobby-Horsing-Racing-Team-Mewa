@@ -78,6 +78,7 @@ class PlanIn(BaseModel):
     simulate_rain: int | None = Field(None, ge=0, le=23, description="Demo: deszcz od tej godziny")
     exclude_ids: list[str] = Field(default_factory=list)
     include_ids: list[str] = Field(default_factory=list, description="Wydarzenia, które użytkownik chce mieć w planie („Do planu”)")
+    only_ids: list[str] = Field(default_factory=list, description="Plan tylko z tych wydarzeń (np. sam dojazd na wybrane)")
 
 
 class PlanItem(BaseModel):
@@ -179,6 +180,8 @@ def _candidates(data: DataService, p: PlanIn, day: date, viewer: Viewer,
     win_to = datetime.combine(day, p.to_time, tzinfo=TZ)
     for ev in data.events_for_day(day, viewer.allowed()):
         if ev.id in p.exclude_ids or not viewer.can_see(ev.visibility):
+            continue
+        if p.only_ids and ev.id not in p.only_ids:
             continue
         if ev.geo is None or ev.start is None:
             continue  # bez godziny ze źródła nie układamy (nie zgadujemy)

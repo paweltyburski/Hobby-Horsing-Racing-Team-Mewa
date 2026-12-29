@@ -180,6 +180,15 @@ def test_plan_day_timeline(client):
     assert p["weather_plan_b_active"] is False
 
 
+def test_plan_day_for_one_chosen_event(client):
+    """„Jak tam dojadę?”: dojazd na wybrane wydarzenie, także poza godzinami i budżetem z rozmowy."""
+    p = plan(client, start_district="Zaspa", time_from="09:00", time_to="10:00", max_budget=0,
+             interests=["teatr"], event_id="test:bieg")
+    assert p["status"] == "success"
+    assert [s["event_id"] for s in p["timeline"] if s["type"] == "event"] == ["test:bieg"]
+    assert p["timeline"][0]["type"] == "transit"
+
+
 def test_plan_day_modifier_no_evening(client):
     p = plan(client, start_district="Śródmieście", time_from="09:00", time_to="23:00", modifier="no_evening")
     assert all(s["time"] <= "18:00" for s in p["timeline"] if s["type"] == "event")
