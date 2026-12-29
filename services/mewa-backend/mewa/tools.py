@@ -20,7 +20,7 @@ from datetime import date, date as Date, datetime, time, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
 
 from . import planner, weather
 from .contract import Event
@@ -65,6 +65,23 @@ _WEEKDAYS = ["pon.", "wt.", "śr.", "czw.", "pt.", "sob.", "niedz."]
 
 def now() -> datetime:
     return datetime.now(TZ)
+
+
+def _coming(d: date | None) -> date | None:
+    """Model głosowy myli rok na przełomie: „ósmego stycznia” powiedziane w grudniu to styczeń następnego roku.
+    Data sprzed ponad 60 dni wraca jako najbliższy taki dzień w przyszłości."""
+    if d is None or d >= today_local() - timedelta(days=60):
+        return d
+    for year in range(today_local().year, today_local().year + 5):
+        try:
+            if (c := d.replace(year=year)) >= today_local():
+                return c
+        except ValueError:  # 29 lutego
+            continue
+    return d
+
+
+VoiceDate = Annotated[Date | None, AfterValidator(_coming)]
 
 
 # --- zależności ----------------------------------------------------------------------
@@ -279,7 +296,7 @@ class SearchIn(BaseModel):
     indoor_only: bool = False
     accessible_only: bool = False
     limit: int = Field(4, ge=1)
-    date: Date | None = Field(None, description="Domyślnie dziś")
+    date: VoiceDate = Field(None, description="Domyślnie dziś")
 
 
 def _text(ev: Event) -> str:
@@ -423,7 +440,7 @@ class PlanDayIn(BaseModel):
     no_transfers: bool = False
     modifier: Literal["none", "closer", "no_evening", "rain_plan_b"] = "none"
     event_id: str | None = Field(None, description="Dojazd na jedno wybrane wydarzenie (id z find_events)")
-    date: Date | None = None
+    date: VoiceDate = None
     user_pin: str | None = Field(None, description="Opcjonalnie: preferencje zapisane na koncie")
     caller_phone: str | None = None
     called_phone: str | None = None
@@ -545,7 +562,7 @@ class ScheduleIn(BaseModel):
     called_phone: str | None = None
     event_id: str | None = None
     slot_id: str | None = None
-    date: Date | None = None
+    date: VoiceDate = None
     day_from: str = Field("08:00", description="Okno dnia dla wolnych godzin")
     day_to: str = Field("22:00")
 

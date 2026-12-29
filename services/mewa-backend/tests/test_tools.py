@@ -180,6 +180,13 @@ def test_plan_day_timeline(client):
     assert p["weather_plan_b_active"] is False
 
 
+def test_wrong_year_from_voice_model_is_fixed(client):
+    """Model potrafi podać zeszły rok; liczy się najbliższy taki dzień."""
+    out = search(client, date=DAY.replace(year=DAY.year - 1).isoformat(), query="bieg", max_budget=0)
+    assert [e["id"] for e in out["events"]] == ["test:bieg"]
+    assert tools._coming(DAY - timedelta(days=1)) == DAY - timedelta(days=1)  # wczoraj zostaje wczoraj
+
+
 def test_plan_day_for_one_chosen_event(client):
     """„Jak tam dojadę?”: dojazd na wybrane wydarzenie, także poza godzinami i budżetem z rozmowy."""
     p = plan(client, start_district="Zaspa", time_from="09:00", time_to="10:00", max_budget=0,
