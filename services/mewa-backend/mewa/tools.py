@@ -516,8 +516,8 @@ def plan_day(data: DataService, users: UserStore, body: PlanDayIn) -> dict:
         "total_cost_pln": plan.total_cost_pln,
         "unknown_prices": plan.unknown_cost_titles,
         "weather_plan_b_active": plan_b_active,
-        "weather_alert": (f"Prognozowany deszcz od {rainy[0]}:00 — plan zawiera tylko miejsca pod dachem."
-                          if rainy else None),
+        "weather_alert": (None if not rainy else f"Prognozowany deszcz od {rainy[0]}:00." if body.event_id
+                          else f"Prognozowany deszcz od {rainy[0]}:00 — plan zawiera tylko miejsca pod dachem."),
         "summary": plan.summary,
         "timeline": timeline,
         "warnings": plan.warnings,
