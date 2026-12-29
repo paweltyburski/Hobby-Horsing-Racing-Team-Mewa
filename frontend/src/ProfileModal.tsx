@@ -190,25 +190,31 @@ function PhoneTab({ user, opts, setPref, patch, setUser, toast }: {
   )
 }
 
-/** Terminarz zapisany w rozmowie telefonicznej, z wyborem dnia. */
+/** Terminarz zapisany w rozmowie telefonicznej: domyślnie wszystko, co przed nami, albo wybrany dzień. */
 function PhoneSchedule() {
-  const [offset, setOffset] = useState(0)
+  const [offset, setOffset] = useState<number | null>(null)
   const [items, setItems] = useState<ScheduleItem[] | null>(null)
-  useEffect(() => { setItems(null); api.schedule(todayIso(offset)).then(setItems).catch(() => setItems([])) }, [offset])
+  useEffect(() => {
+    setItems(null)
+    api.schedule(offset == null ? undefined : todayIso(offset))
+      .then(r => setItems(offset == null ? r.filter(i => new Date(i.end_time) >= new Date()) : r))
+      .catch(() => setItems([]))
+  }, [offset])
   const t = (iso: string) => new Date(iso).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })
-  const days: [number, string][] = [[0, 'Dziś'], [1, 'Jutro'], [2, 'Pojutrze']]
+  const d = (iso: string) => new Date(iso).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' })
+  const days: [number | null, string][] = [[null, 'Nadchodzące'], [0, 'Dziś'], [1, 'Jutro'], [2, 'Pojutrze']]
   return (
     <section className="pcard">
       <h3>Mój plan z telefonu</h3>
       <div className="chips">
-        {days.map(([o, l]) => <button type="button" key={o} className={offset === o ? 'chip chip--on' : 'chip'} aria-pressed={offset === o} onClick={() => setOffset(o)}>{l}</button>)}
+        {days.map(([o, l]) => <button type="button" key={l} className={offset === o ? 'chip chip--on' : 'chip'} aria-pressed={offset === o} onClick={() => setOffset(o)}>{l}</button>)}
       </div>
       {items == null ? <p className="hint">Ładuję…</p> : items.length === 0 ? <p className="hint">Nic zapisanego. Zadzwoń do Mewy i poproś: „zapisz mi to”.</p> : (
         <ul className="rows">
           {items.map(i => (
             <li key={i.slot_id} className="rowc">
               <div>
-                <small>{t(i.start_time)}–{t(i.end_time)}{i.end_assumed ? ' (koniec przyjęty)' : ''}{i.where ? ` · ${i.where}` : ''}</small>
+                <small>{offset == null ? `${d(i.start_time)}, ` : ''}{t(i.start_time)}–{t(i.end_time)}{i.end_assumed ? ' (koniec przyjęty)' : ''}{i.where ? ` · ${i.where}` : ''}</small>
                 <p><a href={i.source_url} target="_blank" rel="noreferrer">{i.title}</a></p>
               </div>
             </li>

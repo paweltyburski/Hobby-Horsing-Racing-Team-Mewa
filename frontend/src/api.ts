@@ -71,7 +71,7 @@ export const api = {
   changePassword: (current_password: string, new_password: string) => req<Session>('/me/password', { method: 'PUT', body: JSON.stringify({ current_password, new_password }) }),
   setPin: (pin: string | null) => req<User>('/me/pin', { method: 'PUT', body: JSON.stringify({ pin }) }),
   deleteAccount: (password: string) => req<void>('/me', { method: 'DELETE', body: JSON.stringify({ password }) }),
-  schedule: (date: string) => req<ScheduleItem[]>(`/me/schedule?date=${date}`),
+  schedule: (date?: string) => req<ScheduleItem[]>(date ? `/me/schedule?date=${date}` : '/me/schedule'),
   myStudent: () => req<StudentInfo>('/me/student'),
   myStudentDeclare: () => req<StudentInfo>('/me/student/declare', { method: 'POST' }),
   myStudentStart: (email: string) => req<{ sent: boolean; domain: string; demo_code: string | null }>('/me/student/start', { method: 'POST', body: JSON.stringify({ email }) }),
